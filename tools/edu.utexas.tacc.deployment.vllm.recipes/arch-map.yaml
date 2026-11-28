@@ -1,0 +1,96 @@
+# Curated accelerator architecture map for the vLLM recipe index.
+#
+# build_recipe_index.py joins this file with vllm-recipes/taxonomy.yaml:
+#   - taxonomy.yaml is authoritative for every recipe profile id (h200, mi355x,
+#     arc_pro_b70, ...) and its brand / generation / compute_arch.
+#   - this file adds (a) the family for each architecture, (b) how FCS detects
+#     it on a node, (c) which recipe selector keys it reaches, and (d) concrete
+#     SKUs that no recipe profile names (GH200, A100, Max 1550, ...).
+# A SKU listed here without `profile:` only ever receives generation / brand /
+# `arch:` settings from a recipe, never another SKU's exact-id overrides.
+#
+# Recipe hardware keyspace (resolved by vllm-recipes src/lib/command-synthesis.js):
+#   exact profile id  >  arch:<compute_arch> (variant supported_hardware, feature modes)
+#   >  generation (hopper | blackwell | rubin | ada | amd | xpu | cpu | tpu | npu | ppu)
+#   >  brand (nvidia | amd | intel | google | huawei | zhenwu)  >  default
+#
+# Facts marked `evidence: taxonomy` are copied from vllm-recipes/taxonomy.yaml.
+# Everything else is curated and must be reviewed when this file changes.
+
+schema_version: 1
+
+vendors:
+  nvidia:
+    brand: NVIDIA
+    detect: "nvidia-smi --query-gpu=name,compute_cap --format=csv,noheader  (compute_cap 9.0 -> sm90)"
+    normalize: "strip '_' and '.': sm_90 / 9.0 -> sm90"
+    archs:
+      sm80:  { family: ampere,    recipe_generation: null,      skus: [A100, A30, A800] }
+      sm86:  { family: ampere,    recipe_generation: null,      skus: [A10, A40, "RTX A6000", "RTX 3090"] }
+      sm89:  { family: ada,       recipe_generation: ada,       skus: [L40S, L40, L4, "RTX 4090", "RTX 6000 Ada"] }
+      sm90:  { family: hopper,    recipe_generation: hopper,    skus: [H100, H200, H20, H800, GH200] }
+      sm100: { family: blackwell, recipe_generation: blackwell, skus: [B200, GB200] }
+      sm103: { family: blackwell, recipe_generation: blackwell, skus: [B300, GB300, "DGX Station GB300"] }
+      sm107: { family: rubin,     recipe_generation: rubin,     skus: [VR200], evidence: taxonomy, note: "compute_arch as declared by the taxonomy's preview vr200 profile; confirm against the CUDA toolkit before relying on it" }
+      sm120: { family: blackwell, recipe_generation: blackwell, skus: ["RTX 5090", "RTX PRO 6000 Blackwell", "RTX PRO 5000 Blackwell"] }
+      sm121: { family: blackwell, recipe_generation: blackwell, skus: ["GB10 (DGX Spark)"] }
+    notes:
+      - "Recipes have no `ampere` generation block: an A100/A10 only receives brand-wide `nvidia` overrides and arch:sm80 selectors (none exist today)."
+      - "sm100/sm103 (data-center Blackwell) and sm120/sm121 (workstation Blackwell) share generation `blackwell` but not kernels; recipes separate them with arch: selectors and exact ids."
+
+  amd:
+    brand: AMD
+    detect: "amd-smi static --asic (TARGET_GRAPHICS_VERSION) or rocminfo | grep gfx; keep the raw target (gfx942:sramecc+:xnack-) and its base (gfx942)"
+    normalize: "base target = text before the first ':'"
+    archs:
+      gfx908:  { family: cdna1, recipe_generation: amd, skus: [MI100] }
+      gfx90a:  { family: cdna2, recipe_generation: amd, skus: [MI210, MI250, MI250X] }
+      gfx942:  { family: cdna3, recipe_generation: amd, skus: [MI300X, MI300A, MI325X] }
+      gfx950:  { family: cdna4, recipe_generation: amd, skus: [MI350X, MI355X] }
+      gfx1100: { family: rdna3, recipe_generation: amd, skus: ["Radeon RX 7900 XTX", "Radeon PRO W7900"] }
+      gfx1201: { family: rdna4, recipe_generation: amd, skus: ["Radeon RX 9070 XT", "Radeon AI PRO R9700"] }
+    notes:
+      - "Every AMD profile has generation `amd`, so a recipe `amd:` override block applies to CDNA1..RDNA4 alike. Exact ids (mi300x, mi355x) and arch:gfx942 / arch:gfx950 are the only finer selectors."
+
+  intel:
+    brand: Intel
+    # vLLM's XPU platform returns None from get_device_capability() and keys its
+    # few device-specific branches on torch.xpu.get_device_name() substrings
+    # ("data center gpu", "a770") — vllm/platforms/xpu.py. There is no ISA id the
+    # recipes can select on: taxonomy gives arc_pro_b60/b70 no compute_arch, so
+    # `arch:` selectors never match Intel. Detect the family from the device
+    # name (or PCI device id, see TODO) and map it here.
+    detect: "xpu-smi discovery, sycl-ls, or python -c 'import torch; print(torch.xpu.get_device_name(0))'; match `name_patterns` case-insensitively"
+    normalize: "family key below; recipe selectors are exact id (arc_pro_b60 / arc_pro_b70) > generation `xpu` > brand `intel`"
+    archs:
+      xe_hpc:  { family: xe_hpc,  codename: "Ponte Vecchio (PVC)", recipe_generation: xpu, name_patterns: ["data center gpu max"], skus: ["Data Center GPU Max 1550", "Data Center GPU Max 1100"] }
+      xe_hpg:  { family: xe_hpg,  codename: "Alchemist (DG2) / ATS-M", recipe_generation: xpu, name_patterns: ["arc(tm)? a7", "arc(tm)? a5", "arc(tm)? pro a", "data center gpu flex"], skus: ["Arc A770", "Arc A750", "Arc Pro A60", "Data Center GPU Flex 170", "Data Center GPU Flex 140"] }
+      xe2_hpg: { family: xe2_hpg, codename: "Battlemage (BMG)", recipe_generation: xpu, name_patterns: ["arc(tm)? b5", "arc(tm)? pro b"], skus: ["Arc B580", "Arc B570", "Arc Pro B50", "Arc Pro B60", "Arc Pro B70"] }
+      xe2_lpg: { family: xe2_lpg, codename: "Lunar Lake iGPU", recipe_generation: xpu, name_patterns: ["arc(tm)? 1[34]0v"], skus: ["Arc 140V", "Arc 130V"] }
+      xe3_lpg: { family: xe3_lpg, codename: "Panther Lake iGPU", recipe_generation: xpu, name_patterns: [], skus: [] }
+    notes:
+      - "TODO: add PCI device-id ranges per family from Intel's published device-id table; name matching is what vLLM itself does, but names vary by driver."
+      - "Arc A770 (xe_hpg) logs a bf16 accuracy warning in vLLM (check_if_supports_dtype); prefer --dtype float16 there."
+      - "All recipe XPU settings today come from generation `xpu` blocks (20 recipes) and the two exact ids; nothing distinguishes Xe2 from Xe-HPC."
+
+  # Non-GPU scopes: keyed by recipe generation, not by an ISA.
+  google: { brand: Google, scope_only: true, archs: { tpu: { family: tpu, recipe_generation: tpu, skus: ["TPU v6e (Trillium)", "TPU7x (Ironwood)"] } } }
+  huawei: { brand: Huawei, scope_only: true, archs: { npu: { family: ascend, recipe_generation: npu, skus: ["Ascend 910C", "Ascend 950PR", "Ascend 950DT"] } } }
+  zhenwu: { brand: Zhenwu, scope_only: true, archs: { ppu: { family: ppu, recipe_generation: ppu, skus: ["810E", "M890"] } } }
+  intel_cpu: { brand: Intel, scope_only: true, archs: { cpu: { family: x86_amx, recipe_generation: cpu, skus: ["Xeon 5", "Xeon 6"] } } }
+
+# Taxonomy profiles whose architecture the taxonomy does not state.
+profile_arch:
+  arc_pro_b60: { vendor: intel, arch: xe2_hpg }
+  arc_pro_b70: { vendor: intel, arch: xe2_hpg }
+  trillium: { vendor: google, arch: tpu }
+  ironwood: { vendor: google, arch: tpu }
+  xeon5: { vendor: intel_cpu, arch: cpu }
+  xeon6: { vendor: intel_cpu, arch: cpu }
+  ascend_910c: { vendor: huawei, arch: npu }
+  ascend_950pr: { vendor: huawei, arch: npu }
+  ascend_950pr_8x: { vendor: huawei, arch: npu }
+  ascend_950dt: { vendor: huawei, arch: npu }
+  ascend_950dt_8x: { vendor: huawei, arch: npu }
+  "810e": { vendor: zhenwu, arch: ppu }
+  m890: { vendor: zhenwu, arch: ppu }

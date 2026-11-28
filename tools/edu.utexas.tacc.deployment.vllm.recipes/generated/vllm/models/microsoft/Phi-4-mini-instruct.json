@@ -1,0 +1,360 @@
+{
+  "id": "microsoft/Phi-4-mini-instruct",
+  "recipe": "models/microsoft/Phi-4-mini-instruct.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "microsoft/Phi-4-mini-instruct",
+      "precision": "bf16",
+      "vram_minimum_gb": 10,
+      "min_vllm_version": "0.7.0"
+    },
+    "mini_reasoning": {
+      "checkpoint": "microsoft/Phi-4-mini-reasoning",
+      "precision": "bf16",
+      "vram_minimum_gb": 10,
+      "min_vllm_version": "0.7.0"
+    },
+    "reasoning": {
+      "checkpoint": "microsoft/Phi-4-reasoning",
+      "precision": "bf16",
+      "vram_minimum_gb": 30,
+      "min_vllm_version": "0.7.0"
+    },
+    "multimodal": {
+      "checkpoint": "microsoft/Phi-4-multimodal-instruct",
+      "precision": "bf16",
+      "vram_minimum_gb": 16,
+      "min_vllm_version": "0.8.0"
+    },
+    "fp8": {
+      "checkpoint": "RedHatAI/Phi-4-mini-instruct-FP8-dynamic",
+      "precision": "fp8",
+      "vram_minimum_gb": 5,
+      "min_vllm_version": "0.7.0"
+    }
+  },
+  "features": [
+    "encoder_parallel",
+    "text_only"
+  ],
+  "opt_in_features": [
+    "text_only",
+    "encoder_parallel"
+  ],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi300x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "mi325x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi350x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "mi355x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          }
+        ],
+        "profiles": {
+          "b200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "gb200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          }
+        ],
+        "profiles": {
+          "b300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "gb300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          }
+        ],
+        "profiles": {
+          "h100": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "h200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "mini_reasoning",
+              "reasoning",
+              "multimodal",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

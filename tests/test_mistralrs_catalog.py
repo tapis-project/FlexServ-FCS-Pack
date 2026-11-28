@@ -7,7 +7,7 @@ import unittest
 
 REPO = Path(__file__).resolve().parents[1]
 UPSTREAM = REPO.parent / "mistral.rs"
-CATALOG = REPO / "docs/catalogs/mistralrs-0.9.5.json"
+CATALOG = REPO / "docs/developer/catalogs/mistralrs-0.9.5.json"
 
 
 def documented_options(text):

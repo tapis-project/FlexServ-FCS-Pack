@@ -1,0 +1,162 @@
+{
+  "id": "OpenMOSS-Team/MOSS-Image-Base",
+  "recipe": "models/OpenMOSS-Team/MOSS-Image-Base.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "OpenMOSS-Team/MOSS-Image-Base",
+      "label": "Base",
+      "precision": "bf16",
+      "vram_minimum_gb": 33,
+      "min_vllm_version": "0.31.0",
+      "supported_hardware": [
+        "h100",
+        "h200",
+        "b200",
+        "gb200",
+        "b300",
+        "gb300",
+        "rtx_pro_6000",
+        "rtx_pro_6000_8x"
+      ]
+    },
+    "sft": {
+      "checkpoint": "OpenMOSS-Team/MOSS-Image-SFT",
+      "label": "SFT",
+      "precision": "bf16",
+      "vram_minimum_gb": 33,
+      "min_vllm_version": "0.31.0",
+      "supported_hardware": [
+        "h100",
+        "h200",
+        "b200",
+        "gb200",
+        "b300",
+        "gb300",
+        "rtx_pro_6000",
+        "rtx_pro_6000_8x"
+      ]
+    }
+  },
+  "features": [],
+  "opt_in_features": [],
+  "hardware": {
+    "nvidia": {
+      "sm100": {
+        "strategies": [],
+        "profiles": {
+          "b200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "sft"
+            ],
+            "single_node_fit": [
+              "default",
+              "sft"
+            ],
+            "strategies": []
+          },
+          "gb200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "sft"
+            ],
+            "single_node_fit": [
+              "default",
+              "sft"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [],
+        "profiles": {
+          "b300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "sft"
+            ],
+            "single_node_fit": [
+              "default",
+              "sft"
+            ],
+            "strategies": []
+          },
+          "gb300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "sft"
+            ],
+            "single_node_fit": [
+              "default",
+              "sft"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "sm120": {
+        "strategies": [],
+        "profiles": {
+          "rtx_pro_6000": {
+            "status": "supported",
+            "variants": [
+              "default",
+              "sft"
+            ],
+            "single_node_fit": [
+              "default",
+              "sft"
+            ],
+            "strategies": []
+          },
+          "rtx_pro_6000_8x": {
+            "status": "supported",
+            "variants": [
+              "default",
+              "sft"
+            ],
+            "single_node_fit": [
+              "default",
+              "sft"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [],
+        "profiles": {
+          "h100": {
+            "status": "default",
+            "variants": [
+              "default",
+              "sft"
+            ],
+            "single_node_fit": [
+              "default",
+              "sft"
+            ],
+            "strategies": []
+          },
+          "h200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "sft"
+            ],
+            "single_node_fit": [
+              "default",
+              "sft"
+            ],
+            "strategies": []
+          }
+        }
+      }
+    }
+  }
+}

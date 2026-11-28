@@ -1,0 +1,170 @@
+{
+  "id": "dots-studio/dots3-note-prev",
+  "recipe": "models/dots-studio/dots3-note-prev.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "dots-studio/dots3-note-prev-fp8",
+      "precision": "fp8",
+      "vram_minimum_gb": 359,
+      "min_vllm_version": "0.28.0"
+    },
+    "bf16": {
+      "checkpoint": "dots-studio/dots3-note-prev",
+      "precision": "bf16",
+      "vram_minimum_gb": 692,
+      "min_vllm_version": "0.28.0"
+    }
+  },
+  "features": [
+    "reasoning",
+    "spec_decoding",
+    "text_only",
+    "tool_calling"
+  ],
+  "opt_in_features": [
+    "reasoning",
+    "tool_calling",
+    "text_only",
+    "spec_decoding"
+  ],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [],
+        "profiles": {
+          "mi300x": {
+            "status": "unsupported"
+          },
+          "mi325x": {
+            "status": "unsupported"
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi350x"
+            ]
+          },
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "mi350x"
+            ]
+          },
+          {
+            "id": "single_node_dep",
+            "profiles": [
+              "mi350x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi350x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "bf16"
+            ],
+            "single_node_fit": [
+              "default",
+              "bf16"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep"
+            ]
+          },
+          "mi355x": {
+            "status": "unsupported"
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [],
+        "profiles": {
+          "b200": {
+            "status": "unsupported"
+          },
+          "gb200": {
+            "status": "unsupported"
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [],
+        "profiles": {
+          "b300": {
+            "status": "unsupported"
+          },
+          "gb300": {
+            "status": "unsupported"
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "single_node_dep",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          }
+        ],
+        "profiles": {
+          "h100": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "bf16"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep"
+            ]
+          },
+          "h200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "bf16"
+            ],
+            "single_node_fit": [
+              "default",
+              "bf16"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

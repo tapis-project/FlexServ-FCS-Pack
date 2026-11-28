@@ -1,0 +1,422 @@
+{
+  "id": "inclusionAI/Ring-2.6-1T",
+  "recipe": "models/inclusionAI/Ring-2.6-1T.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "inclusionAI/Ring-2.6-1T",
+      "precision": "fp8",
+      "vram_minimum_gb": 1200,
+      "min_vllm_version": "0.20.2"
+    }
+  },
+  "features": [],
+  "opt_in_features": [],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "multi_node_tp_pp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "multi_node_tep",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "multi_node_dep",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi300x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp",
+              "multi_node_tep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          },
+          "mi325x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp",
+              "multi_node_tep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "multi_node_tp_pp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "multi_node_tep",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "multi_node_dep",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi350x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp",
+              "multi_node_tep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          },
+          "mi355x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp",
+              "multi_node_tep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "multi_node_tp_pp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "multi_node_tep",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "multi_node_dep",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          }
+        ],
+        "profiles": {
+          "b200": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp",
+              "multi_node_tep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          },
+          "gb200": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp",
+              "multi_node_tep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          },
+          {
+            "id": "multi_node_tp_pp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          },
+          {
+            "id": "multi_node_tep",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          },
+          {
+            "id": "multi_node_dep",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          }
+        ],
+        "profiles": {
+          "b300": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp",
+              "multi_node_tep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          },
+          "gb300": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp",
+              "multi_node_tep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "multi_node_tp_pp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "multi_node_tep",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "multi_node_dep",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          }
+        ],
+        "profiles": {
+          "h100": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp",
+              "multi_node_tep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          },
+          "h200": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp",
+              "multi_node_tep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

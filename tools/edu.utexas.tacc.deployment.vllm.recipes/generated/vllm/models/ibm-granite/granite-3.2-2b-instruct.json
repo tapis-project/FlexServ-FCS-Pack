@@ -1,0 +1,52 @@
+{
+  "id": "ibm-granite/granite-3.2-2b-instruct",
+  "recipe": "models/ibm-granite/granite-3.2-2b-instruct.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "ibm-granite/granite-3.2-2b-instruct",
+      "precision": "bf16",
+      "vram_minimum_gb": 6,
+      "min_vllm_version": "0.6.1",
+      "supported_hardware": [
+        "xeon6"
+      ]
+    }
+  },
+  "features": [],
+  "opt_in_features": [],
+  "hardware": {
+    "intel_cpu": {
+      "cpu": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          }
+        ],
+        "profiles": {
+          "xeon6": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

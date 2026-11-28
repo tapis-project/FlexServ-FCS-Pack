@@ -1,0 +1,80 @@
+{
+  "id": "Qwen/QwQ-32B",
+  "recipe": "models/Qwen/QwQ-32B.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "Qwen/QwQ-32B",
+      "precision": "bf16",
+      "vram_minimum_gb": 77,
+      "min_vllm_version": "0.7.3",
+      "supported_hardware": [
+        "xeon6"
+      ]
+    },
+    "w8a8_int8": {
+      "checkpoint": "RedHatAI/QwQ-32B-quantized.w8a8",
+      "precision": "int8",
+      "vram_minimum_gb": 39,
+      "min_vllm_version": "0.7.3",
+      "supported_hardware": [
+        "xeon6"
+      ]
+    },
+    "awq": {
+      "checkpoint": "Qwen/QwQ-32B-AWQ",
+      "precision": "int4",
+      "vram_minimum_gb": 20,
+      "min_vllm_version": "0.7.3",
+      "supported_hardware": [
+        "xeon6"
+      ]
+    }
+  },
+  "features": [
+    "long_context",
+    "reasoning",
+    "tool_calling"
+  ],
+  "opt_in_features": [
+    "long_context"
+  ],
+  "hardware": {
+    "intel_cpu": {
+      "cpu": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          }
+        ],
+        "profiles": {
+          "xeon6": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "w8a8_int8",
+              "awq"
+            ],
+            "single_node_fit": [
+              "default",
+              "w8a8_int8",
+              "awq"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

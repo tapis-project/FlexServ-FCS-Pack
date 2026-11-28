@@ -1,0 +1,297 @@
+{
+  "id": "IFM/Jais-3-MoVA-36B-A4B",
+  "recipe": "models/IFM/Jais-3-MoVA-36B-A4B.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "IFM/Jais-3-MoVA-36B-A4B",
+      "precision": "bf16",
+      "vram_minimum_gb": 90
+    }
+  },
+  "features": [
+    "reasoning",
+    "tool_calling"
+  ],
+  "opt_in_features": [],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "multi_node_tep",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "multi_node_tp_pp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi300x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tep",
+              "multi_node_tep",
+              "multi_node_tp_pp"
+            ]
+          },
+          "mi325x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tep",
+              "multi_node_tep",
+              "multi_node_tp_pp"
+            ]
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "multi_node_tep",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "multi_node_tp_pp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi350x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tep",
+              "multi_node_tep",
+              "multi_node_tp_pp"
+            ]
+          },
+          "mi355x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tep",
+              "multi_node_tep",
+              "multi_node_tp_pp"
+            ]
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "multi_node_tep",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "multi_node_tp_pp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          }
+        ],
+        "profiles": {
+          "b200": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tep",
+              "multi_node_tep",
+              "multi_node_tp_pp"
+            ]
+          },
+          "gb200": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tep",
+              "multi_node_tep",
+              "multi_node_tp_pp"
+            ]
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          },
+          {
+            "id": "multi_node_tep",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          },
+          {
+            "id": "multi_node_tp_pp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          }
+        ],
+        "profiles": {
+          "b300": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tep",
+              "multi_node_tep",
+              "multi_node_tp_pp"
+            ]
+          },
+          "gb300": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tep",
+              "multi_node_tep",
+              "multi_node_tp_pp"
+            ]
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "multi_node_tep",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "multi_node_tp_pp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          }
+        ],
+        "profiles": {
+          "h100": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tep",
+              "multi_node_tep",
+              "multi_node_tp_pp"
+            ]
+          },
+          "h200": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tep",
+              "multi_node_tep",
+              "multi_node_tp_pp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

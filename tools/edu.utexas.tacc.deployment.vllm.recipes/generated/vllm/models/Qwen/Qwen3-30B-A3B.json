@@ -1,0 +1,135 @@
+{
+  "id": "Qwen/Qwen3-30B-A3B",
+  "recipe": "models/Qwen/Qwen3-30B-A3B.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "Qwen/Qwen3-30B-A3B",
+      "precision": "bf16",
+      "vram_minimum_gb": 74,
+      "min_vllm_version": "0.8.5",
+      "supported_hardware": [
+        "xeon6",
+        "arc_pro_b70"
+      ]
+    },
+    "ascend_w8a8": {
+      "checkpoint": "Eco-Tech/Qwen3-30B-A3B-w8a8",
+      "label": "W8A8 (Ascend A3)",
+      "precision": "int8",
+      "vram_minimum_gb": 37,
+      "min_vllm_version": "0.23.0",
+      "supported_hardware": [
+        "ascend_910c"
+      ]
+    }
+  },
+  "features": [
+    "long_context",
+    "reasoning",
+    "tool_calling"
+  ],
+  "opt_in_features": [
+    "long_context"
+  ],
+  "hardware": {
+    "huawei": {
+      "npu": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "ascend_910c"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "ascend_910c"
+            ]
+          }
+        ],
+        "profiles": {
+          "ascend_910c": {
+            "status": "verified",
+            "variants": [
+              "ascend_w8a8"
+            ],
+            "single_node_fit": [
+              "ascend_w8a8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "intel": {
+      "xe2_hpg": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "arc_pro_b70"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "arc_pro_b70"
+            ]
+          }
+        ],
+        "profiles": {
+          "arc_pro_b70": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "intel_cpu": {
+      "cpu": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          }
+        ],
+        "profiles": {
+          "xeon6": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

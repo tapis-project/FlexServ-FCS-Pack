@@ -1,0 +1,34 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Reusable io.tapis.workflows capabilities
+spec:
+  uses_sets:
+    tapis: connection
+    programs: site
+  context:
+    schema:
+      type: object
+      properties:
+        system_id: &id001
+          type: string
+          minLength: 1
+          maxLength: 4096
+        app_id: *id001
+        app_version: *id001
+        job_uuid: *id001
+      required: []
+      additionalProperties: false
+    initial: {}
+runtime:
+  visible: true
+  requires:
+    http:
+      '@tapis': write
+    exec:
+      '@programs':
+      - bash
+    bashkit: shell
+    secrets:
+      tapis_token: tapis.access_token

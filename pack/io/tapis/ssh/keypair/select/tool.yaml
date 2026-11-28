@@ -1,0 +1,43 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: io.tapis.ssh.keypair.select (bounded, owner-authorized workflow component)
+spec:
+  input:
+    type: object
+    properties:
+      target: &id001
+        type: object
+      provider:
+        enum:
+        - rust
+        - cli
+    required:
+    - target
+    - provider
+    additionalProperties: false
+  output: *id001
+runtime:
+  visible: false
+  legacy_permissions:
+    resources:
+    - local_login
+    - ssh_keys
+    - ssh_workspace
+    - service_tokens
+    programs:
+    - bash
+    filesystem:
+      read:
+      - /
+      write:
+      - '{{host.SCRATCH}}/'
+steps:
+- id: select
+  kind: bashkit
+  script: scripts/select.sh
+  input: ${{params}}
+  uses:
+    tool_rust: io.tapis.ssh.keypair.generate@1
+    tool_cli: io.tapis.ssh.keypair.generate_cli@1

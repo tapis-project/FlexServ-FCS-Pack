@@ -1,0 +1,223 @@
+{
+  "id": "openai/gpt-oss-20b",
+  "recipe": "models/openai/gpt-oss-20b.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "openai/gpt-oss-20b",
+      "precision": "mxfp4",
+      "vram_minimum_gb": 16,
+      "min_vllm_version": "0.10.1",
+      "supported_hardware": [
+        "h100",
+        "h200",
+        "b200",
+        "mi300x",
+        "mi325x",
+        "mi355x",
+        "arc_pro_b60",
+        "arc_pro_b70",
+        "xeon6"
+      ]
+    }
+  },
+  "features": [
+    "spec_decoding",
+    "tool_calling"
+  ],
+  "opt_in_features": [
+    "spec_decoding"
+  ],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi300x": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "mi325x": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi355x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi355x": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "intel": {
+      "xe2_hpg": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "arc_pro_b60",
+              "arc_pro_b70"
+            ]
+          }
+        ],
+        "profiles": {
+          "arc_pro_b60": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "arc_pro_b70": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "intel_cpu": {
+      "cpu": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          }
+        ],
+        "profiles": {
+          "xeon6": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b200"
+            ]
+          }
+        ],
+        "profiles": {
+          "b200": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          }
+        ],
+        "profiles": {
+          "h100": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "h200": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

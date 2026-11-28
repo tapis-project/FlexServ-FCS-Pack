@@ -1,0 +1,53 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 0.12.0
+  description: Upload an authorized local artifact with the Tapis multipart 'file' field; does not accept
+    arbitrary host paths.
+  labels:
+    pack: tapis-files
+spec:
+  input:
+    type: object
+    properties:
+      system_id: &id001
+        type: string
+        minLength: 1
+        maxLength: 256
+      path:
+        type: string
+        maxLength: 2048
+        description: Relative system path; no empty interior, dot, parent, percent or backslash segments.
+      artifact_id: *id001
+      filename: *id001
+    required:
+    - system_id
+    - path
+    - artifact_id
+    - filename
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: true
+  requires:
+    http:
+      '@tapis': write
+    secrets:
+      tapis_token: tapis.access_token
+steps:
+- id: call
+  kind: rest
+  caller: tapis
+  request:
+    connection: tapis
+    operation: files.stage
+    params: ${{params}}
+  auth:
+    header_passthrough:
+    - X-TAPIS-TOKEN
+    inject:
+      headers:
+        X-TAPIS-TOKEN: ${{secret.tapis_token}}
+    required_headers:
+    - X-TAPIS-TOKEN

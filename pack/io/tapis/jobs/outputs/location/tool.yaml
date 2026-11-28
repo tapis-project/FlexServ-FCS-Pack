@@ -1,0 +1,71 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: io.tapis.jobs.outputs.location (bounded, owner-authorized workflow component)
+spec:
+  input:
+    type: object
+    properties:
+      job: &id001
+        type: object
+      output:
+        type: object
+        properties:
+          source:
+            enum:
+            - application
+            - stdout
+            - archive
+          file:
+            type: string
+            minLength: 1
+            maxLength: 4096
+          marker:
+            type: string
+            minLength: 1
+            maxLength: 256
+            pattern: ^[^\r\n]+$
+          match:
+            enum:
+            - prefix
+            - after_literal
+          max_bytes:
+            type: integer
+            minimum: 1
+            maximum: 65536
+          max_lines:
+            type: integer
+            minimum: 1
+            maximum: 200
+        required: []
+        additionalProperties: false
+    required:
+    - job
+    - output
+    additionalProperties: false
+  output: *id001
+runtime:
+  visible: false
+  legacy_permissions:
+    resources:
+    - local_login
+    - ssh_keys
+    - ssh_workspace
+    - service_tokens
+    programs:
+    - bash
+    filesystem:
+      read:
+      - /
+      write:
+      - '{{host.SCRATCH}}/'
+steps:
+- id: resolve
+  kind: bashkit
+  script: scripts/resolve.sh
+  input: ${{params}}
+  uses:
+    tool_system: io.tapis.systems.get@0
+    tool_confirm: io.tapis.responses.require_success@1
+    tool_path: io.tapis.paths.resolve_relative@1

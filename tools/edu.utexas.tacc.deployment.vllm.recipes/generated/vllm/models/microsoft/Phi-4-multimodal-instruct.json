@@ -1,0 +1,52 @@
+{
+  "id": "microsoft/Phi-4-multimodal-instruct",
+  "recipe": "models/microsoft/Phi-4-multimodal-instruct.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "microsoft/Phi-4-multimodal-instruct",
+      "precision": "bf16",
+      "vram_minimum_gb": 14,
+      "min_vllm_version": "0.8.0",
+      "supported_hardware": [
+        "xeon6"
+      ]
+    }
+  },
+  "features": [],
+  "opt_in_features": [],
+  "hardware": {
+    "intel_cpu": {
+      "cpu": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          }
+        ],
+        "profiles": {
+          "xeon6": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

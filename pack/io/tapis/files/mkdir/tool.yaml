@@ -1,0 +1,48 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 0.12.0
+  description: Tapis files.mkdir
+  labels:
+    pack: tapis-files
+spec:
+  input:
+    type: object
+    properties:
+      system_id:
+        type: string
+        minLength: 1
+        maxLength: 256
+      path:
+        type: string
+        maxLength: 2048
+        description: Relative system path; no empty interior, dot, parent, percent or backslash segments.
+    required:
+    - system_id
+    - path
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: true
+  requires:
+    http:
+      '@tapis': write
+    secrets:
+      tapis_token: tapis.access_token
+steps:
+- id: call
+  kind: rest
+  caller: tapis
+  request:
+    connection: tapis
+    operation: files.mkdir
+    params: ${{params}}
+  auth:
+    header_passthrough:
+    - X-TAPIS-TOKEN
+    inject:
+      headers:
+        X-TAPIS-TOKEN: ${{secret.tapis_token}}
+    required_headers:
+    - X-TAPIS-TOKEN

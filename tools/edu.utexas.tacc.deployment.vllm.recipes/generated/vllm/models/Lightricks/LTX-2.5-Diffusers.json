@@ -1,0 +1,220 @@
+{
+  "id": "Lightricks/LTX-2.5-Diffusers",
+  "recipe": "models/Lightricks/LTX-2.5-Diffusers.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "Lightricks/LTX-2.5-Diffusers",
+      "label": "BF16",
+      "precision": "bf16",
+      "vram_minimum_gb": 80,
+      "min_vllm_version": "0.27.0",
+      "supported_hardware": [
+        "h100",
+        "h200",
+        "b200",
+        "gb200",
+        "b300",
+        "gb300",
+        "rtx_pro_6000",
+        "mi300x",
+        "mi325x",
+        "mi355x"
+      ]
+    },
+    "fp8": {
+      "checkpoint": "Lightricks/LTX-2.5-Diffusers",
+      "label": "FP8",
+      "precision": "fp8",
+      "vram_minimum_gb": 61,
+      "min_vllm_version": "0.27.0",
+      "supported_hardware": [
+        "h100",
+        "h200",
+        "b200",
+        "gb200",
+        "b300",
+        "gb300",
+        "dgx_spark_gb10",
+        "rtx_pro_5000",
+        "rtx_pro_6000"
+      ]
+    }
+  },
+  "features": [],
+  "opt_in_features": [],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [],
+        "profiles": {
+          "mi300x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": []
+          },
+          "mi325x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [],
+        "profiles": {
+          "mi355x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": []
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [],
+        "profiles": {
+          "b200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": []
+          },
+          "gb200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [],
+        "profiles": {
+          "b300": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": []
+          },
+          "gb300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "sm120": {
+        "strategies": [],
+        "profiles": {
+          "rtx_pro_6000": {
+            "status": "supported",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": []
+          },
+          "rtx_pro_5000": {
+            "status": "supported",
+            "variants": [
+              "fp8"
+            ],
+            "single_node_fit": [
+              "fp8"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "sm121": {
+        "strategies": [],
+        "profiles": {
+          "dgx_spark_gb10": {
+            "status": "supported",
+            "variants": [
+              "fp8"
+            ],
+            "single_node_fit": [
+              "fp8"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [],
+        "profiles": {
+          "h100": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": []
+          },
+          "h200": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": []
+          }
+        }
+      }
+    }
+  }
+}

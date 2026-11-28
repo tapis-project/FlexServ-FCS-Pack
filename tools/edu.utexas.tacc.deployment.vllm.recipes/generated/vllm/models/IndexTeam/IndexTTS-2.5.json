@@ -1,0 +1,145 @@
+{
+  "id": "IndexTeam/IndexTTS-2.5",
+  "recipe": "models/IndexTeam/IndexTTS-2.5.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "IndexTeam/IndexTTS-2.5",
+      "precision": "bf16",
+      "vram_minimum_gb": 96,
+      "min_vllm_version": "0.27.0"
+    }
+  },
+  "features": [],
+  "opt_in_features": [],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [],
+        "profiles": {
+          "mi300x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": []
+          },
+          "mi325x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [],
+        "profiles": {
+          "mi350x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": []
+          },
+          "mi355x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": []
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [],
+        "profiles": {
+          "b200": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": []
+          },
+          "gb200": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [],
+        "profiles": {
+          "b300": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": []
+          },
+          "gb300": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [],
+        "profiles": {
+          "h100": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": []
+          },
+          "h200": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": []
+          }
+        }
+      }
+    }
+  }
+}

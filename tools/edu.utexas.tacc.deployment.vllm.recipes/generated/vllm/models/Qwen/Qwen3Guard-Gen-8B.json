@@ -1,0 +1,302 @@
+{
+  "id": "Qwen/Qwen3Guard-Gen-8B",
+  "recipe": "models/Qwen/Qwen3Guard-Gen-8B.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "Qwen/Qwen3Guard-Gen-8B",
+      "precision": "bf16",
+      "vram_minimum_gb": 19,
+      "min_vllm_version": "0.10.0"
+    },
+    "small_4b": {
+      "checkpoint": "Qwen/Qwen3Guard-Gen-4B",
+      "precision": "bf16",
+      "vram_minimum_gb": 10,
+      "min_vllm_version": "0.10.0"
+    },
+    "tiny_0_6b": {
+      "checkpoint": "Qwen/Qwen3Guard-Gen-0.6B",
+      "precision": "bf16",
+      "vram_minimum_gb": 4,
+      "min_vllm_version": "0.10.0"
+    }
+  },
+  "features": [],
+  "opt_in_features": [],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi300x": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "mi325x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi350x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "mi355x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          }
+        ],
+        "profiles": {
+          "b200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "gb200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          }
+        ],
+        "profiles": {
+          "b300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "gb300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          }
+        ],
+        "profiles": {
+          "h100": {
+            "status": "default",
+            "variants": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "h200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "small_4b",
+              "tiny_0_6b"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

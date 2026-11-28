@@ -1,0 +1,151 @@
+{
+  "id": "black-forest-labs/flux-3-image-klein",
+  "recipe": "models/black-forest-labs/flux-3-image-klein.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "black-forest-labs/flux-3-image-klein",
+      "label": "BF16",
+      "precision": "bf16",
+      "vram_minimum_gb": 24,
+      "min_vllm_version": "0.32.0",
+      "supported_hardware": [
+        "h100",
+        "h200",
+        "b200",
+        "gb200",
+        "b300",
+        "gb300",
+        "rtx_pro_6000"
+      ]
+    },
+    "fp8r": {
+      "checkpoint": "black-forest-labs/flux-3-image-klein",
+      "label": "FP8R",
+      "precision": "fp8",
+      "vram_minimum_gb": 17,
+      "min_vllm_version": "0.32.0",
+      "supported_hardware": [
+        "h100",
+        "h200",
+        "b200",
+        "gb200",
+        "b300",
+        "gb300"
+      ]
+    },
+    "nvfp4": {
+      "checkpoint": "black-forest-labs/flux-3-image-klein",
+      "label": "NVFP4",
+      "precision": "nvfp4",
+      "vram_minimum_gb": 13,
+      "min_vllm_version": "0.32.0",
+      "supported_hardware": [
+        "b200",
+        "gb200",
+        "b300",
+        "gb300"
+      ]
+    }
+  },
+  "features": [],
+  "opt_in_features": [],
+  "hardware": {
+    "nvidia": {
+      "sm100": {
+        "strategies": [],
+        "profiles": {
+          "b200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8r",
+              "nvfp4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8r",
+              "nvfp4"
+            ],
+            "strategies": []
+          },
+          "gb200": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8r",
+              "nvfp4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8r",
+              "nvfp4"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [],
+        "profiles": {
+          "b300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8r",
+              "nvfp4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8r",
+              "nvfp4"
+            ],
+            "strategies": []
+          },
+          "gb300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8r",
+              "nvfp4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8r",
+              "nvfp4"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [],
+        "profiles": {
+          "h100": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8r"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8r"
+            ],
+            "strategies": []
+          },
+          "h200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8r"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8r"
+            ],
+            "strategies": []
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 0.12.0
+  description: Tapis jobs.search
+  labels:
+    pack: tapis-jobs
+spec:
+  input:
+    type: object
+    properties:
+      query:
+        type: array
+        maxItems: 32
+        items:
+          type: array
+          prefixItems:
+          - type: string
+          - type: string
+            maxLength: 2048
+          items: false
+          minItems: 2
+          maxItems: 2
+    required: []
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: true
+  requires:
+    http:
+      '@tapis': write
+    secrets:
+      tapis_token: tapis.access_token
+steps:
+- id: call
+  kind: rest
+  caller: tapis
+  request:
+    connection: tapis
+    operation: jobs.search
+    params: ${{params}}
+  auth:
+    header_passthrough:
+    - X-TAPIS-TOKEN
+    inject:
+      headers:
+        X-TAPIS-TOKEN: ${{secret.tapis_token}}
+    required_headers:
+    - X-TAPIS-TOKEN
+    priority: header

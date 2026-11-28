@@ -1,0 +1,715 @@
+{
+  "id": "deepseek-ai/DeepSeek-V4-Flash",
+  "recipe": "models/deepseek-ai/DeepSeek-V4-Flash.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "deepseek-ai/DeepSeek-V4-Flash-0731",
+      "label": "FP8 (0731)",
+      "precision": "fp8",
+      "vram_minimum_gb": 200,
+      "min_vllm_version": "0.25.0",
+      "supported_hardware": [
+        "arch:sm90",
+        "arch:sm100",
+        "arch:sm103",
+        "arch:gfx942",
+        "mi355x",
+        "rtx_pro_6000_8x",
+        "dgx_spark_gb10",
+        "ascend_950pr_8x",
+        "ascend_950dt_8x"
+      ]
+    },
+    "fp8": {
+      "checkpoint": "deepseek-ai/DeepSeek-V4-Flash",
+      "label": "FP8 (Preview)",
+      "precision": "fp8",
+      "vram_minimum_gb": 170,
+      "min_vllm_version": "0.20.0"
+    },
+    "nvfp4": {
+      "checkpoint": "nvidia/DeepSeek-V4-Flash-NVFP4",
+      "precision": "nvfp4",
+      "vram_minimum_gb": 170,
+      "min_vllm_version": "0.20.0",
+      "supported_hardware": [
+        "arch:sm100",
+        "arch:sm103",
+        "rtx_pro_6000_8x",
+        "dgx_spark_gb10"
+      ]
+    },
+    "redhat_nvfp4": {
+      "checkpoint": "RedHatAI/DeepSeek-V4-Flash-NVFP4-FP8",
+      "label": "NVFP4 (RedHat)",
+      "precision": "nvfp4",
+      "vram_minimum_gb": 170,
+      "min_vllm_version": "0.20.0"
+    },
+    "dspark": {
+      "checkpoint": "deepseek-ai/DeepSeek-V4-Flash-DSpark",
+      "label": "DSpark",
+      "precision": "fp8",
+      "vram_minimum_gb": 200,
+      "min_vllm_version": "0.25.0",
+      "supported_hardware": [
+        "arch:sm90",
+        "arch:sm100",
+        "arch:sm103",
+        "arch:gfx942",
+        "mi355x",
+        "rtx_pro_6000_8x",
+        "dgx_spark_gb10"
+      ]
+    },
+    "ascend_w8a8": {
+      "checkpoint": "Eco-Tech/DeepSeek-V4-Flash-w8a8-mtp",
+      "label": "W8A8 (Ascend A3)",
+      "precision": "int8",
+      "vram_minimum_gb": 341,
+      "min_vllm_version": "0.23.0",
+      "supported_hardware": [
+        "ascend_910c"
+      ]
+    }
+  },
+  "features": [
+    "reasoning",
+    "spec_decoding",
+    "tool_calling"
+  ],
+  "opt_in_features": [
+    "spec_decoding"
+  ],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "single_node_dep",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "multi_node_dep",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi300x": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "dspark"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "dspark"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          },
+          "mi325x": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "dspark"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "dspark"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "single_node_dep",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "multi_node_dep",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi350x": {
+            "status": "default",
+            "variants": [
+              "fp8"
+            ],
+            "single_node_fit": [
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          },
+          "mi355x": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "dspark"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "dspark"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          }
+        }
+      }
+    },
+    "huawei": {
+      "npu": {
+        "strategies": [
+          {
+            "id": "single_node_dep",
+            "profiles": [
+              "ascend_910c",
+              "ascend_950dt_8x",
+              "ascend_950pr_8x"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "ascend_910c"
+            ]
+          }
+        ],
+        "profiles": {
+          "ascend_910c": {
+            "status": "verified",
+            "variants": [
+              "fp8",
+              "ascend_w8a8"
+            ],
+            "single_node_fit": [
+              "fp8",
+              "ascend_w8a8"
+            ],
+            "strategies": [
+              "single_node_dep",
+              "pd_cluster"
+            ]
+          },
+          "ascend_950dt_8x": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_dep"
+            ]
+          },
+          "ascend_950pr_8x": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_dep"
+            ]
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "single_node_dep",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "multi_node_dep",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          }
+        ],
+        "profiles": {
+          "b200": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "nvfp4",
+              "redhat_nvfp4",
+              "dspark"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "nvfp4",
+              "redhat_nvfp4",
+              "dspark"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          },
+          "gb200": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "nvfp4",
+              "redhat_nvfp4",
+              "dspark"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "nvfp4",
+              "redhat_nvfp4",
+              "dspark"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b300",
+              "gb300",
+              "dgx_station_gb300"
+            ]
+          },
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "b300",
+              "gb300",
+              "dgx_station_gb300"
+            ]
+          },
+          {
+            "id": "single_node_dep",
+            "profiles": [
+              "b300",
+              "gb300",
+              "dgx_station_gb300"
+            ]
+          },
+          {
+            "id": "multi_node_dep",
+            "profiles": [
+              "b300",
+              "gb300",
+              "dgx_station_gb300"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "b300",
+              "gb300",
+              "dgx_station_gb300"
+            ]
+          }
+        ],
+        "profiles": {
+          "b300": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "nvfp4",
+              "redhat_nvfp4",
+              "dspark"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "nvfp4",
+              "redhat_nvfp4",
+              "dspark"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          },
+          "gb300": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "nvfp4",
+              "redhat_nvfp4",
+              "dspark"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "nvfp4",
+              "redhat_nvfp4",
+              "dspark"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          },
+          "dgx_station_gb300": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "nvfp4",
+              "redhat_nvfp4",
+              "dspark"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "nvfp4",
+              "redhat_nvfp4",
+              "dspark"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          }
+        }
+      },
+      "sm120": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "rtx_pro_6000_8x"
+            ]
+          },
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "rtx_pro_6000_8x"
+            ]
+          },
+          {
+            "id": "single_node_dep",
+            "profiles": [
+              "rtx_pro_6000_8x"
+            ]
+          },
+          {
+            "id": "multi_node_dep",
+            "profiles": [
+              "rtx_pro_6000_8x"
+            ]
+          }
+        ],
+        "profiles": {
+          "rtx_pro_6000_8x": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "nvfp4",
+              "redhat_nvfp4",
+              "dspark"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "nvfp4",
+              "redhat_nvfp4",
+              "dspark"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep",
+              "multi_node_dep"
+            ]
+          }
+        }
+      },
+      "sm121": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "dgx_spark_gb10"
+            ]
+          },
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "dgx_spark_gb10"
+            ]
+          },
+          {
+            "id": "single_node_dep",
+            "profiles": [
+              "dgx_spark_gb10"
+            ]
+          },
+          {
+            "id": "multi_node_dep",
+            "profiles": [
+              "dgx_spark_gb10"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "dgx_spark_gb10"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "dgx_spark_gb10"
+            ]
+          }
+        ],
+        "profiles": {
+          "dgx_spark_gb10": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "nvfp4",
+              "redhat_nvfp4",
+              "dspark"
+            ],
+            "single_node_fit": [],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep",
+              "multi_node_dep",
+              "multi_node_tp",
+              "pd_cluster"
+            ]
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "single_node_dep",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "multi_node_dep",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          }
+        ],
+        "profiles": {
+          "h100": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "dspark"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "dspark"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          },
+          "h200": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "dspark"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "dspark"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep",
+              "multi_node_dep",
+              "pd_cluster"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

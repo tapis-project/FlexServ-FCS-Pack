@@ -1,0 +1,92 @@
+{
+  "id": "Qwen/Qwen3-VL-30B-A3B-Instruct",
+  "recipe": "models/Qwen/Qwen3-VL-30B-A3B-Instruct.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "Qwen/Qwen3-VL-30B-A3B-Instruct",
+      "precision": "bf16",
+      "vram_minimum_gb": 72,
+      "min_vllm_version": "0.11.0",
+      "supported_hardware": [
+        "xeon6"
+      ]
+    }
+  },
+  "features": [
+    "encoder_parallel",
+    "text_only"
+  ],
+  "opt_in_features": [
+    "text_only"
+  ],
+  "hardware": {
+    "intel_cpu": {
+      "cpu": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          },
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "xeon6"
+            ]
+          },
+          {
+            "id": "single_node_dep",
+            "profiles": [
+              "xeon6"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          },
+          {
+            "id": "multi_node_tp_pp",
+            "profiles": [
+              "xeon6"
+            ]
+          },
+          {
+            "id": "multi_node_dep",
+            "profiles": [
+              "xeon6"
+            ]
+          },
+          {
+            "id": "multi_node_tep",
+            "profiles": [
+              "xeon6"
+            ]
+          }
+        ],
+        "profiles": {
+          "xeon6": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "single_node_dep",
+              "multi_node_tp",
+              "multi_node_tp_pp",
+              "multi_node_dep",
+              "multi_node_tep"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

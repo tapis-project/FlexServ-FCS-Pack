@@ -1,0 +1,52 @@
+{
+  "id": "zai-org/glm-4-9b-hf",
+  "recipe": "models/zai-org/glm-4-9b-hf.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "zai-org/glm-4-9b-hf",
+      "precision": "bf16",
+      "vram_minimum_gb": 22,
+      "min_vllm_version": "0.6.5",
+      "supported_hardware": [
+        "xeon6"
+      ]
+    }
+  },
+  "features": [],
+  "opt_in_features": [],
+  "hardware": {
+    "intel_cpu": {
+      "cpu": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          }
+        ],
+        "profiles": {
+          "xeon6": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,257 @@
+{
+  "id": "Qwen/Qwen-Image",
+  "recipe": "models/Qwen/Qwen-Image.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "Qwen/Qwen-Image",
+      "precision": "bf16",
+      "vram_minimum_gb": 48,
+      "min_vllm_version": "0.18.0"
+    },
+    "fp8": {
+      "checkpoint": "Qwen/Qwen-Image",
+      "precision": "fp8",
+      "vram_minimum_gb": 24,
+      "min_vllm_version": "0.18.0"
+    },
+    "int8": {
+      "checkpoint": "Qwen/Qwen-Image",
+      "precision": "int8",
+      "vram_minimum_gb": 24,
+      "min_vllm_version": "0.18.0"
+    }
+  },
+  "features": [],
+  "opt_in_features": [],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi300x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "mi325x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi350x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "mi355x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          }
+        ],
+        "profiles": {
+          "b200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "gb200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          }
+        ],
+        "profiles": {
+          "b300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "gb300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          }
+        ],
+        "profiles": {
+          "h100": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "h200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "int8"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

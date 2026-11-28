@@ -1,0 +1,197 @@
+{
+  "id": "stabilityai/stable-diffusion-3.5-medium",
+  "recipe": "models/stabilityai/stable-diffusion-3.5-medium.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "stabilityai/stable-diffusion-3.5-medium",
+      "precision": "bf16",
+      "vram_minimum_gb": 44,
+      "min_vllm_version": "0.12.0"
+    },
+    "large": {
+      "checkpoint": "stabilityai/stable-diffusion-3.5-large",
+      "precision": "bf16",
+      "vram_minimum_gb": 24,
+      "min_vllm_version": "0.12.0"
+    },
+    "large_turbo": {
+      "checkpoint": "stabilityai/stable-diffusion-3.5-large-turbo",
+      "precision": "bf16",
+      "vram_minimum_gb": 24,
+      "min_vllm_version": "0.12.0"
+    }
+  },
+  "features": [],
+  "opt_in_features": [],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [],
+        "profiles": {
+          "mi300x": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "single_node_fit": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "strategies": []
+          },
+          "mi325x": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "single_node_fit": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [],
+        "profiles": {
+          "mi350x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "single_node_fit": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "strategies": []
+          },
+          "mi355x": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "single_node_fit": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "strategies": []
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [],
+        "profiles": {
+          "b200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "single_node_fit": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "strategies": []
+          },
+          "gb200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "single_node_fit": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [],
+        "profiles": {
+          "b300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "single_node_fit": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "strategies": []
+          },
+          "gb300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "single_node_fit": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [],
+        "profiles": {
+          "h100": {
+            "status": "default",
+            "variants": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "single_node_fit": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "strategies": []
+          },
+          "h200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "single_node_fit": [
+              "default",
+              "large",
+              "large_turbo"
+            ],
+            "strategies": []
+          }
+        }
+      }
+    }
+  }
+}

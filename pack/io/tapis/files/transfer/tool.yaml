@@ -1,0 +1,50 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 0.12.0
+  description: Tapis files.transfer
+  labels:
+    pack: tapis-files
+spec:
+  input:
+    type: object
+    properties:
+      request:
+        type: object
+        required:
+        - elements
+        properties:
+          elements:
+            type: array
+            minItems: 1
+            maxItems: 100
+        additionalProperties: true
+    required:
+    - request
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: true
+  requires:
+    http:
+      '@tapis': write
+    secrets:
+      tapis_token: tapis.access_token
+steps:
+- id: call
+  kind: rest
+  caller: tapis
+  request:
+    connection: tapis
+    operation: files.transfer
+    params: ${{params}}
+  auth:
+    header_passthrough:
+    - X-TAPIS-TOKEN
+    inject:
+      headers:
+        X-TAPIS-TOKEN: ${{secret.tapis_token}}
+    required_headers:
+    - X-TAPIS-TOKEN
+    priority: header

@@ -1,0 +1,277 @@
+{
+  "id": "Google/gemma-4-E4B-it",
+  "recipe": "models/Google/gemma-4-E4B-it.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "google/gemma-4-E4B-it",
+      "precision": "bf16",
+      "vram_minimum_gb": 20,
+      "min_vllm_version": "0.19.1",
+      "supported_hardware": [
+        "h100",
+        "mi300x",
+        "mi325x",
+        "mi355x",
+        "trillium",
+        "ironwood",
+        "xeon6"
+      ]
+    },
+    "fp8": {
+      "checkpoint": "RedHatAI/gemma-4-E4B-it-FP8-dynamic",
+      "precision": "fp8",
+      "vram_minimum_gb": 10,
+      "min_vllm_version": "0.19.1",
+      "supported_hardware": [
+        "h100"
+      ]
+    },
+    "w4a16": {
+      "checkpoint": "google/gemma-4-E4B-it-qat-w4a16-ct",
+      "precision": "int4",
+      "vram_minimum_gb": 10,
+      "min_vllm_version": "0.19.1",
+      "supported_hardware": [
+        "h100",
+        "mi300x",
+        "mi325x",
+        "mi355x"
+      ]
+    },
+    "mobile": {
+      "checkpoint": "google/gemma-4-E4B-it-qat-mobile-ct",
+      "precision": "int2/4/8",
+      "vram_minimum_gb": 5,
+      "min_vllm_version": "0.19.1",
+      "supported_hardware": [
+        "h100",
+        "mi300x",
+        "mi325x",
+        "mi355x"
+      ]
+    }
+  },
+  "features": [
+    "reasoning",
+    "spec_decoding",
+    "text_only",
+    "tool_calling"
+  ],
+  "opt_in_features": [
+    "text_only",
+    "spec_decoding"
+  ],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi300x": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "w4a16",
+              "mobile"
+            ],
+            "single_node_fit": [
+              "default",
+              "w4a16",
+              "mobile"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "mi325x": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "w4a16",
+              "mobile"
+            ],
+            "single_node_fit": [
+              "default",
+              "w4a16",
+              "mobile"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi355x"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "mi355x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi355x": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "w4a16",
+              "mobile"
+            ],
+            "single_node_fit": [
+              "default",
+              "w4a16",
+              "mobile"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "google": {
+      "tpu": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "trillium",
+              "ironwood"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "trillium",
+              "ironwood"
+            ]
+          }
+        ],
+        "profiles": {
+          "trillium": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "ironwood": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "intel_cpu": {
+      "cpu": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          }
+        ],
+        "profiles": {
+          "xeon6": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm90": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "h100"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "h100"
+            ]
+          }
+        ],
+        "profiles": {
+          "h100": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "w4a16",
+              "mobile"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "w4a16",
+              "mobile"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

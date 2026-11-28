@@ -1,0 +1,293 @@
+{
+  "id": "XiaomiMiMo/MiMo-V2.5-Pro",
+  "recipe": "models/XiaomiMiMo/MiMo-V2.5-Pro.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "XiaomiMiMo/MiMo-V2.5-Pro",
+      "precision": "fp8",
+      "vram_minimum_gb": 1224,
+      "min_vllm_version": "0.21.0"
+    }
+  },
+  "features": [
+    "reasoning",
+    "spec_decoding",
+    "tool_calling"
+  ],
+  "opt_in_features": [
+    "spec_decoding"
+  ],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi300x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "pd_cluster"
+            ]
+          },
+          "mi325x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "pd_cluster"
+            ]
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi350x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "pd_cluster"
+            ]
+          },
+          "mi355x": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "pd_cluster"
+            ]
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          }
+        ],
+        "profiles": {
+          "b200": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "pd_cluster"
+            ]
+          },
+          "gb200": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "pd_cluster"
+            ]
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          },
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          }
+        ],
+        "profiles": {
+          "b300": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "pd_cluster"
+            ]
+          },
+          "gb300": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "pd_cluster"
+            ]
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "single_node_tep",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "pd_cluster",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          }
+        ],
+        "profiles": {
+          "h100": {
+            "status": "default",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "pd_cluster"
+            ]
+          },
+          "h200": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [],
+            "strategies": [
+              "single_node_tp",
+              "single_node_tep",
+              "pd_cluster"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,82 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: io.tapis.jobs.outputs.capture_token (bounded, owner-authorized workflow component)
+spec:
+  input:
+    type: object
+    properties:
+      job_uuid: &id001
+        type: string
+        minLength: 1
+        maxLength: 4096
+      output:
+        type: object
+        properties:
+          source:
+            enum:
+            - application
+            - stdout
+            - archive
+          file: *id001
+          marker:
+            type: string
+            minLength: 1
+            maxLength: 256
+            pattern: ^[^\r\n]+$
+          match:
+            enum:
+            - prefix
+            - after_literal
+          max_bytes:
+            type: integer
+            minimum: 1
+            maximum: 65536
+          max_lines:
+            type: integer
+            minimum: 1
+            maximum: 200
+        required: []
+        additionalProperties: false
+    required:
+    - job_uuid
+    - output
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+  legacy_permissions:
+    resources:
+    - local_login
+    - ssh_keys
+    - ssh_workspace
+    - service_tokens
+    programs:
+    - bash
+    filesystem:
+      read:
+      - /
+      write:
+      - '{{host.SCRATCH}}/'
+steps:
+- id: observe
+  kind: poll
+  step:
+    kind: call
+    tool: io.tapis.jobs.outputs.capture_once@1
+    input: ${{params}}
+  until:
+    pointer: /done
+    in:
+    - true
+  interval: 5s
+  max_attempts: 25
+  attempt_timeout: 10s
+  timeout: 120s
+  on_exhaustion: return_last
+- id: result
+  kind: bashkit
+  script: scripts/result.sh
+  input: ${{steps.observe}}

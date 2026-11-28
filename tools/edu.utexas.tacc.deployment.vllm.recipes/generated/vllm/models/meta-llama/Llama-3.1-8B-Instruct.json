@@ -1,0 +1,545 @@
+{
+  "id": "meta-llama/Llama-3.1-8B-Instruct",
+  "recipe": "models/meta-llama/Llama-3.1-8B-Instruct.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "meta-llama/Llama-3.1-8B-Instruct",
+      "precision": "bf16",
+      "vram_minimum_gb": 20,
+      "min_vllm_version": "0.6.0",
+      "supported_hardware": [
+        "h100",
+        "h200",
+        "mi300x",
+        "mi325x",
+        "mi355x",
+        "trillium",
+        "xeon6",
+        "arc_pro_b60",
+        "arc_pro_b70"
+      ]
+    },
+    "w8a8_int8": {
+      "checkpoint": "RedHatAI/Meta-Llama-3.1-8B-Instruct-quantized.w8a8",
+      "precision": "int8",
+      "vram_minimum_gb": 10,
+      "min_vllm_version": "0.6.0",
+      "supported_hardware": [
+        "xeon6"
+      ]
+    },
+    "awq_int4": {
+      "checkpoint": "hugging-quants/Meta-Llama-3.1-8B-Instruct-AWQ-INT4",
+      "precision": "int4",
+      "vram_minimum_gb": 5,
+      "min_vllm_version": "0.6.0",
+      "supported_hardware": [
+        "xeon6"
+      ]
+    },
+    "nvfp4": {
+      "checkpoint": "nvidia/Llama-3.1-8B-Instruct-NVFP4",
+      "precision": "nvfp4",
+      "vram_minimum_gb": 5,
+      "min_vllm_version": "0.6.0",
+      "supported_hardware": [
+        "b200",
+        "b300",
+        "gb200",
+        "gb300"
+      ]
+    },
+    "nvidia_fp8": {
+      "checkpoint": "nvidia/Llama-3.1-8B-Instruct-FP8",
+      "precision": "fp8",
+      "vram_minimum_gb": 10,
+      "min_vllm_version": "0.6.0",
+      "supported_hardware": [
+        "h100",
+        "h200"
+      ]
+    },
+    "fp8": {
+      "checkpoint": "RedHatAI/Meta-Llama-3.1-8B-Instruct-FP8-dynamic",
+      "label": "FP8 Dynamic (RedHat)",
+      "precision": "fp8",
+      "vram_minimum_gb": 10,
+      "min_vllm_version": "0.6.0"
+    },
+    "redhat_fp8": {
+      "checkpoint": "RedHatAI/Meta-Llama-3.1-8B-Instruct-FP8",
+      "label": "FP8 (RedHat)",
+      "precision": "fp8",
+      "vram_minimum_gb": 10,
+      "min_vllm_version": "0.6.0"
+    },
+    "redhat_fp8_block": {
+      "checkpoint": "RedHatAI/Llama-3.1-8B-Instruct-FP8-block",
+      "label": "FP8 Block (RedHat)",
+      "precision": "fp8",
+      "vram_minimum_gb": 10,
+      "min_vllm_version": "0.6.0"
+    },
+    "redhat_nvfp4": {
+      "checkpoint": "RedHatAI/Llama-3.1-8B-Instruct-NVFP4",
+      "label": "NVFP4 (RedHat)",
+      "precision": "nvfp4",
+      "vram_minimum_gb": 6,
+      "min_vllm_version": "0.6.0"
+    }
+  },
+  "features": [
+    "spec_decoding"
+  ],
+  "opt_in_features": [
+    "spec_decoding"
+  ],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi300x": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "mi325x": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi350x": {
+            "status": "default",
+            "variants": [
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "single_node_fit": [
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "mi355x": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "google": {
+      "tpu": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "trillium"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "trillium"
+            ]
+          }
+        ],
+        "profiles": {
+          "trillium": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "intel": {
+      "xe2_hpg": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "arc_pro_b60",
+              "arc_pro_b70"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "arc_pro_b60",
+              "arc_pro_b70"
+            ]
+          }
+        ],
+        "profiles": {
+          "arc_pro_b60": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "arc_pro_b70": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "intel_cpu": {
+      "cpu": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          }
+        ],
+        "profiles": {
+          "xeon6": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "w8a8_int8",
+              "awq_int4",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "single_node_fit": [
+              "default",
+              "w8a8_int8",
+              "awq_int4",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          }
+        ],
+        "profiles": {
+          "b200": {
+            "status": "default",
+            "variants": [
+              "nvfp4",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block",
+              "redhat_nvfp4"
+            ],
+            "single_node_fit": [
+              "nvfp4",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block",
+              "redhat_nvfp4"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "gb200": {
+            "status": "default",
+            "variants": [
+              "nvfp4",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block",
+              "redhat_nvfp4"
+            ],
+            "single_node_fit": [
+              "nvfp4",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block",
+              "redhat_nvfp4"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          }
+        ],
+        "profiles": {
+          "b300": {
+            "status": "default",
+            "variants": [
+              "nvfp4",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block",
+              "redhat_nvfp4"
+            ],
+            "single_node_fit": [
+              "nvfp4",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block",
+              "redhat_nvfp4"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "gb300": {
+            "status": "default",
+            "variants": [
+              "nvfp4",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block",
+              "redhat_nvfp4"
+            ],
+            "single_node_fit": [
+              "nvfp4",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block",
+              "redhat_nvfp4"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          }
+        ],
+        "profiles": {
+          "h100": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "nvidia_fp8",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "single_node_fit": [
+              "default",
+              "nvidia_fp8",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          },
+          "h200": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "nvidia_fp8",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "single_node_fit": [
+              "default",
+              "nvidia_fp8",
+              "fp8",
+              "redhat_fp8",
+              "redhat_fp8_block"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

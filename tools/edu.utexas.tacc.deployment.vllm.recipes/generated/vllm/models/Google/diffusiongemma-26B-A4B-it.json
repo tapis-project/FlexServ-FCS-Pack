@@ -1,0 +1,155 @@
+{
+  "id": "Google/diffusiongemma-26B-A4B-it",
+  "recipe": "models/Google/diffusiongemma-26B-A4B-it.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "google/diffusiongemma-26B-A4B-it",
+      "precision": "bf16",
+      "vram_minimum_gb": 64,
+      "min_vllm_version": "0.24.0",
+      "supported_hardware": [
+        "h100",
+        "h200",
+        "dgx_spark_gb10",
+        "xeon6"
+      ]
+    },
+    "fp8": {
+      "checkpoint": "RedHatAI/diffusiongemma-26B-A4B-it-FP8-dynamic",
+      "precision": "fp8",
+      "vram_minimum_gb": 32,
+      "min_vllm_version": "0.24.0",
+      "supported_hardware": [
+        "h100",
+        "h200",
+        "dgx_spark_gb10"
+      ]
+    },
+    "nvfp4": {
+      "checkpoint": "RedHatAI/diffusiongemma-26B-A4B-it-NVFP4",
+      "label": "NVFP4 - RedHatAI",
+      "precision": "nvfp4",
+      "vram_minimum_gb": 24,
+      "min_vllm_version": "0.24.0",
+      "supported_hardware": [
+        "dgx_spark_gb10"
+      ]
+    },
+    "nvidia_nvfp4": {
+      "checkpoint": "nvidia/diffusiongemma-26B-A4B-it-NVFP4",
+      "label": "NVFP4 - NVIDIA",
+      "precision": "nvfp4",
+      "vram_minimum_gb": 24,
+      "min_vllm_version": "0.24.0",
+      "supported_hardware": [
+        "dgx_spark_gb10"
+      ]
+    }
+  },
+  "features": [
+    "reasoning",
+    "tool_calling"
+  ],
+  "opt_in_features": [],
+  "hardware": {
+    "intel_cpu": {
+      "cpu": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          }
+        ],
+        "profiles": {
+          "xeon6": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm121": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "dgx_spark_gb10"
+            ]
+          }
+        ],
+        "profiles": {
+          "dgx_spark_gb10": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "nvfp4",
+              "nvidia_nvfp4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "nvfp4",
+              "nvidia_nvfp4"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          }
+        ],
+        "profiles": {
+          "h100": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "h200": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

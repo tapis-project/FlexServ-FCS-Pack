@@ -1,0 +1,18 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: 'Owner-bound artifact for a Tapis upload: delete'
+spec:
+  input:
+    $ref: io.tapis.ops.artifact_delete@1#/spec/input
+  output:
+    $ref: io.tapis.ops.artifact_delete@1#/spec/output
+runtime:
+  visible: true
+steps:
+- id: run
+  kind: call
+  tool: io.tapis.ops.artifact_delete@1
+  input: ${{params}}
+result: ${{steps.run}}

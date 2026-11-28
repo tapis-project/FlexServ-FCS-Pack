@@ -1,0 +1,17 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: 'Observe or cancel an owned long-running vLLM workflow: cancel'
+spec:
+  input:
+    $ref: schemas/input.json
+  output:
+    $ref: schemas/output.json
+runtime:
+  visible: true
+steps:
+- id: control
+  kind: call
+  tool: .task.cancel@1
+  input: ${{params}}

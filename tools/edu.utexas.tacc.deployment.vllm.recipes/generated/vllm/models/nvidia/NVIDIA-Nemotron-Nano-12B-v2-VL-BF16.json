@@ -1,0 +1,342 @@
+{
+  "id": "nvidia/NVIDIA-Nemotron-Nano-12B-v2-VL-BF16",
+  "recipe": "models/nvidia/NVIDIA-Nemotron-Nano-12B-v2-VL-BF16.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "nvidia/NVIDIA-Nemotron-Nano-12B-v2-VL-BF16",
+      "precision": "bf16",
+      "vram_minimum_gb": 29,
+      "min_vllm_version": "0.11.1"
+    },
+    "fp8": {
+      "checkpoint": "nvidia/NVIDIA-Nemotron-Nano-12B-v2-VL-FP8",
+      "precision": "fp8",
+      "vram_minimum_gb": 14,
+      "min_vllm_version": "0.11.1"
+    },
+    "nvfp4": {
+      "checkpoint": "nvidia/NVIDIA-Nemotron-Nano-12B-v2-VL-NVFP4-QAD",
+      "precision": "nvfp4",
+      "vram_minimum_gb": 8,
+      "min_vllm_version": "0.11.1"
+    }
+  },
+  "features": [
+    "encoder_parallel",
+    "text_only",
+    "video_compression"
+  ],
+  "opt_in_features": [
+    "text_only",
+    "encoder_parallel"
+  ],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          },
+          {
+            "id": "multi_node_tp_pp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi300x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp"
+            ]
+          },
+          "mi325x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp"
+            ]
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          },
+          {
+            "id": "multi_node_tp_pp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi350x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp"
+            ]
+          },
+          "mi355x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp"
+            ]
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          },
+          {
+            "id": "multi_node_tp_pp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          }
+        ],
+        "profiles": {
+          "b200": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8",
+              "nvfp4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "nvfp4"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp"
+            ]
+          },
+          "gb200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "nvfp4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "nvfp4"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp"
+            ]
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          },
+          {
+            "id": "multi_node_tp_pp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          }
+        ],
+        "profiles": {
+          "b300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "nvfp4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "nvfp4"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp"
+            ]
+          },
+          "gb300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "nvfp4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "nvfp4"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp"
+            ]
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          },
+          {
+            "id": "multi_node_tp_pp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          }
+        ],
+        "profiles": {
+          "h100": {
+            "status": "verified",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp"
+            ]
+          },
+          "h200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp",
+              "multi_node_tp_pp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

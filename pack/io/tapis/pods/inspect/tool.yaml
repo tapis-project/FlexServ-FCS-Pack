@@ -1,0 +1,43 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 0.12.0
+  description: Tapis pods.inspect
+  labels:
+    pack: tapis-pods
+spec:
+  input:
+    type: object
+    properties:
+      pod_id:
+        type: string
+        minLength: 1
+        maxLength: 256
+    required:
+    - pod_id
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: true
+  requires:
+    http:
+      '@tapis': write
+    secrets:
+      tapis_token: tapis.access_token
+steps:
+- id: call
+  kind: rest
+  caller: tapis
+  request:
+    connection: tapis
+    operation: pods.inspect
+    params: ${{params}}
+  auth:
+    header_passthrough:
+    - X-TAPIS-TOKEN
+    inject:
+      headers:
+        X-TAPIS-TOKEN: ${{secret.tapis_token}}
+    required_headers:
+    - X-TAPIS-TOKEN

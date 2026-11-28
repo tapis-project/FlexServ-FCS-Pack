@@ -1,0 +1,58 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: io.tapis.flexserv.provision_and_run (bounded, owner-authorized workflow component)
+spec:
+  input:
+    type: object
+    properties:
+      system: &id002
+        type: object
+      target: &id001
+        type: string
+        minLength: 1
+        maxLength: 4096
+      app_id: *id001
+      deployment: *id002
+      ssh_provider:
+        enum:
+        - rust
+        - cli
+      app_overrides: *id002
+      job_overrides: *id002
+    required:
+    - system
+    - target
+    - app_id
+    - deployment
+    additionalProperties: false
+  output: *id002
+runtime:
+  visible: true
+  execution: long_running
+  limits:
+    wall_clock: 3600s
+    calls: 4096
+  legacy_permissions:
+    resources:
+    - local_login
+    - ssh_keys
+    - ssh_workspace
+    - service_tokens
+    programs:
+    - bash
+    filesystem:
+      read:
+      - /
+      write:
+      - '{{host.SCRATCH}}/'
+steps:
+- id: prepare
+  kind: call
+  tool: io.tapis.flexserv.prepare@1
+  input: ${{params}}
+- id: run
+  kind: call
+  tool: io.tapis.workflows.provision_and_run@1
+  input: ${{steps.prepare}}

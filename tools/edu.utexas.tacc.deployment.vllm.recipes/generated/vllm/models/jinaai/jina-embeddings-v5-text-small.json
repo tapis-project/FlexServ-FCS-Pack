@@ -1,0 +1,287 @@
+{
+  "id": "jinaai/jina-embeddings-v5-text-small",
+  "recipe": "models/jinaai/jina-embeddings-v5-text-small.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "jinaai/jina-embeddings-v5-text-small-retrieval",
+      "label": "retrieval",
+      "precision": "bf16",
+      "vram_minimum_gb": 2,
+      "min_vllm_version": "0.20.0"
+    },
+    "text_matching": {
+      "checkpoint": "jinaai/jina-embeddings-v5-text-small-text-matching",
+      "label": "text-matching",
+      "precision": "bf16",
+      "vram_minimum_gb": 2,
+      "min_vllm_version": "0.20.0"
+    },
+    "classification": {
+      "checkpoint": "jinaai/jina-embeddings-v5-text-small-classification",
+      "label": "classification",
+      "precision": "bf16",
+      "vram_minimum_gb": 2,
+      "min_vllm_version": "0.20.0"
+    },
+    "clustering": {
+      "checkpoint": "jinaai/jina-embeddings-v5-text-small-clustering",
+      "label": "clustering",
+      "precision": "bf16",
+      "vram_minimum_gb": 2,
+      "min_vllm_version": "0.20.0"
+    }
+  },
+  "features": [],
+  "opt_in_features": [],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi300x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "single_node_fit": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "mi325x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "single_node_fit": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi350x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "single_node_fit": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "mi355x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "single_node_fit": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          }
+        ],
+        "profiles": {
+          "b200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "single_node_fit": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "gb200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "single_node_fit": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          }
+        ],
+        "profiles": {
+          "b300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "single_node_fit": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "gb300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "single_node_fit": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          }
+        ],
+        "profiles": {
+          "h100": {
+            "status": "default",
+            "variants": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "single_node_fit": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "h200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "single_node_fit": [
+              "default",
+              "text_matching",
+              "classification",
+              "clustering"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

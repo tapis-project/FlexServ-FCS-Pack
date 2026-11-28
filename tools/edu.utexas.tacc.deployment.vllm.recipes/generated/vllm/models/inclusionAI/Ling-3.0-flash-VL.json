@@ -1,0 +1,278 @@
+{
+  "id": "inclusionAI/Ling-3.0-flash-VL",
+  "recipe": "models/inclusionAI/Ling-3.0-flash-VL.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "inclusionAI/Ling-3.0-flash-VL",
+      "precision": "bf16",
+      "vram_minimum_gb": 300,
+      "min_vllm_version": "nightly"
+    },
+    "fp8": {
+      "checkpoint": "inclusionAI/Ling-3.0-flash-VL-fp8",
+      "precision": "fp8",
+      "vram_minimum_gb": 150,
+      "min_vllm_version": "nightly"
+    },
+    "fp4": {
+      "checkpoint": "inclusionAI/Ling-3.0-flash-VL-fp4",
+      "precision": "fp4",
+      "vram_minimum_gb": 85,
+      "min_vllm_version": "nightly"
+    },
+    "int4": {
+      "checkpoint": "inclusionAI/Ling-3.0-flash-VL-int4",
+      "precision": "int4",
+      "vram_minimum_gb": 95,
+      "min_vllm_version": "nightly"
+    }
+  },
+  "features": [
+    "reasoning",
+    "tool_calling"
+  ],
+  "opt_in_features": [],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi300x",
+              "mi325x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi300x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "int4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "int4"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "mi325x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "int4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "int4"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "mi350x",
+              "mi355x"
+            ]
+          }
+        ],
+        "profiles": {
+          "mi350x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "int4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "int4"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "mi355x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "int4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "int4"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b200",
+              "gb200"
+            ]
+          }
+        ],
+        "profiles": {
+          "b200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "fp4",
+              "int4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "fp4",
+              "int4"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "gb200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "fp4",
+              "int4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "fp4",
+              "int4"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "b300",
+              "gb300"
+            ]
+          }
+        ],
+        "profiles": {
+          "b300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "fp4",
+              "int4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "fp4",
+              "int4"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "gb300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "fp4",
+              "int4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "fp4",
+              "int4"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "h100",
+              "h200"
+            ]
+          }
+        ],
+        "profiles": {
+          "h100": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "fp4",
+              "int4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "fp4",
+              "int4"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          },
+          "h200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "fp8",
+              "fp4",
+              "int4"
+            ],
+            "single_node_fit": [
+              "default",
+              "fp8",
+              "fp4",
+              "int4"
+            ],
+            "strategies": [
+              "single_node_tp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

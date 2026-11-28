@@ -1,0 +1,43 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: io.tapis.paths.resolve_relative (bounded, owner-authorized workflow component)
+spec:
+  input:
+    type: object
+    properties:
+      root:
+        type: string
+      base: &id001
+        type: string
+        minLength: 1
+        maxLength: 4096
+      path: *id001
+    required:
+    - root
+    - base
+    - path
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+  legacy_permissions:
+    resources:
+    - local_login
+    - ssh_keys
+    - ssh_workspace
+    - service_tokens
+    programs:
+    - bash
+    filesystem:
+      read:
+      - /
+      write:
+      - '{{host.SCRATCH}}/'
+steps:
+- id: execute
+  kind: call
+  tool: io.tapis.ops.resolve_relative@1
+  input: ${{params}}

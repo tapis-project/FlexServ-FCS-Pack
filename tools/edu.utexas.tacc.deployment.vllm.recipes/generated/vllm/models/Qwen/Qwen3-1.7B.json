@@ -1,0 +1,55 @@
+{
+  "id": "Qwen/Qwen3-1.7B",
+  "recipe": "models/Qwen/Qwen3-1.7B.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "Qwen/Qwen3-1.7B",
+      "precision": "bf16",
+      "vram_minimum_gb": 5,
+      "min_vllm_version": "0.8.5",
+      "supported_hardware": [
+        "xeon6"
+      ]
+    }
+  },
+  "features": [
+    "reasoning",
+    "tool_calling"
+  ],
+  "opt_in_features": [],
+  "hardware": {
+    "intel_cpu": {
+      "cpu": {
+        "strategies": [
+          {
+            "id": "single_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          },
+          {
+            "id": "multi_node_tp",
+            "profiles": [
+              "xeon6"
+            ]
+          }
+        ],
+        "profiles": {
+          "xeon6": {
+            "status": "verified",
+            "variants": [
+              "default"
+            ],
+            "single_node_fit": [
+              "default"
+            ],
+            "strategies": [
+              "single_node_tp",
+              "multi_node_tp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

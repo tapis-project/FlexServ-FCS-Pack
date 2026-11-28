@@ -1,0 +1,249 @@
+{
+  "id": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+  "recipe": "models/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice.yaml",
+  "variant_keys": {
+    "default": {
+      "checkpoint": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+      "precision": "bf16",
+      "vram_minimum_gb": 16,
+      "min_vllm_version": "0.20.0"
+    },
+    "voicedesign-1.7b": {
+      "checkpoint": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "precision": "bf16",
+      "vram_minimum_gb": 16,
+      "min_vllm_version": "0.20.0"
+    },
+    "base-1.7b": {
+      "checkpoint": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+      "precision": "bf16",
+      "vram_minimum_gb": 16,
+      "min_vllm_version": "0.20.0"
+    },
+    "customvoice-0.6b": {
+      "checkpoint": "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice",
+      "precision": "bf16",
+      "vram_minimum_gb": 8,
+      "min_vllm_version": "0.20.0"
+    },
+    "base-0.6b": {
+      "checkpoint": "Qwen/Qwen3-TTS-12Hz-0.6B-Base",
+      "precision": "bf16",
+      "vram_minimum_gb": 8,
+      "min_vllm_version": "0.20.0"
+    }
+  },
+  "features": [],
+  "opt_in_features": [],
+  "hardware": {
+    "amd": {
+      "cdna3": {
+        "strategies": [],
+        "profiles": {
+          "mi300x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "strategies": []
+          },
+          "mi325x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "cdna4": {
+        "strategies": [],
+        "profiles": {
+          "mi350x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "strategies": []
+          },
+          "mi355x": {
+            "status": "default",
+            "variants": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "strategies": []
+          }
+        }
+      }
+    },
+    "nvidia": {
+      "sm100": {
+        "strategies": [],
+        "profiles": {
+          "b200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "strategies": []
+          },
+          "gb200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "sm103": {
+        "strategies": [],
+        "profiles": {
+          "b300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "strategies": []
+          },
+          "gb300": {
+            "status": "default",
+            "variants": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "strategies": []
+          }
+        }
+      },
+      "sm90": {
+        "strategies": [],
+        "profiles": {
+          "h100": {
+            "status": "default",
+            "variants": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "strategies": []
+          },
+          "h200": {
+            "status": "default",
+            "variants": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "single_node_fit": [
+              "default",
+              "voicedesign-1.7b",
+              "base-1.7b",
+              "customvoice-0.6b",
+              "base-0.6b"
+            ],
+            "strategies": []
+          }
+        }
+      }
+    }
+  }
+}

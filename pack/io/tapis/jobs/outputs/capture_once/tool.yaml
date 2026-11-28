@@ -1,0 +1,72 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: io.tapis.jobs.outputs.capture_once (bounded, owner-authorized workflow component)
+spec:
+  input:
+    type: object
+    properties:
+      job_uuid: &id001
+        type: string
+        minLength: 1
+        maxLength: 4096
+      output:
+        type: object
+        properties:
+          source:
+            enum:
+            - application
+            - stdout
+            - archive
+          file: *id001
+          marker:
+            type: string
+            minLength: 1
+            maxLength: 256
+            pattern: ^[^\r\n]+$
+          match:
+            enum:
+            - prefix
+            - after_literal
+          max_bytes:
+            type: integer
+            minimum: 1
+            maximum: 65536
+          max_lines:
+            type: integer
+            minimum: 1
+            maximum: 200
+        required: []
+        additionalProperties: false
+    required:
+    - job_uuid
+    - output
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+  legacy_permissions:
+    resources:
+    - local_login
+    - ssh_keys
+    - ssh_workspace
+    - service_tokens
+    programs:
+    - bash
+    filesystem:
+      read:
+      - /
+      write:
+      - '{{host.SCRATCH}}/'
+steps:
+- id: observe
+  kind: bashkit
+  script: scripts/observe.sh
+  input: ${{params}}
+  uses:
+    tool_inspect: io.tapis.jobs.inspect_checked@1
+    tool_location: io.tapis.jobs.outputs.location@1
+    tool_capture: io.tapis.files.capture_prefix@1
+    tool_scan: io.tapis.access.credentials.scan_to_secret@1
