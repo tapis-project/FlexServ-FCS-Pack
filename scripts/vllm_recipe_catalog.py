@@ -311,14 +311,15 @@ def resolve(catalog, model_id, preferred_recipe_model_id=None):
     }
 
 
-# The serving projection the pack ships: the vLLM toolset's recipe catalog.
+# The serving projection the pack ships: `deploy.recipe_resolve`'s read-only recipe catalog.
 SERVING_CATALOG = (
-    Path(__file__).resolve().parents[1] / "pack/edu/utexas/tacc/deployment/vllm/catalog/catalog.json"
+    Path(__file__).resolve().parents[1]
+    / "packs/vllm/edu/utexas/tacc/deployment/vllm/deploy/recipe_resolve/conf/catalog.json"
 )
 
 
 def project(catalog):
-    """Keep serving fields only, so the shipped catalog stays within the pack asset limit."""
+    """Keep only the fields recipe_resolve serves; prose stays in the full catalog."""
     if catalog.get("schema_version") != "flexserv.vllm-recipes.v1":
         raise ValueError("unsupported recipe catalog format")
     for entry in catalog["recipes"].values():

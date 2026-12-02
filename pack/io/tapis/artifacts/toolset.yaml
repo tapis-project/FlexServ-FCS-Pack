@@ -1,7 +1,0 @@
-apiVersion: fcs.flexserv.tacc/v1
-kind: Toolset
-metadata:
-  version: 1.0.0
-  description: Owner-bound byte artifacts, the source a Tapis upload (io.tapis.files.stage) reads
-runtime:
-  visible: true

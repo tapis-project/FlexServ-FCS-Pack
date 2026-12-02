@@ -1,0 +1,25 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Resolve a named SSH target from the host's approved targets.
+spec:
+  input:
+    type: object
+    properties:
+      target:
+        type: string
+        minLength: 1
+        maxLength: 4096
+    required:
+    - target
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+steps:
+- id: execute
+  kind: call
+  tool: io.tapis.ops.ssh_target_resolve@1
+  input: ${{params}}

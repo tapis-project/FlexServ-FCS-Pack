@@ -1,0 +1,16 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Submit, inspect, wait for and cancel Tapis jobs.
+spec:
+  uses_sets:
+    tapis: connection
+runtime:
+  visible: true
+  requires:
+    http:
+      '@tapis': write
+    secrets:
+      tapis_token: tapis.access_token
+    bashkit: shell

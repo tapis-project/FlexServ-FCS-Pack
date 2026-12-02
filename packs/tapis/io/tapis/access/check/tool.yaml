@@ -1,0 +1,53 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Check explicit Tapis system permissions, NOT complete POSIX/role/ownership effective access.
+    Unknown response shape returns indeterminate.
+spec:
+  input:
+    type: object
+    properties:
+      system_id:
+        type: string
+        minLength: 1
+        maxLength: 256
+      username:
+        type: string
+        minLength: 1
+        maxLength: 256
+      permission:
+        enum:
+        - READ
+        - MODIFY
+        - EXECUTE
+    required:
+    - system_id
+    - username
+    - permission
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: true
+  requires:
+    http:
+      '@tapis': read
+    secrets:
+      tapis_token: tapis.access_token
+steps:
+- id: call
+  kind: rest
+  caller: tapis
+  request:
+    connection: tapis
+    operation: access.check
+    params: ${{params}}
+  auth:
+    header_passthrough:
+    - X-TAPIS-TOKEN
+    inject:
+      headers:
+        X-TAPIS-TOKEN: ${{secret.tapis_token}}
+    required_headers:
+    - X-TAPIS-TOKEN

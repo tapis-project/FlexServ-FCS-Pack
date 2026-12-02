@@ -1,0 +1,23 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Fail unless a Tapis response reports success.
+spec:
+  input:
+    type: object
+    properties:
+      response:
+        type: object
+    required:
+    - response
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+steps:
+- id: check
+  kind: bashkit
+  script: scripts/check.sh
+  input: ${{params}}

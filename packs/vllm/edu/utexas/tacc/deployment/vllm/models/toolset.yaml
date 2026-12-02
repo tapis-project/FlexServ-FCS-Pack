@@ -1,0 +1,8 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Download and verify model checkpoints into the shared model store.
+runtime:
+  visible: true
+  requires: {}

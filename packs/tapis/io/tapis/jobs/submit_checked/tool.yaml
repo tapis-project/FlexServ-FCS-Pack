@@ -1,0 +1,27 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Submit a Tapis job and fail unless Tapis accepted it.
+spec:
+  input:
+    type: object
+    properties:
+      definition:
+        type: object
+    required:
+    - definition
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+  idempotency: at_most_once
+steps:
+- id: submit
+  kind: bashkit
+  script: scripts/submit.sh
+  input: ${{params}}
+  uses:
+    tool_submit: io.tapis.jobs.submit@1
+    tool_confirm: io.tapis.responses.require_success@1

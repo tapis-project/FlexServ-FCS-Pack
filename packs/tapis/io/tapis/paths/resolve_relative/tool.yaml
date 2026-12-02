@@ -1,0 +1,33 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Join a relative path under a root and base, refusing any path that escapes the root.
+spec:
+  input:
+    type: object
+    properties:
+      root:
+        type: string
+      base:
+        type: string
+        minLength: 1
+        maxLength: 4096
+      path:
+        type: string
+        minLength: 1
+        maxLength: 4096
+    required:
+    - root
+    - base
+    - path
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+steps:
+- id: execute
+  kind: call
+  tool: io.tapis.ops.resolve_relative@1
+  input: ${{params}}

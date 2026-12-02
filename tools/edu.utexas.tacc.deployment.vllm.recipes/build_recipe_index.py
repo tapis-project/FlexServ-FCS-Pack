@@ -2,15 +2,14 @@
 """Build the hardware index and the model index for a vllm-recipes checkout.
 
 Usage:
-    python3 build_recipe_index.py --recipes ../../../vllm-recipes --out generated/
+    python3 build_recipe_index.py --recipes ../../../vllm-recipes --out ../../packs/vllm/edu/utexas/tacc/deployment/vllm/deploy/recipe_index/conf/
 
 Writes:
     hardware.json      vendor -> architecture (sm / gfx+cdna / xe) -> recipe profiles,
                        concrete SKUs, recipe selector keys and how many recipes
                        reference each key.
     vllm/index.json    provider -> models, each with its checkpoints, variants,
-                       YAML path and per-architecture strategy/profile eligibility
-                       (format of DESIGN.md "Index and selection"), plus a
+                       YAML path and per-architecture strategy/profile eligibility, plus a
                        checkpoint_index multimap (checkpoint -> recipe/variant).
 
 Eligibility is a static port of these vllm-recipes predicates
@@ -224,7 +223,7 @@ def main():
     arch_map = load_yaml(args.arch_map)
     strategies = {p.stem: load_yaml(p) for p in sorted((root / "strategies").glob("*.yaml"))}
     resolve = build_arch_resolver(arch_map, profiles)
-    source = {"repository_root": str(root), "commit": git_rev(root),
+    source = {"commit": git_rev(root),
               "arch_map_sha256": hashlib.sha256(args.arch_map.read_bytes()).hexdigest()}
 
     selector_keys = {"exact": set(profiles), "generation": {(p.get("generation")) for p in profiles.values()},
@@ -328,7 +327,7 @@ def main():
             "variant_keys": sorted(variants),
             "strategies": offered,
             "detail": detail_rel,
-            # Compact form of DESIGN.md: arch -> strategies with the profiles they apply to.
+            # Publish each architecture with its strategies and eligible profiles.
             "hardware": {vd: {ak: {"strategies": an["strategies"],
                                    **({"unsupported": u} if (u := sorted(p for p, x in an["profiles"].items() if x["status"] == "unsupported")) else {}),
                                    **({"verified": vf} if (vf := sorted(p for p, x in an["profiles"].items() if x["status"] == "verified")) else {})}

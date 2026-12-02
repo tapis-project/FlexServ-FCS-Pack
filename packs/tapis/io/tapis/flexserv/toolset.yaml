@@ -1,0 +1,24 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Deploy FlexServ through Tapis.
+spec:
+  uses_sets:
+    tapis: connection
+    programs: site
+    scratch: fcs
+runtime:
+  visible: true
+  requires:
+    bashkit: shell
+    http:
+      '@tapis': write
+    exec:
+      '@programs':
+      - ssh_keygen
+    secrets:
+      tapis_token: tapis.access_token
+      private_key: ${{params.private_key_ref}}
+    files:
+      '@scratch': write

@@ -1,0 +1,53 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Prepare a FlexServ deployment on a Tapis system, then provision it and run its job.
+spec:
+  input:
+    type: object
+    properties:
+      system:
+        type: object
+      target:
+        type: string
+        minLength: 1
+        maxLength: 4096
+      app_id:
+        type: string
+        minLength: 1
+        maxLength: 4096
+      deployment:
+        type: object
+      ssh_provider:
+        enum:
+        - rust
+        - cli
+      app_overrides:
+        type: object
+      job_overrides:
+        type: object
+    required:
+    - system
+    - target
+    - app_id
+    - deployment
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: true
+  execution: long_running
+  idempotency: at_most_once
+  limits:
+    wall_clock: 3600s
+    calls: 4096
+steps:
+- id: prepare
+  kind: call
+  tool: io.tapis.flexserv.prepare@1
+  input: ${{params}}
+- id: run
+  kind: call
+  tool: io.tapis.workflows.provision_and_run@1
+  input: ${{steps.prepare}}

@@ -1,0 +1,2 @@
+# Preserve the canonical v2 design document byte-for-byte.
+docs/FCS-DESIGN-V2.md -text whitespace=-blank-at-eol

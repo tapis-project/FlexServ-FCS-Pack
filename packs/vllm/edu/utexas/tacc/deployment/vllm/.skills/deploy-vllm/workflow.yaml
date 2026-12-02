@@ -1,0 +1,68 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Workflow
+inputs:
+  model_id: {type: string}
+  model_dir: {type: string, x-fcs-path: "@model_store"}
+  variant: {type: string, default: default}
+  features: {type: array, items: {type: string}, default: []}
+  strategy_prefs: {type: array, items: {type: string}, default: []}
+  allocations:
+    description: One scheduler allocation per observed rank, in signed world order.
+    type: array
+    minItems: 1
+    items:
+      type: object
+      required: [gpu_ids, free_host_memory_bytes]
+      additionalProperties: false
+      properties:
+        gpu_ids:
+          description: Allocated GPU IDs, UUIDs or string ordinals in launch order.
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: {type: string, minLength: 1}
+        free_host_memory_bytes:
+          description: Remaining bytes in this rank's host-memory cgroup.
+          type: integer
+          minimum: 0
+          maximum: 18446744073709551615
+  draft_models: {type: object, additionalProperties: {type: string, x-fcs-path: "@model_store"}, default: {}}
+  ready_timeout: {type: integer, minimum: 1, maximum: 3600, default: 300}
+steps:
+  - {id: detect, call: deploy.observe_rank@1, with: {}}
+  - id: cluster
+    call: plan.resources@1
+    with:
+      observations: "${{steps.detect.out}}"
+      allocations: "${{inputs.allocations}}"
+  - id: recipe
+    call: recipe.fetch@1
+    with: {model_id: "${{inputs.model_id}}", model_dir: "${{inputs.model_dir}}"}
+  - id: strategies
+    call: plan.strategies@1
+    with:
+      recipe: "${{steps.recipe.out}}"
+      cluster: "${{steps.cluster.out}}"
+      variant: "${{inputs.variant}}"
+      features: "${{inputs.features}}"
+      preferences: "${{inputs.strategy_prefs}}"
+  - id: choose
+    guided: {ask_user: {choose_one: "${{steps.strategies.out.choices}}"}}
+    automated: {first_match: {prefs: "${{inputs.strategy_prefs}}", in: "${{steps.strategies.out.choices}}"}}
+  - id: compose
+    call: plan.compose@1
+    with:
+      recipe: "${{steps.recipe.out}}"
+      strategy: "${{steps.choose.out}}"
+      cluster: "${{steps.cluster.out}}"
+      variant: "${{inputs.variant}}"
+      features: "${{inputs.features}}"
+      model_dir: "${{inputs.model_dir}}"
+      draft_models: "${{inputs.draft_models}}"
+  - id: launch
+    call: deploy.start_rank@1
+    targets: "${{steps.compose.out.targets}}"
+  - id: ready
+    call: deploy.wait_ready@1
+    targets: [{ranks: [0]}]
+    with: {handle: "${{steps.launch.out[0].handle}}", timeout: "${{inputs.ready_timeout}}"}

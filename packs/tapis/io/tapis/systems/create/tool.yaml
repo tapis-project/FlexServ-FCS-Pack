@@ -1,0 +1,57 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Create a Tapis system definition and confirm Tapis accepted it.
+spec:
+  input:
+    type: object
+    properties:
+      definition:
+        type: object
+    required:
+    - definition
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+  idempotency: at_most_once
+  requires:
+    http:
+      '@tapis': write
+    bashkit: shell
+    secrets:
+      tapis_token: tapis.access_token
+steps:
+- id: request
+  kind: rest
+  request:
+    connection: tapis
+    method: POST
+    path:
+    - v3
+    - systems
+    body:
+      type: json
+      value: ${{params.definition}}
+    response: json
+  auth:
+    header_passthrough:
+    - X-TAPIS-TOKEN
+    inject:
+      headers:
+        X-TAPIS-TOKEN: ${{secret.tapis_token}}
+    required_headers:
+    - X-TAPIS-TOKEN
+- id: confirmed
+  kind: call
+  tool: io.tapis.responses.require_success@1
+  input:
+    response: ${{steps.request}}
+- id: identity
+  kind: bashkit
+  script: scripts/identity.sh
+  input:
+    definition: ${{params.definition}}
+    response: ${{steps.request}}

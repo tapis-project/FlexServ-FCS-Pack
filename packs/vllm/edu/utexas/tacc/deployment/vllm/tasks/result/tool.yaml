@@ -1,0 +1,17 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Return the result of a finished long-running vLLM call.
+spec:
+  input:
+    $ref: schemas/input.json
+  output:
+    $ref: schemas/output.json
+runtime:
+  visible: true
+steps:
+- id: control
+  kind: call
+  tool: .task.result@1
+  input: ${{params}}

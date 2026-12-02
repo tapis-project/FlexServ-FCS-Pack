@@ -1,32 +1,80 @@
 # Catalog format and ownership
 
-`pack/` is one v1 pack: a directory tree of toolsets and tools, plus
-`checksums.sha256`. Every `tool.yaml` and `toolset.yaml` uses
-`apiVersion: fcs.flexserv.tacc/v1`. The tree is the index: there is no manifest,
-and ids come from paths alone.
+The catalog is two pack roots, `packs/tapis` and `packs/vllm`. Each root holds one
+namespace directory, and nothing else:
+
+| Pack root | Namespace directory | Pack id |
+| --- | --- | --- |
+| `packs/tapis` | `io/tapis/` | `io.tapis` |
+| `packs/vllm` | `edu/utexas/tacc/deployment/vllm/` | `edu.utexas.tacc.deployment.vllm` |
+
+Every `tool.yaml` and `toolset.yaml` uses `apiVersion: fcs.flexserv.tacc/v1`.
+The tree is the index: ids come from paths alone.
+
+## Layout
+
+Toolsets sit exactly one directory below the namespace directory. Tools sit
+exactly one directory below a toolset. There is no deeper nesting.
 
 | Thing | Id formed from | Example |
 | --- | --- | --- |
-| Toolset | The directory holding `toolset.yaml` | `pack/io/tapis/jobs/` is `io.tapis.jobs` |
-| Tool | The directory holding `tool.yaml` | `pack/io/tapis/jobs/submit/` is `io.tapis.jobs.submit` |
+| Toolset | The directory holding `toolset.yaml` | `packs/tapis/io/tapis/jobs_outputs/` is `io.tapis.jobs_outputs` |
+| Tool | The directory holding `tool.yaml` | `packs/tapis/io/tapis/jobs_outputs/list/` is `io.tapis.jobs_outputs.list` |
 
 Segments are lowercase `[a-z0-9_]`. A `name` field in a definition is rejected.
-Tools call each other by major version (`io.tapis.jobs.inspect@1`). The full
+Tool skills live at `<toolset>/<tool>/skills/<name>/SKILL.md`. Namespace and toolset skills use `.skills/<name>/SKILL.md` under their respective owner. Give the skill the same frontmatter name as its directory. To publish a workflow, put `workflow.yaml` next to the prose, name it in `metadata["fcs.workflow"]` and declare its supported modes in `metadata["fcs.modes"]`. The [FCS workflow schema](../../../FlexServ-FCS/schemas/fcs-workflow.v1.schema.json) describes call and choice steps. Skill calls are limited to their owner’s scope. For example, the skill at `deploy/execute/skills/deployment-execute/SKILL.md` describes `edu.utexas.tacc.deployment.vllm.deploy.execute` alone. Put a workflow that spans toolsets in a namespace skill. The vLLM namespace uses visible namespace wrappers to reach top-level host and process tools. Read-only data a tool reads lives in its `conf/` directory. The full
 syntax is the [FCS pack format](../../../FlexServ-FCS/docs/developer/PACK_FORMAT.md),
 [tool definitions](../../../FlexServ-FCS/docs/developer/TOOL_DEFINITION.md) and
 [toolset definitions](../../../FlexServ-FCS/docs/developer/TOOLSET_DEFINITION.md).
 
+## Definition rules
+
+- Every tool has version `1.0.0`. Calls name the major version, for example
+  `io.tapis.responses.require_success@1`.
+- Tools that create or submit set `idempotency: at_most_once`.
+- Tapis prefix readers declare `@tapis: read`. The mutating GETs `pods.start` and `pods.stop` declare `@tapis: write` and `at_most_once`. Classify each operation by its effect.
+- Each toolset declares `uses_sets` and a `runtime.requires` ceiling. The ceiling
+  is `{}` when its tools need nothing.
+- A secret enters a request body through `auth`, not the plain body.
+  `io.tapis.systems_credentials.register` sets `auth.body` to
+  `{/privateKey: ${{secret.private_key}}}`, with
+  `runtime.requires.secrets.private_key: ${{params.private_key_ref}}`. The
+  `private_key_ref` input is the runtime secret handle that key-pair generation
+  returns.
+
+A pack may define a composite (`steps`), a confined program, an instance of a namespace template, or a narrowing overlay on a native tool. Optional toolset and tool policy fragments only narrow inherited policy. Represent process arguments and JSON options as structured values. Place bundled executables in `bin/`, architecture-specific libraries in `lib/`, scripts in `scripts/` and read-only data in `conf/`. The process sees the verified tool directory at `/fcs/tool`. [Definitions, templates and composition (§§4–9)](../FCS-DESIGN-V2.md)
+
+For BashKit steps, the agreed defaults are 64 MiB total filesystem storage, 16 MiB per file, 10,000 files and 64 MiB memory. Policy may lower those limits. BashKit HTTP uses the admitted HTTP capability. For long-running work and cancellation, call the published MCP controls and preserve `{rank, epoch, id}` handles. Signed terminal WebSocket, log-stream and service-relay transport remain available for their respective streams. [Skills, admission and sandboxing (§§10, 17–20)](../FCS-DESIGN-V2.md)
+
+For workflow inputs, publish the types and required fields of the consuming
+tool. The deployment workflow’s `allocations` array feeds `plan.resources`;
+FAE aligns its records with rank observations before calling the tool. The
+`deploy.start_rank` wrapper reuses the published output schema of `proc.start`.
+Its process handle identifies the process on that rank. Passing the head’s handle
+to `deploy.wait_ready` starts a separate task. FAE waits for the terminal task
+report before using the readiness output. Log collection through top-level
+`proc.logs` needs a separately authorized FAE call outside this skill’s scope.
+[Workflow and call examples](../user_guide/VLLM.md)
+
 ## The two namespaces
 
-The catalog holds 72 tools (listed in [`tests/catalog-tools.txt`](../../tests/catalog-tools.txt))
-in exactly two namespaces. A test fails if a tool appears anywhere else.
+The catalog holds 76 pack-authored tools, listed in [`tests/catalog-tools.txt`](../../tests/catalog-tools.txt).
+A test fails if a tool appears in any other namespace.
 
 | Namespace | Toolsets | Tools | Release |
 | --- | --- | --- | --- |
-| `io.tapis` | `access`, `apps`, `artifacts`, `context`, `files`, `flexserv`, `jobs`, `paths`, `pods`, `responses`, `ssh`, `systems`, `workflows` and their sub-toolsets | 61 | `tapis-pack.zip` |
-| `edu.utexas.tacc.deployment.vllm` | the toolset itself (7 tools), `models` (`download`) and `tasks` (`status`, `result`, `cancel`) | 11 | `vllm-pack.zip` |
+| `io.tapis` | `access`, `access_credentials`, `apps`, `artifacts`, `context`, `files`, `flexserv`, `jobs`, `jobs_outputs`, `paths`, `pods`, `responses`, `ssh_authorized_keys`, `ssh_keypair`, `ssh_target`, `systems`, `systems_credentials`, `workflows` | 61 | `tapis-pack.zip` |
+| `edu.utexas.tacc.deployment.vllm` | `deploy` (`environment_inspect`, `recipe_index`, `recipe_resolve`, `prepare`, `plan`, `execute`, `monitor`, `cancel`, `observe_rank`, `start_rank`, `wait_ready`), `models` (`download`), `tasks` (`status`, `result`, `cancel`) | 15 | `vllm-pack.zip` |
 
-Neither namespace calls the other, so each release pack loads alone.
+Neither namespace calls the other, so each pack loads alone.
+
+Read-only data:
+
+- The vLLM recipe catalog: `packs/vllm/edu/utexas/tacc/deployment/vllm/deploy/recipe_resolve/conf/`
+  (`catalog.json`, `recipe.schema.json`).
+- The generated vLLM recipe index: `packs/vllm/edu/utexas/tacc/deployment/vllm/deploy/recipe_index/conf/`
+  (`hardware.json`, `vllm/index.json`, `vllm/models/<org>/<model>.json`).
+- The Tapis FlexServ app and job templates: `packs/tapis/io/tapis/flexserv/prepare/conf/`.
 
 ## Native dependencies
 
@@ -36,18 +84,35 @@ duplicated as pack scripts.
 | Native | Used by |
 | --- | --- |
 | `io.tapis.ops.*` (invisible) | Credential scanning, pack JSON reads, SSH key and target handling, workspaces, relative paths, upload artifacts (`io.tapis.artifacts.*`) |
-| `edu.utexas.tacc.deployment.vllm.ops.*` (invisible) | Every vLLM and model tool: the reviewed deployment engine and the collective Hugging Face transfer |
+| `edu.utexas.tacc.deployment.vllm.ops.*` (invisible) | Reviewed deployment tools and the profile-based model transfer |
+| `host.info`, `host.metrics`, `proc.start`, `proc.wait_ready` | The vLLM namespace wrappers for rank observation, launch and readiness |
 | `task.{status, result, cancel}` | The Tapis `workflows` and the vLLM `tasks` status, result and cancel tools |
 
 The Tapis credential wrapper is the hidden
-`io.tapis.access.credentials.scan_to_secret`, backed by `io.tapis.ops.scan_to_secret`.
+`io.tapis.access_credentials.scan_to_secret`, backed by `io.tapis.ops.scan_to_secret`.
 
 ## Integrity
 
-`checksums.sha256` covers every regular file except itself. ZIPs hold the
-namespace tree and `checksums.sha256` at their root. The packager rejects links,
-non-regular entries, stale inventories and any v1alpha3 file, and writes
-deterministic ZIP bytes with a whole-archive digest sidecar.
+Each namespace directory holds `pack.yaml`. This excerpt shows one entry from the [Tapis inventory](../../packs/tapis/io/tapis/pack.yaml). The release includes every payload entry.
+
+```yaml
+apiVersion: fcs.flexserv.tacc/v1
+kind: Pack
+id: io.tapis
+version: 1.0.0
+publisher: TACC
+files:
+  "access/check/tool.yaml": 187621bb46356f796fe50daed233189bcf9275861e8f60b2c6664931c79fd923
+```
+
+`id` is the dotted path of the namespace directory. `files` lists the SHA-256 of
+every payload file except `pack.yaml` and `pack.sig`. The pack digest is the SHA-256
+of the `pack.yaml` bytes and appears in the site's approval record.
+
+The packager rejects links, non-regular entries, files outside the namespace
+directory, nested toolsets, a stale `pack.yaml` and tool or toolset definitions with another
+`apiVersion`. It writes deterministic ZIP bytes with a whole-archive `.sha256`
+sidecar. Tag releases also include a raw 64-byte Ed25519 signature over the inventory.
 
 See [maintenance](MAINTENANCE.md) for changes and
 [loading and trust](../user_guide/LOADING.md) for approved deployment pins.

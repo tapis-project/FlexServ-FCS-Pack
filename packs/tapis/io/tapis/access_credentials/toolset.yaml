@@ -1,0 +1,8 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Capture credentials that a Tapis job prints, as secret handles.
+runtime:
+  visible: true
+  requires: {}

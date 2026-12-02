@@ -1,0 +1,41 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Tapis systems.get
+spec:
+  input:
+    type: object
+    properties:
+      system_id:
+        type: string
+        minLength: 1
+        maxLength: 256
+    required:
+    - system_id
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: true
+  requires:
+    http:
+      '@tapis': read
+    secrets:
+      tapis_token: tapis.access_token
+steps:
+- id: call
+  kind: rest
+  caller: tapis
+  request:
+    connection: tapis
+    operation: systems.get
+    params: ${{params}}
+  auth:
+    header_passthrough:
+    - X-TAPIS-TOKEN
+    inject:
+      headers:
+        X-TAPIS-TOKEN: ${{secret.tapis_token}}
+    required_headers:
+    - X-TAPIS-TOKEN

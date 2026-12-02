@@ -1,0 +1,47 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Tapis jobs.outputs.download
+spec:
+  input:
+    type: object
+    properties:
+      job_uuid:
+        type: string
+        minLength: 1
+        maxLength: 128
+      output_path:
+        type: string
+        maxLength: 2048
+        description: Relative system path; no empty interior, dot, parent, percent or backslash segments.
+    required:
+    - job_uuid
+    - output_path
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: true
+  requires:
+    http:
+      '@tapis': read
+    secrets:
+      tapis_token: tapis.access_token
+steps:
+- id: call
+  kind: rest
+  caller: tapis
+  request:
+    connection: tapis
+    operation: jobs.outputs.download
+    params: ${{params}}
+  auth:
+    header_passthrough:
+    - X-TAPIS-TOKEN
+    inject:
+      headers:
+        X-TAPIS-TOKEN: ${{secret.tapis_token}}
+    required_headers:
+    - X-TAPIS-TOKEN
+    priority: header

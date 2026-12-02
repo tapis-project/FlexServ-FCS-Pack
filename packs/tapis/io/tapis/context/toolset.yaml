@@ -1,0 +1,15 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: The authenticated Tapis tenant user.
+spec:
+  uses_sets:
+    tapis: connection
+runtime:
+  visible: true
+  requires:
+    http:
+      '@tapis': read
+    secrets:
+      tapis_token: tapis.access_token

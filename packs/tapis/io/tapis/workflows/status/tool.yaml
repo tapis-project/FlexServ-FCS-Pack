@@ -1,0 +1,95 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Report the progress of a provision-and-run workflow.
+spec:
+  input:
+    $defs:
+      Epoch:
+        description: 16 bytes drawn at rank start, as 32 lowercase hex digits
+        pattern: ^[0-9a-f]{32}$
+        type: string
+      Handle:
+        additionalProperties: false
+        description: 'A handle to long-running work: which rank and process run it, and
+          its own id.'
+        properties:
+          epoch:
+            $ref: '#/$defs/Epoch'
+            description: 'That rank''s epoch: a handle from before a restart is unknown
+              afterwards.'
+          id:
+            description: The work's own id.
+            format: uuid
+            type: string
+          rank:
+            $ref: '#/$defs/Rank'
+            description: The rank that runs the work.
+        required:
+        - rank
+        - epoch
+        - id
+        type: object
+      Rank:
+        description: 'A rank: the position of one FCS in the job, from `SLURM_PROCID`.'
+        format: uint32
+        minimum: 0
+        type: integer
+    $schema: https://json-schema.org/draft/2020-12/schema
+    anyOf:
+    - additionalProperties: false
+      properties:
+        handle:
+          $ref: '#/$defs/Handle'
+      required:
+      - handle
+      type: object
+    - additionalProperties: false
+      properties:
+        workflow_id:
+          type: string
+      required:
+      - workflow_id
+      type: object
+    description: Identify a retained task. Existing namespace workflows can still use
+      their local id.
+    title: TaskTarget
+    type: object
+  output:
+    $schema: https://json-schema.org/draft/2020-12/schema
+    additionalProperties: false
+    description: Progress/report are bounded dynamic workflow metadata, not executable configuration.
+    properties:
+      done:
+        type: boolean
+      elapsed_seconds:
+        format: double
+        minimum: 0.0
+        type: number
+      progress:
+        additionalProperties: true
+        type: object
+      report: true
+      status:
+        type: string
+      tool:
+        type: string
+      workflow_id:
+        type: string
+    required:
+    - workflow_id
+    - tool
+    - status
+    - elapsed_seconds
+    - progress
+    - done
+    title: WorkflowObservation
+    type: object
+runtime:
+  visible: true
+steps:
+- id: control
+  kind: call
+  tool: .task.status@1
+  input: ${{params}}

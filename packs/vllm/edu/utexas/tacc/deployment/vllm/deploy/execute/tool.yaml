@@ -1,0 +1,22 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Execute only the owner-bound revision and digest that was reviewed.
+spec:
+  input:
+    $ref: schemas/input.json
+  output:
+    $ref: schemas/output.json
+runtime:
+  visible: true
+  idempotency: at_most_once
+  requires: {http: {"@deployment_health": read}}
+steps:
+- id: operation
+  kind: call
+  tool: edu.utexas.tacc.deployment.vllm.ops.execution_start@1
+  input:
+    profile: local_vllm
+    input: ${{params}}
+result: ${{steps.operation}}

@@ -1,29 +1,49 @@
 # Deploy vLLM
 
-`vllm-pack.zip` holds the one vLLM tool set, `edu.utexas.tacc.deployment.vllm`.
-Its tools wrap the reviewed deployment engine, the invisible native toolset
-`edu.utexas.tacc.deployment.vllm.ops`, under the site's `local_vllm` deployment
-profile.
+The `vllm-pack.zip` release publishes two workflow skills in the
+`edu.utexas.tacc.deployment.vllm` namespace. In FAE, run `download-model`
+for the selected revision, then pass its verified commit directory and the
+allocated ranks to `deploy-vllm`. [Download workflow](../../packs/vllm/edu/utexas/tacc/deployment/vllm/.skills/download-model/workflow.yaml) · [Deployment workflow](../../packs/vllm/edu/utexas/tacc/deployment/vllm/.skills/deploy-vllm/workflow.yaml)
 
-| Tool | Purpose |
-| --- | --- |
-| `environment_inspect` | Inspect the host, accelerators and the approved runtime. |
-| `recipe_resolve` | Resolve the pinned recipe for the requested model. |
-| `prepare` | Validate the request, ensure the environment and resolve the model files. |
-| `plan` | Reserve devices and ports and seal the exact commands shown for review. |
-| `execute` | Run only the owner-bound plan revision and digest that was reviewed. |
-| `monitor` | Poll a deployment, or subscribe to its events. |
-| `cancel` | Cancel a pending start or stop a ready deployment. |
+The namespace wrappers `deploy.observe_rank`, `deploy.start_rank` and `deploy.wait_ready` call the core host and process tools on the authorized ranks. In a workflow, `hf_hub`, `recipe` and `plan` resolve inside `edu.utexas.tacc.deployment.vllm`. These native toolsets ship in FCS and remain subject to site policy. FAE passes rank observations and allocations to `plan.resources@1` to assemble the input to strategy selection.
+FAE supplies one allocation for each observed rank, in signed world order. For
+example, the following `allocations` value describes two ranks. Each has two
+allocated GPU ordinals and 64 GiB of remaining cgroup memory.
 
-`prepare` and the model download run in the background: follow them with
-`edu.utexas.tacc.deployment.vllm.tasks.{status, result, cancel}`, passing the returned
-`workflow_id`. The executor currently supports single-node TP/PP. Download model files first
-with the [model tools](MODELS.md).
+```json
+[
+  {"gpu_ids": ["0", "1"], "free_host_memory_bytes": 68719476736},
+  {"gpu_ids": ["2", "3"], "free_host_memory_bytes": 68719476736}
+]
+```
 
-Public deployment arguments cannot choose the execution directory, catalog path,
-an arbitrary executable or a backend secret. Keep the owner-bound references that
-`environment_inspect` and `prepare` return, and pass the exact plan revision and
-digest to `execute`.
+GPU IDs are local to each rank. Use the observed ID, UUID or ordinal string for
+each allocated device. FCS compares them with the inventory on that rank. A
+deployment reads the verified model’s local Transformers config and pinned recipe.
+Guided mode confirms a feasible strategy even when only one fits. Automated mode
+uses the first feasible entry of `strategy_prefs` with `features: []`. If none
+matches, FAE reports the feasible choices and stops.
+
+Install the matching release `vllm-args.json` as `program-specs/vllm.json` under the host site directory. FCS reads the parser snapshot at startup and includes it in the registered manifest through the policy fingerprint. The planner uses those immutable version and option definitions, so an agent can compose a launch even when host observation and program execution are denied. Starting the resulting launch requires its own execution grant.
+
+Configure the `hf` and `recipes` GET connections, the shared `model_store`, the
+approved `vllm` program, its launch policy and the site's port range. The HF endpoint
+must serve repository metadata with blob sizes and file digests and honor byte ranges.
+Sites using a Hugging Face CDN on another origin need a site-approved same-origin mirror
+or relay for downloads. Live Vista and LS6 acceptance requires the actual allocation,
+infrastructure image and FAE workflow engine.
+
+Review the proposed commands, their option sources and any optional tuning in
+guided mode. FAE launches the head first. For a multi-rank launch it passes
+`ports.master` from that result to the workers as `world_ports.master`, preserving
+the signed world. Save each rank’s process handle for status, logs and stop.
+`deploy.wait_ready` takes the head’s process handle and returns a task handle.
+The workflow’s `ready_timeout` defaults to 300 seconds. The effective execution
+budget can expire sooner than the requested probe timeout.
+FAE waits for its final report before announcing readiness. On readiness failure,
+FAE collects a bounded log tail from every started rank using the process handles.
+The top-level process controls require separate authorization outside the namespace
+skill. [Guided and automated procedure (§21)](../FCS-DESIGN-V2.md)
 
 ## Site runtime prerequisites
 
@@ -45,11 +65,34 @@ system and partition and the exact reviewed package version first:
 The site uv-managed Python and `flexserv-env.sh` must already be provisioned. The
 installer selects the partition's environment at `virt_envs/vllm-<system>-<partition>`,
 checks it and activates it for later jobs. Read the
-[backend installation procedure](../../../FlexServ-Site-Configs/spec/backend_install_spec.md)
+[backend installation procedure](https://github.com/tapis-project/FlexServ-Site-Configs/blob/a2adc74b033416f3cc4ace52b074e226129ab777/spec/backend_install_spec.md)
 for wheel selection; loading the pack installs nothing. FCS host profiles approve
 the interpreter, model paths, devices, ports and filesystem roots independently.
 
-## Run
+## Reviewed deployment tools
+
+Callers that already use the site's `local_vllm` profile can continue to use
+the reviewed deployment protocol during the site migration. The eight tools
+below call the hidden `ops` toolset. Each ID begins with
+`edu.utexas.tacc.deployment.vllm.deploy.`.
+
+| Tool | Purpose |
+| --- | --- |
+| `environment_inspect` | Inspect the host, accelerators and the approved runtime. |
+| `recipe_index` | List every generated recipe, or one model's variants and hardware profiles, from the read-only index in its `conf/` directory, with the recipes the catalog can launch. |
+| `recipe_resolve` | Resolve the pinned recipe for the requested model from the read-only catalog in its `conf/` directory. |
+| `prepare` | Validate the request, ensure the environment and resolve the model files. |
+| `plan` | Reserve devices and ports and seal the exact commands shown for review. |
+| `execute` | Submit the owner’s `plan_id`, `revision`, `digest` and `idempotency_key`. Reuse the same key for a retry of that launch. |
+| `monitor` | Poll by deployment and generation. Use `stream: true` to create an owner-bound event subscription, then call `monitor` over MCP with its `subscription_id` and the preceding page’s `next_cursor` as `after`. |
+| `cancel` | Cancel a pending start or stop a ready deployment. |
+
+`prepare` and `models.download` run in the background. Pass their returned `handle` or local `workflow_id` to `tasks.status`, `tasks.result` or `tasks.cancel` in the vLLM namespace. The reviewed executor supports single-node tensor and pipeline parallelism. Each of its seven tool-level prose skills is scoped to its owning `deploy.<tool>`. For a workflow across multiple tools and ranks, use the namespace-level `deploy-vllm` skill. [Prepare model files](MODELS.md)
+
+Public deployment arguments cannot choose the execution directory, catalog path,
+an arbitrary executable or a backend secret. Keep the owner-bound references that
+`environment_inspect` and `prepare` return, and pass the exact plan revision and
+digest to `execute`.
 
 Follow the [reviewed deployment procedure](../../../FlexServ-FCS/docs/user_guide/DEPLOYMENT_FRAMEWORK.md)
 for the inspect, prepare, plan and execute sequence. Cancel and stop keep the exact

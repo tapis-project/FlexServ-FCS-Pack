@@ -1,76 +1,67 @@
 # Select, verify and load Packs
 
-This catalog targets the current `flexserv-capability-server` and the v1 pack
-format. Compatibility depends on the actual schemas and native contracts,
-not just a matching version number. Validate with the exact installed binary.
-Host polling approvals also bind that binary and the selected dependencies.
+Use the public `fcs` executable. The v2 design specifies the YAML identifier `fcs.flexserv.tacc/v1`. Validate the pack with the actual schemas and native contracts from the build that will serve it.
+At startup the registry resolves each declared polling dependency to its exact version and effective digest.
 
 ## Select a payload
 
-| Release ZIP | Namespace | Use it for |
-| --- | --- | --- |
-| `tapis-pack.zip` | `io.tapis` | Tapis REST callers and provisioning workflows, with their SSH and path helpers. |
-| `vllm-pack.zip` | `edu.utexas.tacc.deployment.vllm` | Reviewed vLLM deployment and shared Hugging Face model download. |
+| Release ZIP | Source root | Namespace | Use it for |
+| --- | --- | --- | --- |
+| `tapis-pack.zip` | `packs/tapis` | `io.tapis` | 61 tools for Tapis REST calls, SSH credentials and provisioning. |
+| `vllm-pack.zip` | `packs/vllm` | `edu.utexas.tacc.deployment.vllm` | 15 tools for reviewed deployment, shared model download, rank launch and task control. Includes two FAE workflow skills. |
 
-The two archives have disjoint namespaces and can be selected independently or
-together. `pack/` is the combined source payload. Do not load it alongside split
-copies of the same definitions. FCS accepts one to sixteen Pack paths and rejects
-namespace, version or ownership conflicts.
+The two packs have disjoint namespaces. Neither calls the other, so each can be
+selected alone or both together. Do not load a source root alongside the ZIP built
+from it. Job pack preparation accepts one to sixteen selections. The loader rejects namespace, version or ownership conflicts.
 
-From this repository root, inspect the combined source locally:
+From this repository root, lint the unsigned development sources with the matching `fcs` binary.
 
 ```sh
-FCS="$PWD/../FlexServ-FCS/target/debug/flexserv-capability-server"
-"$FCS" --pack pack --allow-unsigned-demo --check-pack
+FCS="$PWD/../FlexServ-FCS/target/debug/fcs"
+"$FCS" pack lint packs/tapis
+"$FCS" pack lint packs/vllm
 ```
 
-This deliberately selects local demo trust. The check verifies inventory,
-schemas, dependencies and registry construction without executing tool steps.
-It does not contact Tapis, install SSH keys, download models or start inference.
+Supply `--site "$FCS_SITE"` for the host-specific result. A malformed definition or broken trust chain fails the load. A valid tool can be unavailable when the site lacks a required set or denies an effect. Inspect its availability and its dependents’ `blocked_by` before starting a workflow. `runtime.visible` controls discovery and `enabled` controls execution, including calls from another tool. [Load outcomes and policy (§§15–16)](../FCS-DESIGN-V2.md)
 
 ## Approve the exact bytes
 
-Each payload's `checksums.sha256` covers every regular payload file except itself.
-For approved deployment, the host supplies the SHA-256 of that inventory file via
-`--approved-checksums`. A ZIP's `.sha256` sidecar hashes the complete ZIP bytes;
-use that approved value with `--approved-zip-sha256` as well.
+The release publisher signs each namespace's `pack.yaml` with Ed25519 and includes
+the detached signature in `pack.sig`. Calculate the pack digest as the SHA-256 of
+the inventory bytes. Each file listed in the inventory has its own content digest.
+Use the ZIP sidecar to check the transport bytes.
+
+Approve the publisher's public key out of band and store it under `trusted_publishers`
+in your site's `packs.yaml`. Add each approved pack's id, exact version, inventory
+digest, publisher and primitive ceiling. Use the site's real sets and connections for
+admission. Then validate each approved archive with the same FCS build the job uses.
 
 ```sh
-: "${PACK_ZIP:?Set the approved release ZIP path}"
-: "${INVENTORY_SHA256:?Set the reviewed inventory SHA-256}"
-: "${ZIP_SHA256:?Set the reviewed whole-archive SHA-256}"
-"$FCS" --pack "$PACK_ZIP" --approved-checksums "$INVENTORY_SHA256" \
-    --approved-zip-sha256 "$ZIP_SHA256" --check-pack
+fcs pack lint tapis-pack.zip --site "$FCS_SITE"
+fcs pack lint vllm-pack.zip --site "$FCS_SITE"
 ```
 
-The inventory digest hashes the internal inventory bytes, not its listed files
-individually or the outer ZIP. Use repeated `--pack`/inventory pins in matching
-order, and ZIP pins in ZIP-path order. Do not combine approved pins with demo
-mode. A directory payload needs an approved inventory pin or explicit demo mode.
-
-`pack-source.json` records source commits and Pack versions;
-`release-assets.sha256` covers the published asset set. Checksums detect changed
-bytes and bind a selection. An archive and checksum hosted by the same publisher
-do not independently establish publisher identity. Keep the reviewed release and
-its approved digests with the deployment record.
+FAE pins the site-approved entries into the job bootstrap. An upgrade requires a new
+approved digest. To revoke a publisher for new jobs, remove its key. Keep the source
+commit, pack versions and digests from `pack-source.json` and the inventories with
+your site approval record. [Publisher's release process](../developer/RELEASES.md).
 
 ## Configure and run
 
 Loading a verified Pack supplies definitions. Execution additionally needs the
-actual principal/tool grants, host filesystem/program/network policies and any
-SSH, vault or deployment profiles required by the selected workflow. Regenerate
-host approvals after changing Packs or binaries; copied observation pins may be
-stale even when public input schemas are unchanged.
+effective policy for the admitted agent, named path, program and connection sets, and any
+SSH, vault or deployment profiles required by the selected workflow. When a release changes, review its dependency and policy changes, approve the new inventory digest and update the job bootstrap pins. Use the same FCS binary on every rank so their manifests agree.
 
-Use [FCS configuration](../../../FlexServ-FCS/docs/user_guide/CONFIGURATION.md)
-for Tapis resource/policy generation and the current scanner identity,
-`io.tapis.access.credentials.scan_to_secret`. That wrapper calls native
-`io.tapis.ops.scan_to_secret`; it does not expose captured credentials as ordinary
-workflow results.
+For managed jobs, `fcs pack prepare REQUEST.json --site "$FCS_SITE"` stages the signed archives from the request in its private output directory. Each returned `packs[].pin` supplies the pack ID, exact version, inventory digest and publisher public key for bootstrap. [FCS pack preparation](../../../FlexServ-FCS/docs/user_guide/PACKS.md) · [Distributed startup](../../../FlexServ-FCS/docs/user_guide/DISTRIBUTED_MCP.md)
 
-For managed jobs, `--prepare-packs REQUEST.json` stages selected release assets
-or local ZIPs and returns their paths/digests. See
-[FCS Pack preparation](../../../FlexServ-FCS/docs/user_guide/PACKS.md#prepare-job-scoped-releases)
-and [distributed startup](../../../FlexServ-FCS/docs/user_guide/DISTRIBUTED_MCP.md).
-Successful validation does not certify tenant credentials, site scheduling,
-real-model inference or accelerator readiness.
+## Discover workflow skills
+
+Read the skill catalog from rank zero over authenticated MCP. `skills/list` and `skills/get` return the skill frontmatter and advertise the files, sizes and SHA-256 digests. Read the workflow filename and supported modes from the descriptor’s `metadata` map. Read the returned URIs with `resources/read` or list files with `resources/directory/read`. A tool skill such as `skill://edu.utexas.tacc.deployment.vllm/deploy/execute/deployment-execute/SKILL.md` describes only its owning tool. For deployment, the namespace resource is `skill://edu.utexas.tacc.deployment.vllm/deploy-vllm/workflow.yaml`. FAE verifies the digest and executes the steps in the selected mode. Every call still needs admission. Job registration binds the manifest, including skill digests, across ranks. [Skill routing and scope (§10)](../FCS-DESIGN-V2.md)
+
+## Tapis provision and run
+
+`io.tapis.workflows.provision_and_run` provisions and submits a generic Tapis job. `io.tapis.flexserv.provision_and_run` applies the FlexServ-specific preparation. Both use the SSH provider selected for the target. The `rust` provider generates the key in FCS. The `cli` provider invokes the site's approved `ssh_keygen` alias directly as a structured process in a private scratch workspace, imports the Ed25519 key pair and cleans up the staged files. Configure the CLI alias to point to `ssh-keygen` and use space-separated options. [Tapis provisioning guide](../../../FlexServ-FCS/docs/user_guide/TAPIS_PROVISION_AND_RUN.md)
+
+Use the authenticated `fcs.vault.*` MCP tools for vault operations. `io.tapis.access_credentials.scan_to_secret` stores captured credentials through `io.tapis.ops.scan_to_secret` and returns the authorized reference. [Host configuration](../../../FlexServ-FCS/docs/user_guide/CONFIGURATION.md)
+
+For Tapis, configure `base_url: {from_token: iss}` on the host connection. FCS selects the forwarded header or the admitted agent’s vault entry according to the tool’s auth priority, then restricts its issuing origin to the host and delegation allowlists. The packaged tools pass paths under `/v3/`. Each agent can use its own tenant through the same installed pack.

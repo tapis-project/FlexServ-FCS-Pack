@@ -1,0 +1,32 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Generate an SSH key pair with the provider the target asks for.
+spec:
+  input:
+    type: object
+    properties:
+      target:
+        type: object
+      provider:
+        enum:
+        - rust
+        - cli
+    required:
+    - target
+    - provider
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+  idempotency: at_most_once
+steps:
+- id: select
+  kind: bashkit
+  script: scripts/select.sh
+  input: ${{params}}
+  uses:
+    tool_rust: io.tapis.ssh_keypair.generate@1
+    tool_cli: io.tapis.ssh_keypair.generate_cli@1

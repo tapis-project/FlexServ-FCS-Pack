@@ -1,0 +1,39 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Start a verified local vLLM serving model on its assigned rank.
+spec:
+  input:
+    type: object
+    properties:
+      program: {const: vllm}
+      args:
+        type: array
+        prefixItems: [{const: serve}, {type: string, x-fcs-path: "@model_store"}]
+        minItems: 2
+        maxItems: 2
+      options: {type: object}
+      flags: {type: array, items: {type: string}}
+      env: {type: object, additionalProperties: {type: string}}
+      stdin: {type: "null"}
+      ready: {type: [object, "null"]}
+      world_ports: {type: object, properties: {master: {type: integer, minimum: 1, maximum: 65535}}, additionalProperties: false}
+    required: [program, args, options, flags, env]
+    additionalProperties: false
+  output: {$ref: .proc.start@1#/spec/output}
+runtime:
+  visible: true
+  fanout: ranks
+  world: fixed
+  idempotency: at_most_once
+  requires:
+    exec: {"@programs": [vllm]}
+    files:
+      "@model_store": read
+      "@job_dir": {access: write, optional: true}
+      "@scratch": {access: read, optional: true}
+      "@system_ro": {access: read, optional: true}
+steps:
+  - {id: start, kind: call, tool: .proc.start@1, input: "${{params}}"}
+result: "${{steps.start}}"

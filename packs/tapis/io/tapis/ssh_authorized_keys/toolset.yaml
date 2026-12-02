@@ -1,0 +1,8 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Install public keys for SSH logins.
+runtime:
+  visible: true
+  requires: {}

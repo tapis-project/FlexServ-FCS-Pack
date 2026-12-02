@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+"""Call released tools through FCS over loopback, using fixture Hub data and a pinned recipe checkout."""
+
+import argparse
+import asyncio
+import hashlib
+import http.client
+import http.server
+import json
+import os
+from pathlib import Path
+import secrets
+import signal
+import subprocess
+import tempfile
+import threading
+from urllib.parse import urlsplit
+
+import yaml
+
+SOURCE = Path(__file__).resolve().parents[1]
+NAMESPACE = "edu.utexas.tacc.deployment.vllm."
+PIN = "cdaa86076eb4bd4638d5d3b43952fe1b0c263a9c"
+MODEL = "meta-llama/Llama-3.1-8B-Instruct"
+COMMIT = "a" * 40
+FILE = b'{"architectures":["LlamaForCausalLM"],"max_position_embeddings":131072}'
+FILES = [{"path": "config.json", "size": len(FILE), "sha256": hashlib.sha256(FILE).hexdigest()}]
+
+
+class Fixture(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        path = urlsplit(self.path).path
+        if path.startswith("/api/models/"):
+            body = json.dumps({"sha": COMMIT, "siblings": [{"rfilename": "config.json", "size": len(FILE),
+                "lfs": {"sha256": FILES[0]["sha256"], "size": len(FILE)}}]}).encode()
+        elif path.startswith("/tapis-project/vllm-recipes/" + PIN + "/"):
+            asset = path.split(PIN + "/", 1)[1]
+            body = subprocess.check_output(["git", "-C", str(self.server.recipes), "show", PIN + ":" + asset])
+        elif path == "/" + MODEL + "/resolve/" + COMMIT + "/config.json":
+            raw = self.headers.get("Range")
+            if raw:
+                start, end = map(int, raw.removeprefix("bytes=").split("-"))
+                if start < 0 or end >= len(FILE) or start > end:
+                    self.send_error(416)
+                    return
+                body = FILE[start:end + 1]
+                self.send_response(206)
+                self.send_header("Content-Range", f"bytes {start}-{end}/{len(FILE)}")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            body = FILE
+        else:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_):
+        pass
+
+
+class ToolFailure(Exception):
+    def __init__(self, tool, error):
+        self.code = error.get("code")
+        super().__init__(f"{tool} returned {self.code} {error.get('name', '')} {error.get('message', '')}")
+
+
+def mcp_request(address, bearer, method, params):
+    """Send an authenticated MCP request to the fixture's loopback endpoint."""
+    parsed = urlsplit("http://" + address)
+    if parsed.hostname != "127.0.0.1" or parsed.port is None:
+        raise ValueError("fixture server must listen on loopback")
+    version = "2026-07-28"
+    meta = {"io.modelcontextprotocol/protocolVersion":version,
+            "io.modelcontextprotocol/clientInfo":{"name":"pack-qualification","version":"1"},
+            "io.modelcontextprotocol/clientCapabilities":{}}
+    request = {"jsonrpc":"2.0","id":1,"method":method,"params":{**params, "_meta":meta}}
+    headers = {"authorization":"Bearer " + bearer, "content-type":"application/json",
+               "accept":"application/json, text/event-stream", "mcp-method":method, "mcp-protocol-version":version}
+    if method == "tools/call":
+        headers["mcp-name"] = params["name"]
+    elif method == "resources/read":
+        headers["mcp-name"] = params["uri"]
+    conn = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=30)
+    try:
+        conn.request("POST", "/mcp", body=json.dumps(request).encode(), headers=headers)
+        response = conn.getresponse()
+        if response.status != 200:
+            raise RuntimeError(f"Unexpected fixture transport status {response.status}")
+        if response.getheader("Content-Type","").split(";")[0] == "text/event-stream":
+            data = []
+            for raw in response:
+                line = raw.decode().rstrip("\r\n")
+                if line.startswith("data:"):
+                    data.append(line[5:].lstrip())
+                elif not line and data:
+                    message = json.loads("\n".join(data))
+                    if message.get("id") == request["id"]:
+                        break
+                    data.clear()
+            else:
+                raise ValueError("Missing MCP response")
+        else:
+            message = json.load(response)
+        if "error" in message:
+            raise ToolFailure(params.get("name", method), message["error"])
+        return message["result"]
+    finally:
+        conn.close()
+
+
+def mcp_call(address, bearer, name, arguments):
+    result = mcp_request(address, bearer, "tools/call", {"name":name, "arguments":arguments})
+    output = result.get("structuredContent") or json.loads(result["content"][0]["text"])
+    if result.get("isError"):
+        raise ToolFailure(name, output)
+    return output["output"] if isinstance(output, dict) and output.get("success") is True else output
+
+
+def check_shipped_skills(address, bearer, packs):
+    skills = mcp_request(address, bearer, "skills/list", {})["skills"]
+    by_uri = {skill["uri"]: skill for skill in skills}
+    assert len(by_uri) == len(skills), "Duplicate skill URI in MCP listing"
+    checked = 0
+    different_fields = []
+    for inventory in sorted(packs.rglob("pack.yaml")):
+        namespace = yaml.safe_load(inventory.read_bytes())["id"]
+        for guide in sorted(inventory.parent.rglob("SKILL.md")):
+            owner = guide.parent.relative_to(inventory.parent)
+            uri = "skill://" + "/".join([namespace, *(p for p in owner.parts if p not in ("skills", ".skills"))])
+            descriptor = mcp_request(address, bearer, "skills/get", {"uri": uri})
+            assert by_uri.get(uri) == descriptor, f"Skill listing differs from skills/get for {uri}"
+            header = yaml.safe_load(guide.read_text().split("---\n", 2)[1])
+            for key, value in header.items():
+                if descriptor.get(key) != value:
+                    different_fields.append(f"{uri} ({key})")
+            directory = mcp_request(address, bearer, "resources/directory/read", {"uri": uri})["entries"]
+            assert directory == descriptor["files"], f"Skill directory differs from skills/get for {uri}"
+            files = {f"{uri}/{p.relative_to(guide.parent).as_posix()}": p for p in guide.parent.rglob("*") if p.is_file()}
+            assert len(directory) == len(files) and {entry["uri"] for entry in directory} == files.keys(), uri
+            for entry in directory:
+                file_uri = entry["uri"]
+                expected = files[file_uri].read_bytes()
+                contents = mcp_request(address, bearer, "resources/read", {"uri": file_uri})["contents"]
+                assert len(contents) == 1 and contents[0]["uri"] == file_uri, file_uri
+                assert contents[0]["text"].encode() == expected, file_uri
+                assert entry["size"] == len(expected), file_uri
+                assert entry["sha256"].removeprefix("sha256:") == hashlib.sha256(expected).hexdigest(), file_uri
+            checked += 1
+    assert checked, "Official packs contained no skills"
+    assert not different_fields, f"Published fields differ from SKILL.md: {', '.join(different_fields)}"
+    print(f"Authenticated MCP preserved frontmatter, inventories and file bytes for {checked} shipped skills")
+
+
+async def main(args):
+    if subprocess.check_output(["git", "-C", str(args.recipes), "rev-parse", PIN + "^{commit}"], text=True).strip() != PIN:
+        raise ValueError("recipe checkout does not contain the pinned recipe revision")
+    with tempfile.TemporaryDirectory() as t, http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as provider:
+        base = Path(t)
+        provider.recipes = args.recipes
+        thread = threading.Thread(target=provider.serve_forever, daemon=True)
+        thread.start()
+        try:
+            await qualify(args, base, provider.server_port)
+        finally:
+            provider.shutdown()
+            thread.join()
+
+
+async def qualify(args, base, port):
+    store = base / "flexserv/models"
+    store.mkdir(parents=True)
+    directory = store / MODEL / COMMIT
+    directory.mkdir(parents=True)
+    (directory / "config.json.partial").write_bytes(FILE[:7])
+    site = yaml.safe_load((SOURCE / "tests/fixtures/qualification-site/site_config.yaml").read_text())
+    site["sets"]["model_store"]["value"] = [str(store / "**")]
+    (base / "site_config.yaml").write_text(yaml.safe_dump(site))
+    host = "http://127.0.0.1:" + str(port)
+    endpoint = {"protocol": "rest", "base_url": host, "allow": [host + "/"], "methods": ["GET"],
+                "allow_private": ["127.0.0.1/32"], "redirects": "none"}
+    (base / "connections.yaml").write_text(yaml.safe_dump({
+        "apiVersion": "fcs.flexserv.tacc/v1", "kind": "Connections",
+        "connections": {key: dict(endpoint) for key in ("hf", "recipes")},
+    }))
+    # Ordinary checks use the installed CPU parser reference. The protected
+    # tag job supplies the parser bytes just exported from its GPU image.
+    (base / "program-specs").mkdir()
+    spec_bytes = args.program_spec.read_bytes()
+    spec = json.loads(spec_bytes)
+    (base / "program-specs/vllm.json").write_bytes(spec_bytes)
+    token = secrets.token_urlsafe(32)
+    other_token = secrets.token_urlsafe(32)
+    (base / "ids").write_text(json.dumps([
+        {"principal": "demo-user", "token_env": "QUALIFICATION_TOKEN"},
+        {"principal": "other-user", "token_env": "OTHER_TOKEN"},
+    ]))
+    (base / "ids").chmod(0o600)
+    (base / "policy.yaml").write_text(yaml.safe_dump({
+        "apiVersion": "fcs.flexserv.tacc/v1", "kind": "Policy",
+        "bindings": {"demo-user": "operator", "other-user": "operator"},
+        "tools": {"io.tapis.artifacts.put": "allow", "io.tapis.artifacts.delete": "allow"},
+        "profiles": {"operator": {"host": "deny", "http": {"@hf": "read", "@recipes": "read"}}},
+    }))
+    env = {key: value for key, value in os.environ.items()
+           if not key.startswith(("FCS_", "FLEXSERV_", "MCP_")) and key != "PACK_TO_LOAD"}
+    env.update(SCRATCH=str(base), QUALIFICATION_TOKEN=token, OTHER_TOKEN=other_token,
+               MCP_BIND_ADDR="127.0.0.1:0", OUTPUT_LOG_ROOT=str(base / "logs"))
+    server = await asyncio.create_subprocess_exec(
+        str(args.fcs.resolve()), "serve", "--allow-unsigned",
+        "--pack", str((args.source / "tapis").resolve()), "--pack", str((args.source / "vllm").resolve()),
+        "--site", str(base), "--identities", str(base / "ids"), "--job-dir", str(base),
+        "--network-state", str(base / "network"), env=env,
+        stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
+    )
+    notes = []
+    task = None
+    try:
+        while True:
+            line = await asyncio.wait_for(server.stderr.readline(), 25)
+            if not line:
+                raise RuntimeError("FCS startup failed: " + "".join(notes))
+            notes.append(line.decode(errors="replace"))
+            if line.startswith(b"MCP endpoint: "):
+                address = urlsplit(line.decode().split("MCP endpoint: ",1)[1].strip()).netloc
+                break
+        task = asyncio.create_task(server.stderr.read())
+        await asyncio.to_thread(check_shipped_skills, address, token, args.source)
+        async def call(tool, obj):
+            name = tool if tool.startswith("task.") else NAMESPACE + tool
+            return await asyncio.to_thread(mcp_call, address, token, name, obj)
+        async def artifact(bearer, operation, params):
+            return await asyncio.to_thread(mcp_call, address, bearer, "io.tapis.artifacts." + operation, params)
+
+        receipt = await artifact(token, "put", {"base64": "YWJjZA=="})
+        handle = {"artifact_id": receipt["artifact_id"]}
+        page = await artifact(token, "read", {**handle, "offset": 1, "max_bytes": 2})
+        assert page["base64"] == "YmM=" and page["next_offset"] == 3, page
+        for operation in ("read", "delete"):
+            try:
+                await artifact(other_token, operation, handle)
+            except ToolFailure as error:
+                assert error.code == 2001, error
+            else:
+                raise AssertionError(f"Different principal could {operation} an owned artifact")
+        assert (await artifact(token, "read", handle))["base64"] == "YWJjZA=="
+        await artifact(token, "delete", handle)
+        try:
+            await artifact(token, "read", handle)
+        except ToolFailure as error:
+            assert error.code == 2001, error
+        else:
+            raise AssertionError("Deleted artifact was still readable")
+        print("Authenticated Tapis artifact calls preserved bounded reads and cross-agent ownership")
+        try:
+            await call("deploy.observe_rank", {})
+        except ToolFailure as error:
+            assert error.code in (2001, 2003), error
+        else:
+            raise AssertionError("Host observation succeeded under a host-denied profile")
+        try:
+            await call("deploy.wait_ready", {"handle": {}, "timeout": 1})
+        except ToolFailure as error:
+            assert error.code in (1001, -32602), error
+        else:
+            raise AssertionError("Readiness accepted a task without a rank-qualified process handle")
+        manifest = await call("hf_hub.list_files", {"repo_id": MODEL})
+        assert manifest["commit"] == COMMIT and manifest["files"] == FILES, manifest
+        capacity = await call("hf_hub.check_space", {"model_store": str(store), "repo_id": MODEL, "commit": COMMIT, "files": FILES})
+        assert capacity["target_dir"] == str(directory), capacity
+        transfer = await call("hf_hub.download_shard", {"repo_id": MODEL, "revision": COMMIT, "files": FILES, "target_dir": str(directory)})
+        assert "handle" in transfer, ("expected background download handle", transfer)
+        handle = transfer["handle"]
+        assert handle["rank"] == 0 and len(handle["epoch"]) == 32 and handle["id"], transfer
+        stale = dict(handle, epoch="f"*32 if handle["epoch"] != "f"*32 else "0"*32)
+        try:
+            await call("task.result", {"handle":stale})
+        except ToolFailure as error:
+            assert error.code == 1002, error
+        else:
+            raise AssertionError("An obsolete task epoch was accepted")
+        for attempt in range(60):
+            result = await call("task.result", {"handle":handle})
+            if result.get("done"):
+                assert result.get("report", {}).get("success") is True, result
+                break
+            await asyncio.sleep(0.1)
+        else:
+            raise ValueError("transfer did not finish")
+        assert (await call("tasks.result", {"handle":handle}))["done"]
+        assert (directory / "config.json").read_bytes() == FILE and not (directory / "config.json.partial").exists()
+        verified = await call("hf_hub.verify", {"dir": str(directory), "commit": COMMIT, "files": FILES})
+        assert verified == {"ok":True,"missing":[],"mismatched":[]}, verified
+        assert (directory / ".flexserv-complete").read_text().strip() == COMMIT
+        # A completed verification call can report an incomplete model. A consumer
+        # must check ok before it passes the directory to recipe.fetch or deployment.
+        (directory / "config.json").write_bytes(b"x" * len(FILE))
+        incomplete = await call("hf_hub.verify", {"dir": str(directory), "commit": COMMIT, "files": FILES})
+        assert incomplete == {"ok": False, "missing": [], "mismatched": ["config.json"]}, incomplete
+        assert not (directory / ".flexserv-complete").exists()
+        (directory / "config.json").write_bytes(FILE)
+        verified = await call("hf_hub.verify", {"dir": str(directory), "commit": COMMIT, "files": FILES})
+        assert verified["ok"] and (directory / ".flexserv-complete").read_text().strip() == COMMIT
+        bundle = await call("recipe.fetch", {"model_id": MODEL, "model_dir": str(directory)})
+        assert bundle["source_sha"] == PIN and bundle["model_config"]["max_position_embeddings"] == 131072
+        rank = {"address": "192.0.2.1", "interface": "ib0", "gpu_ids": ["0"], "free_vram_bytes_per_gpu": 80 * 1024**3, "free_host_memory_bytes": 64 * 1024**3}
+        cluster = {"compute_arch": "sm90", "gpu_model": "h100", "vllm_version": spec["version"], "ranks": [rank]}
+        modified = dict(bundle, recipe=dict(bundle["recipe"], unexpected_provenance_field=True))
+        try:
+            await call("plan.strategies", {"recipe":modified, "cluster":cluster})
+        except ToolFailure as error:
+            assert error.code == 4001, error
+        else:
+            raise AssertionError("Planner accepted a modified recipe with the original source SHA")
+        selection = await call("plan.strategies", {"recipe": bundle, "cluster": cluster, "preferences": ["multi_node_tp", "single_node_tp"]})
+        assert selection["selected"] == "single_node_tp", selection
+        request = {"recipe":bundle, "strategy":selection["selected"], "cluster":cluster, "model_dir":str(directory)}
+        # A caller cannot replace the trusted parser version or option table.
+        try:
+            refused = await call("plan.compose", {**request,"argument_spec":spec})
+        except ToolFailure as error:
+            assert error.code in (1001,-32602), error
+        else:
+            assert refused.get("code") == 1001, refused
+        proposal = await call("plan.compose", request)
+        assert proposal["targets"][0]["input"]["options"]["--port"] == "${{fcs.port.api}}", proposal
+        assert proposal["targets"][0]["input"]["env"]["HF_HUB_OFFLINE"] == "1"
+        print("Authenticated MCP resolved, resumed and verified a model, fetched its pinned recipe, selected and composed a vLLM launch")
+    finally:
+        if server.returncode is None:
+            server.send_signal(signal.SIGTERM)
+        await asyncio.wait_for(server.wait(), 15)
+        if task:
+            await task
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--fcs", required=True, type=Path, help="Public fcs executable")
+    p.add_argument("--recipes", required=True, type=Path)
+    p.add_argument("--program-spec", type=Path, default=SOURCE / "specs/vllm/0.28.0+cpu-macos-arm64.json",
+                   help="installed parser JSON, defaults to the macOS arm64 CPU qualification reference")
+    p.add_argument("--source", type=Path, default=SOURCE / "packs")
+    asyncio.run(main(p.parse_args()))

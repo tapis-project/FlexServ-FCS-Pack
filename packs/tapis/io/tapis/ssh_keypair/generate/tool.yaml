@@ -1,0 +1,26 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Generate an SSH key pair with the host's key provider.
+spec:
+  input:
+    type: object
+    properties:
+      profile:
+        type: string
+        minLength: 1
+        maxLength: 4096
+    required:
+    - profile
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+  idempotency: at_most_once
+steps:
+- id: execute
+  kind: call
+  tool: io.tapis.ops.ssh_keypair_generate@1
+  input: ${{params}}

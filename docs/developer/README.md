@@ -1,5 +1,7 @@
 # Developer guide
 
+The [complete design](../FCS-DESIGN-V2.md) specifies authoring (§§4–10), native implementations (§13), release and validation (§§14–15), policy and transport (§§16–20), and migration and acceptance (§§23–25). Its examples use the same YAML API identifier as the shipped packs.
+
 Commands run from the FlexServ-FCS-Pack repository root unless stated otherwise.
 
 | Guide | Purpose |
@@ -7,7 +9,7 @@ Commands run from the FlexServ-FCS-Pack repository root unless stated otherwise.
 | [Catalog format](FORMAT.md) | Layout, ids, the two namespaces and their native dependencies. |
 | [Maintenance and validation](MAINTENANCE.md) | Change definitions, refresh inventories and check assets. |
 | [Release publication](RELEASES.md) | Build and verify the versioned release assets. |
-| [mistral.rs reference catalog](MISTRAL_RS_CATALOG.md) | Pinned CLI metadata; reference data, not a tool. |
+| [Recipe browser projection](../../tools/edu.utexas.tacc.deployment.vllm.recipes/PLANNING.md) | Build and verify the vLLM model and hardware indexes. |
 
 The [user guide](../user_guide/README.md) covers loading and operation. Tool
 authoring syntax belongs to the [FCS developer guide](../../../FlexServ-FCS/docs/developer/README.md).

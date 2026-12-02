@@ -1,0 +1,58 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Tapis jobs.submit
+spec:
+  input:
+    type: object
+    properties:
+      request:
+        type: object
+        required:
+        - name
+        - appId
+        - appVersion
+        properties:
+          name:
+            type: string
+            minLength: 1
+            maxLength: 256
+          appId:
+            type: string
+            minLength: 1
+            maxLength: 256
+          appVersion:
+            type: string
+            minLength: 1
+            maxLength: 256
+        additionalProperties: true
+    required:
+    - request
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: true
+  idempotency: at_most_once
+  requires:
+    http:
+      '@tapis': write
+    secrets:
+      tapis_token: tapis.access_token
+steps:
+- id: call
+  kind: rest
+  caller: tapis
+  request:
+    connection: tapis
+    operation: jobs.submit
+    params: ${{params}}
+  auth:
+    header_passthrough:
+    - X-TAPIS-TOKEN
+    inject:
+      headers:
+        X-TAPIS-TOKEN: ${{secret.tapis_token}}
+    required_headers:
+    - X-TAPIS-TOKEN

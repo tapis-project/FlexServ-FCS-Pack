@@ -1,12 +1,27 @@
 # Prepare model files for a workflow
 
-`vllm-pack.zip` publishes `edu.utexas.tacc.deployment.vllm.models.download`; observe
-or cancel it with `edu.utexas.tacc.deployment.vllm.tasks.{status, result, cancel}`. Download is an admitted background collective:
+The vLLM namespace publishes the `download-model` skill for FAE. It takes a Hugging Face `repo_id`, a revision and the shared `model_store`. The native `hf_hub` tools resolve the revision to a commit, check storage, download each rank’s assigned files and verify their digests before publishing the completion marker. An authenticated repository can use the workflow’s `hf_token` secret input. [Workflow definition](../../packs/vllm/edu/utexas/tacc/deployment/vllm/.skills/download-model/workflow.yaml)
+
+The signed target group determines which ranks transfer files. Use `assign: modulo`
+(default) or `assign: size_balanced`. Each rank can resume partial transfers.
+FAE waits for the final successful task report from each selected rank before
+verifying all files on rank zero. A mid-run disable takes effect at the next file
+boundary. [Download contract (§21)](../FCS-DESIGN-V2.md)
+
+The space check returns the commit directory in `steps.capacity.out.target_dir`.
+Verification returns `ok`, `missing` and `mismatched`. A successful tool call can
+still report `ok: false`. Inspect those paths and repeat the transfer or verification
+as needed. Pass the saved directory as the deployment’s `model_dir` only after
+`ok: true`, when verification has written `.flexserv-complete`.
+
+## Reviewed model download tool
+
+`vllm-pack.zip` also publishes `edu.utexas.tacc.deployment.vllm.models.download`. Pass its returned `handle` or local `workflow_id` to the namespace’s `tasks.status`, `tasks.result` or `tasks.cancel`. This background collective uses the host deployment profile. Its
 selected workers inspect the approved HF runtime, resolve one immutable manifest,
 preflight shared storage, transfer assigned files and verify the selected checkpoint.
 It does not start inference or install the Hugging Face SDK.
 
-## Identity and repository selection
+## Identity and repository selection for the reviewed tool
 
 Use the implemented canonical identity grammar:
 
@@ -52,7 +67,7 @@ two nodes does not prove shared storage. Repository selection, symlink protectio
 and actual file-byte verification remain runtime checks. See
 [site configuration](../../../FlexServ-FCS/docs/user_guide/SITE_SYSTEM_CONFIGURATION.md).
 
-## Prepare and submit
+## Prepare and submit the reviewed collective
 
 Every selected FCS needs the reviewed `shared_hf` deployment profile, an approved
 interpreter with `huggingface_hub==1.3.1`, shared private model storage, a separate

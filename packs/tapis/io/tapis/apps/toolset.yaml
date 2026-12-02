@@ -1,0 +1,16 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Create, read and search Tapis apps.
+spec:
+  uses_sets:
+    tapis: connection
+runtime:
+  visible: true
+  requires:
+    http:
+      '@tapis': write
+    bashkit: shell
+    secrets:
+      tapis_token: tapis.access_token

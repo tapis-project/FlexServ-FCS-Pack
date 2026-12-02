@@ -1,0 +1,140 @@
+"""Check the release packs: one per pack root, each its namespace and nothing else."""
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+
+import yaml
+from jsonschema import Draft202012Validator
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKS = ROOT / 'packs'
+sys.path.insert(0, str(ROOT / 'scripts'))
+spec = importlib.util.spec_from_file_location('release', ROOT / 'scripts/release_packs.py')
+release = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(release)
+NAMESPACES = {'tapis': 'io/tapis', 'vllm': 'edu/utexas/tacc/deployment/vllm'}
+
+
+def tool_ids(root):
+    """Tool ids from paths alone: the directory holding each tool.yaml, under its pack root."""
+    return {'.'.join(path.parent.relative_to(root).parts) for path in root.rglob('tool.yaml')}
+
+
+class ReleasePacks(unittest.TestCase):
+    def test_recipe_index_provenance_is_portable(self):
+        index = PACKS / 'vllm' / NAMESPACES['vllm'] / 'deploy/recipe_index/conf'
+        arch_map = ROOT / 'tools/edu.utexas.tacc.deployment.vllm.recipes/arch-map.yaml'
+        hardware = json.loads((index / 'hardware.json').read_bytes())['source']
+        models = json.loads((index / 'vllm/index.json').read_bytes())['source']
+        self.assertEqual(hardware, models)
+        self.assertNotIn('repository_root', hardware)
+        self.assertRegex(hardware['commit'], '^[0-9a-f]{40}$')
+        self.assertEqual(hardware['arch_map_sha256'], hashlib.sha256(arch_map.read_bytes()).hexdigest())
+
+    def test_catalog_is_exactly_the_two_namespaces(self):
+        expected = set((ROOT / 'tests/catalog-tools.txt').read_text().split())
+        found = set()
+        for name, namespace in NAMESPACES.items():
+            ids = tool_ids(PACKS / name)
+            prefix = namespace.replace('/', '.') + '.'
+            self.assertTrue(all(tool.startswith(prefix) for tool in ids), name)
+            found |= ids
+        self.assertEqual(found, expected)
+        self.assertEqual({path.name for path in PACKS.iterdir()}, set(NAMESPACES))
+
+    def test_archives_carry_each_root_unchanged(self):
+        with tempfile.TemporaryDirectory() as directory:
+            outputs = release.build(PACKS, Path(directory), 'a' * 40)
+            self.assertEqual({archive.stem for archive in outputs}, {'tapis-pack', 'vllm-pack'})
+            for archive in outputs:
+                root = PACKS / archive.stem.removesuffix('-pack')
+                with zipfile.ZipFile(archive) as packed:
+                    data = {name: packed.read(name) for name in packed.namelist()}
+                original = {path.relative_to(root).as_posix(): path.read_bytes()
+                            for path in root.rglob('*') if path.is_file()}
+                self.assertEqual(data, original, archive.stem)
+            source = json.loads((Path(directory) / 'pack-source.json').read_text())
+            self.assertEqual(source['commit'], 'a' * 40)
+            self.assertEqual(source['packs']['vllm-pack']['id'], 'edu.utexas.tacc.deployment.vllm')
+            self.assertEqual(source['packs']['tapis-pack']['id'], 'io.tapis')
+
+    def test_scanner_calls_the_tapis_native(self):
+        scanner = yaml.safe_load(
+            (PACKS / 'tapis/io/tapis/access_credentials/scan_to_secret/tool.yaml').read_text())
+        self.assertEqual(scanner['steps'][0]['tool'], 'io.tapis.ops.scan_to_secret@1')
+
+    def test_model_download_runs_on_every_rank(self):
+        download = yaml.safe_load(
+            (PACKS / 'vllm/edu/utexas/tacc/deployment/vllm/models/download/tool.yaml').read_text())
+        self.assertEqual(download['runtime']['fanout'], 'per_rank')
+        self.assertEqual(download['runtime']['execution'], 'long_running')
+        callees = [step['tool'] for step in download['steps']]
+        self.assertTrue(all(callee.startswith('edu.utexas.tacc.deployment.vllm.ops.') for callee in callees),
+                        callees)
+
+    def test_deployment_workflow_allocation_example_and_invalid_inputs(self):
+        workflow = PACKS / 'vllm' / NAMESPACES['vllm'] / '.skills/deploy-vllm/workflow.yaml'
+        schema = yaml.safe_load(workflow.read_text())['inputs']['allocations']
+        validator = Draft202012Validator(schema)
+        guide = (ROOT / 'docs/user_guide/VLLM.md').read_text()
+        examples = [json.loads(block) for block in re.findall(r'```json\n(.*?)\n```', guide, re.S)]
+        allocations = next(value for value in examples if isinstance(value, list) and
+                           any(isinstance(rank, dict) and 'gpu_ids' in rank for rank in value))
+        validator.validate(allocations)
+        rank = allocations[0]
+        for invalid in ([], [{}], [dict(rank, gpu_ids=[])], [dict(rank, gpu_ids=[0])],
+                        [dict(rank, gpu_ids=['0', '0'])], [dict(rank, free_host_memory_bytes=-1)],
+                        [dict(rank, free_host_memory_bytes=2**64)], [dict(rank, unexpected=True)]):
+            with self.subTest(allocations=invalid):
+                self.assertFalse(validator.is_valid(invalid))
+
+    def test_job_submission_is_at_most_once(self):
+        for path in ('jobs/submit', 'jobs/submit_checked', 'apps/create', 'systems/create',
+                     'workflows/provision_and_run', 'pods/start', 'pods/stop', 'pods/restart'):
+            tool = yaml.safe_load((PACKS / 'tapis/io/tapis' / path / 'tool.yaml').read_text())
+            self.assertEqual(tool['runtime'].get('idempotency'), 'at_most_once', path)
+
+    def test_built_requests_declare_the_tapis_read_grant(self):
+        for name in ('read_prefix', 'capture_prefix'):
+            tool = yaml.safe_load((PACKS / 'tapis/io/tapis/files' / name / 'tool.yaml').read_text())
+            self.assertEqual(tool['runtime']['requires']['http'], {'@tapis': 'read'}, name)
+
+    def test_ssh_keygen_runs_the_named_program(self):
+        keypair = PACKS / 'tapis/io/tapis/ssh_keypair'
+        tool = yaml.safe_load((keypair / 'generate_cli/tool.yaml').read_text())
+        processes = [step['launch'] for step in tool['steps'] if step['kind'] == 'process']
+        self.assertEqual([p['program'] for p in processes], ['ssh_keygen'])
+        self.assertEqual(tool['runtime']['requires']['exec'], {'@programs': ['ssh_keygen']})
+        self.assertFalse(any(step['kind'] == 'bashkit' for step in tool['steps']))
+        executable = shutil.which('ssh-keygen')
+        if executable is None:
+            self.skipTest('OpenSSH keygen is unavailable on this host')
+        with tempfile.TemporaryDirectory() as directory:
+            launch = processes[0]
+            self.assertFalse(launch.get('args'))
+            args = []
+            for key, value in sorted(launch['options'].items()):
+                args.extend([key, value.replace('${{steps.disk.path}}', directory)])
+            subprocess.run([executable, *args, *launch['flags']], check=True, stdin=subprocess.DEVNULL)
+            public_key = (Path(directory) / 'generated_key.pub').read_text()
+            self.assertEqual(public_key.split()[0], 'ssh-ed25519')
+
+    def test_files_outside_every_root_are_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'packs'
+            source.mkdir()
+            (source / 'stray.txt').write_text('x')
+            with self.assertRaisesRegex(ValueError, 'outside every pack root'):
+                release.build(source, Path(directory) / 'out', 'a' * 40)
+
+
+if __name__ == '__main__':
+    unittest.main()

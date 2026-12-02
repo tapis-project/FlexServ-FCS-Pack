@@ -1,0 +1,15 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Inspect, plan, prepare, start, monitor and stop vLLM deployments on
+    owned nodes.
+spec:
+  uses_sets: {programs: site, model_store: site, system_ro: site, job_dir: fcs, scratch: fcs, deployment_health: connection}
+runtime:
+  visible: true
+  requires:
+    host: read
+    http: {"@deployment_health": read}
+    exec: {"@programs": [vllm]}
+    files: {"@model_store": read, "@job_dir": write, "@scratch": read, "@system_ro": read}

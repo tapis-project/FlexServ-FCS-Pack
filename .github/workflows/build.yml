@@ -1,38 +1,103 @@
-name: Release v0.13 FCS Packs
+name: Qualify and release FCS packs
 on:
   push:
-    branches: [feature/new_fcs]
+    branches: ['**']
     tags: ['pack-v*']
   pull_request:
   workflow_dispatch:
-    inputs:
-      publish_release:
-        type: boolean
-        default: false
-      release_tag:
-        description: Existing tag at this workflow commit
-        type: string
 permissions:
   contents: read
 jobs:
-  package:
+  qualify:
     runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require a reviewed FCS revision
+        env:
+          QUALIFICATION_REV: ${{ vars.FCS_QUALIFICATION_REV }}
+        run: '[[ "$QUALIFICATION_REV" =~ ^[0-9a-f]{40}$ ]] || { echo "Set FCS_QUALIFICATION_REV to the reviewed, published FCS commit"; exit 1; }'
+      - uses: actions/checkout@v4
+        with:
+          repository: tapis-project/FlexServ-FCS
+          ref: ${{ vars.FCS_QUALIFICATION_REV }}
+          path: .ci-tools/FlexServ-FCS
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tapis-project/vllm-recipes
+          ref: cdaa86076eb4bd4638d5d3b43952fe1b0c263a9c
+          path: .ci-tools/vllm-recipes
+          persist-credentials: false
+      - name: Build the pinned FCS
+        working-directory: .ci-tools/FlexServ-FCS
+        env:
+          FLEXSERV_SITE_CONFIG_FILE: tests/fixtures/site_catalog_release.yaml
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y protobuf-compiler libprotobuf-dev clang
+          cargo build --locked --bins
+      - name: Test and load both pack roots and ZIPs
+        run: |
+          python3 -m venv .ci-tools/python
+          .ci-tools/python/bin/pip install -r .ci-tools/FlexServ-FCS/python/requirements.txt -r .ci-tools/FlexServ-FCS/tests/requirements.txt
+          .ci-tools/python/bin/python -m unittest discover -s tests -p '*.py'
+          FCS_RECIPE_CHECKOUT="$GITHUB_WORKSPACE/.ci-tools/vllm-recipes" cargo test --locked --manifest-path .ci-tools/FlexServ-FCS/Cargo.toml --test recipe_lock -- --ignored
+          .ci-tools/python/bin/python scripts/qualify_packs.py --fcs .ci-tools/FlexServ-FCS/target/debug/fcs
+          .ci-tools/python/bin/python scripts/qualify_runtime.py --fcs .ci-tools/FlexServ-FCS/target/debug/fcs \
+            --recipes .ci-tools/vllm-recipes
+          .ci-tools/python/bin/python .ci-tools/FlexServ-FCS/tests/tapis_workflow_http.py \
+            --server .ci-tools/FlexServ-FCS/target/debug/fcs --pack packs/tapis --record .ci-tools/tapis-workflow.json
+          .ci-tools/python/bin/python .ci-tools/FlexServ-FCS/tests/deployment_framework_http_smoke.py \
+            --binary .ci-tools/FlexServ-FCS/target/debug/fcs --pack packs/vllm --record .ci-tools/reviewed-vllm.json
+          .ci-tools/python/bin/python scripts/release_packs.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-fcs-packs
+          path: dist/*
+          if-no-files-found: error
+      - name: Retain the qualification tools for tag verification
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/pack-v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: fcs-qualification-binaries
+          path: |
+            .ci-tools/FlexServ-FCS/target/debug/fcs
+          include-hidden-files: true
+          if-no-files-found: error
+  measure-parser:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/pack-v')
+    runs-on: ubuntu-24.04
+    environment: fcs-pack-signing
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - run: python3 -m unittest discover -s tests -p '*.py'
-      - run: python3 scripts/split_packs.py
+      - name: Extract the installed parser from the reviewed image
+        env:
+          VLLM_IMAGE: ${{ vars.FCS_VLLM_INFRA_IMAGE }}
+        run: |
+          [[ "$VLLM_IMAGE" =~ ^[a-zA-Z0-9./:_-]+@sha256:[a-f0-9]{64}$ ]]
+          docker pull "$VLLM_IMAGE"
+          docker run --rm -i --network none --cap-drop ALL --security-opt no-new-privileges \
+            --entrypoint python "$VLLM_IMAGE" - --expect-version 0.28.0 \
+            < scripts/vllm_args.py > vllm-args.json
+          sha256sum vllm-args.json
       - uses: actions/upload-artifact@v4
         with:
-          name: flexserv-fcs-packs
-          path: dist/*
+          name: measured-vllm-parser
+          path: vllm-args.json
           if-no-files-found: error
+      - name: Verify the committed GPU baseline before releasing
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/pack-v')
+        run: cmp specs/vllm/0.28.0.json vllm-args.json
   publish:
-    needs: package
-    if: startsWith(github.ref, 'refs/tags/pack-v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+    needs: [qualify, measure-parser]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/pack-v')
     runs-on: ubuntu-24.04
+    environment: fcs-pack-signing
     permissions:
       contents: write
     steps:
@@ -42,9 +107,41 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: flexserv-fcs-packs
+          name: fcs-qualification-binaries
+          path: .ci-tools/bin
+      - name: Install release tools
+        run: sudo apt-get update && sudo apt-get install -y python3-yaml python3-cryptography
+      - name: Sign the tested inventories
+        env:
+          FCS_PACK_SIGNING_KEY: ${{ secrets.FCS_PACK_SIGNING_KEY }}
+        run: /usr/bin/python3 scripts/release_packs.py --signing-key-env FCS_PACK_SIGNING_KEY
+      - name: Qualify signed archives against the approved publisher key
+        env:
+          FCS_PACK_PUBLISHER_KEY: ${{ vars.FCS_PACK_PUBLISHER_KEY }}
+        run: |
+          chmod +x .ci-tools/bin/fcs
+          /usr/bin/python3 scripts/qualify_packs.py --fcs .ci-tools/bin/fcs \
+            --signed-archives dist --publisher-key "${FCS_PACK_PUBLISHER_KEY:?}" --export-contracts dist/tool-contracts.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: measured-vllm-parser
           path: dist
-      - env:
+      - uses: actions/checkout@v4
+        with:
+          repository: tapis-project/vllm-recipes
+          ref: cdaa86076eb4bd4638d5d3b43952fe1b0c263a9c
+          path: .ci-tools/vllm-recipes
+          persist-credentials: false
+      - name: Qualify the protected parser with the live model and recipe workflow
+        run: |
+          /usr/bin/python3 scripts/qualify_runtime.py --fcs .ci-tools/bin/fcs \
+            --recipes .ci-tools/vllm-recipes --program-spec dist/vllm-args.json
+      - name: Compare the previous published contracts
+        env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag }}
-        run: bash scripts/publish_component_release.sh "${RELEASE_TAG:?An existing release tag is required}" dist
+        run: /usr/bin/python3 scripts/compare_release_contracts.py --fcs .ci-tools/bin/fcs --assets dist
+      - name: Publish verified assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: bash scripts/publish_component_release.sh "${RELEASE_TAG:?}" dist

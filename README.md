@@ -1,34 +1,31 @@
 # FlexServ Capability Pack
 
-This repository holds the one release catalog for `flexserv-capability-server`
-(FCS), in the v1 pack format. It has two namespaces and nothing else:
+This repository publishes the signed packs that the FlexServ Capability Server (`fcs`) loads at startup. The release catalog has **76 pack-authored tools** in two namespaces.
 
-| Namespace | Release | Tools |
-| --- | --- | --- |
-| `io.tapis.*` | `tapis-pack.zip` | Tapis REST callers and the provisioning workflows built on them, with their SSH and path helpers. |
-| `edu.utexas.tacc.deployment.vllm.*` | `vllm-pack.zip` | Reviewed vLLM deployment (inspect, recipe, prepare, plan, execute, monitor, cancel) and shared model download. |
+| Pack root | Namespace | Release | Count | Capabilities |
+| --- | --- | --- | ---: | --- |
+| `packs/tapis` | `io.tapis` | `tapis-pack.zip` | 61 | Tenant-scoped REST calls, SSH credential setup, generic Tapis provisioning and FlexServ job submission. |
+| `packs/vllm` | `edu.utexas.tacc.deployment.vllm` | `vllm-pack.zip` | 15 | Reviewed recipe browsing and deployment, shared model download, task controls, and rank observation, launch and readiness. |
 
-Loading a pack registers definitions. It does not install a key, submit a job,
-download a model or start inference.
+The vLLM pack also publishes the `download-model` and `deploy-vllm` workflow skills. FAE reads their workflow resources and calls tools within the vLLM namespace. These include the Pack wrappers and the FCS-native model, recipe and planning tools registered under that namespace. Loading a pack registers its definitions. Execution requires the corresponding site grants.
+
+The v2 architecture uses `apiVersion: fcs.flexserv.tacc/v1` for pack definitions. FCS dispatches the verified definitions directly. The complete design, including examples, protocol contracts, migration and acceptance criteria, is available in this repository. [FCS v2 design](docs/FCS-DESIGN-V2.md)
 
 Start with the [documentation index](docs/README.md), the
 [user guide](docs/user_guide/README.md) or the [developer guide](docs/developer/README.md).
 
 ## Check the catalog
 
-`pack/` is the combined source. From this repository root:
+From this repository root:
 
 ```sh
-FCS="$PWD/../FlexServ-FCS/target/debug/flexserv-capability-server"
-"$FCS" --pack pack --allow-unsigned-demo --check-pack
+FCS_BIN="$PWD/../FlexServ-FCS/target/debug"
+python3 scripts/qualify_packs.py --fcs "$FCS_BIN/fcs"
 python3 -m unittest discover -s tests -p '*.py'
 ```
 
-`scripts/split_packs.py` cuts `pack/` into the two release archives, one per
-namespace. See [maintenance](docs/developer/MAINTENANCE.md) and
+`scripts/release_packs.py` packages each root into its release ZIP. See
+[maintenance](docs/developer/MAINTENANCE.md) and
 [release publication](docs/developer/RELEASES.md).
 
-The native tools these definitions call (`io.tapis.ops.*`,
-`edu.utexas.tacc.deployment.vllm.ops.*`, `task.*`) ship in the FCS binary; see
-[FlexServ-FCS](../FlexServ-FCS/docs/README.md). Packaging success does not establish
-real GPU, model, Tapis or HPC-site readiness.
+Native implementations for Tapis helpers, the reviewed deployment engine, HF and recipe access, planning, host observation, processes and task controls ship in FCS. Check the available tools and their contracts against the installed binary and site policy. [FCS documentation](../FlexServ-FCS/docs/README.md)

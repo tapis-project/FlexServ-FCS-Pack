@@ -1,0 +1,54 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Create a Pod from a named approved remote template. No retry after an ambiguous POST result.
+spec:
+  input:
+    type: object
+    properties:
+      request:
+        type: object
+        required:
+        - pod_id
+        - template
+        properties:
+          pod_id:
+            type: string
+            minLength: 1
+            maxLength: 256
+          template:
+            type: string
+            minLength: 1
+            maxLength: 256
+        additionalProperties: true
+    required:
+    - request
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: true
+  idempotency: at_most_once
+  requires:
+    http:
+      '@tapis': write
+    secrets:
+      tapis_token: tapis.access_token
+steps:
+- id: call
+  kind: rest
+  caller: tapis
+  request:
+    connection: tapis
+    operation: pods.deploy_from_template
+    params: ${{params}}
+  auth:
+    header_passthrough:
+    - X-TAPIS-TOKEN
+    inject:
+      headers:
+        X-TAPIS-TOKEN: ${{secret.tapis_token}}
+    required_headers:
+    - X-TAPIS-TOKEN
+    priority: header

@@ -1,37 +1,11 @@
-# Pack v1 and the two namespaces (2026-11-27)
+# Pack v2 conformance
 
-Goal (user): the catalog follows the FCS v2 design's v1 pack format; one set of
-vLLM tools, under `edu.utexas.tacc.deployment.vllm`; Tapis REST tools under
-`io.tapis.*`; every other tool removed. The FCS side of the same change is in
-[FlexServ-FCS PLAN.md](../FlexServ-FCS/PLAN.md), "Catalog consolidation".
+The December 1 qualification uses the public `fcs` executable for both pack roots and ZIPs. It compares resolved manifest hashes, inventories and tool IDs, verifies publisher approval and exercises a tool from each signed archive. The runtime fixture checks two authenticated artifact owners and completes the model download, pinned recipe and launch-planning workflow against a local provider. [Archive qualification](scripts/qualify_packs.py) · [Runtime qualification](scripts/qualify_runtime.py)
 
-1. Back up the repository, including uncommitted work, outside it. Done:
-   `fcs-pack-before-goal2.tgz` in the session scratchpad.
-2. Convert `pack/` from v1alpha3 to v1 with the phase-1 converter: ids from paths,
-   `${{ }}` templates, calls by major version, `extends` as a `$ref` plus one
-   passthrough step. Renamed: `edu.utexas.tacc.flexserv.deployment.vllm` to
-   `edu.utexas.tacc.deployment.vllm`, `io.flexserv.models` to
-   `edu.utexas.tacc.deployment.vllm.models`, `io.flexserv.{ssh,paths}` to
-   `io.tapis.{ssh,paths}`. Removed: `io.flexserv.vllm`, `io.flexserv.deployments`,
-   the arithmetic example and the generators of the removed sets
-   (`build_vllm_v2_pack.py`, `build_deployment_framework_pack.py`,
-   `build_arithmetic_pack.py`, `vllm_recipe_catalog.py` and its test).
-   Proof: the Tapis output equals FCS's load-tested v1 copy except for the renamed
-   ids; `tests/catalog-tools.txt` lists the 69 tools, all in the two namespaces.
-3. Packaging and split for v1: two release packs, `tapis-pack.zip` and
-   `vllm-pack.zip`, one per namespace. Proof: the 16 Pack tests pass.
-4. Load with FCS once its natives carry the new ids. Proof: `--check-pack` on
-   `pack/` and on each split ZIP alone. Done: 69, 58 and 11 tools (72 and 61 after the
-   `io.tapis.artifacts.{put,read,delete}` wrappers: a Tapis upload's file can come from
-   inline bytes again, proved by FCS's auth_rust_http). FCS's
-   `tapis_workflow_http` and `deployment_framework_http_smoke` suites pass against
-   `pack/`. Two changes came out of running them: the recipe catalog that `recipe_resolve`
-   reads lived in the removed v2 toolset, so it moved to
-   `edu/utexas/tacc/deployment/vllm/catalog/` and `vllm_recipe_catalog.py` (restored, with
-   its test) gained `project`, which reproduces the shipped bytes; and `prepare` had no
-   result tool of its own, so `models.{status,result,cancel}` became
-   `edu.utexas.tacc.deployment.vllm.tasks.*`, serving both long-running tools.
-5. Docs. Proof: no removed id or format in the docs, and links resolve.
+Live MCP discovery matched the frontmatter and all eleven files of the nine
+shipped skills. The regression reproduced the prior binary’s omission of the
+`deploy-vllm` and `download-model` workflow metadata from `skills/list` and `skills/get`.
 
-`tools/edu.utexas.tacc.deployment.vllm.recipes/` (renamed from
-`tools/io.flexserv.recipes/`) is the recipe-index proposal; it holds no tool yet.
+The active Pack suite passes 29 tests. Five checks for the retired mistral.rs reference catalog passed before archival. The portable recipe-index regression caught an absolute checkout path in both published indexes. Regenerating all 217 files from two locations now gives identical bytes. The pinned source lock also reproduces from its 226 Git blobs, and the measured macOS CPU parser matches the committed snapshot.
+
+The release catalog contains 61 Tapis and 15 vLLM tools. The protected GPU parser measurement, publisher signing and target-site Linux/GPU deployment use the corresponding release and site environments. [Release qualification](docs/developer/RELEASES.md)

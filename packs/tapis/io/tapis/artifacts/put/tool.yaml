@@ -1,0 +1,19 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Store bytes as an owned artifact that a Tapis upload can read.
+spec:
+  input:
+    $ref: io.tapis.ops.artifact_put@1#/spec/input
+  output:
+    $ref: io.tapis.ops.artifact_put@1#/spec/output
+runtime:
+  visible: true
+  idempotency: at_most_once
+steps:
+- id: run
+  kind: call
+  tool: io.tapis.ops.artifact_put@1
+  input: ${{params}}
+result: ${{steps.run}}

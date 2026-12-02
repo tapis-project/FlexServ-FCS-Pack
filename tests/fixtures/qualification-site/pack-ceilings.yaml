@@ -1,0 +1,13 @@
+io.tapis:
+  files: {"@scratch": write}
+  http: {"@tapis": write}
+  exec: {"@programs": [ssh_keygen]}
+  bashkit: shell
+  secrets:
+    tapis_token: tapis.access_token
+    private_key: "${{params.private_key_ref}}"
+edu.utexas.tacc.deployment.vllm:
+  host: read
+  http: {"@deployment_health": read}
+  exec: {"@programs": [vllm]}
+  files: {"@model_store": read, "@job_dir": write, "@scratch": read, "@system_ro": read}

@@ -1,0 +1,82 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Register an SSH key pair as a user's login credential on a Tapis system.
+spec:
+  input:
+    type: object
+    properties:
+      system_id:
+        type: string
+        minLength: 1
+        maxLength: 4096
+      tapis_user:
+        type: string
+        minLength: 1
+        maxLength: 4096
+      login_user:
+        type: string
+        minLength: 1
+        maxLength: 4096
+      public_key:
+        type: string
+        minLength: 1
+        maxLength: 4096
+      private_key_ref:
+        type: object
+    required:
+    - system_id
+    - tapis_user
+    - login_user
+    - public_key
+    - private_key_ref
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+  requires:
+    http:
+      '@tapis': write
+    secrets:
+      tapis_token: tapis.access_token
+      private_key: ${{params.private_key_ref}}
+    bashkit: shell
+steps:
+- id: request
+  kind: rest
+  request:
+    connection: tapis
+    method: POST
+    path:
+    - v3
+    - systems
+    - credential
+    - ${{params.system_id}}
+    - user
+    - ${{params.tapis_user}}
+    body:
+      type: json
+      value:
+        publicKey: ${{params.public_key}}
+        loginUser: ${{params.login_user}}
+    response: json
+  auth:
+    header_passthrough:
+    - X-TAPIS-TOKEN
+    inject:
+      headers:
+        X-TAPIS-TOKEN: ${{secret.tapis_token}}
+    required_headers:
+    - X-TAPIS-TOKEN
+    body:
+      /privateKey: ${{secret.private_key}}
+- id: confirmed
+  kind: call
+  tool: io.tapis.responses.require_success@1
+  input:
+    response: ${{steps.request}}
+result:
+  registered: true
+  system_id: ${{params.system_id}}

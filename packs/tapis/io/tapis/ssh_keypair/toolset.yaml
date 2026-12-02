@@ -1,0 +1,18 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Generate and import SSH key pairs.
+spec:
+  uses_sets:
+    programs: site
+    scratch: fcs
+runtime:
+  visible: true
+  requires:
+    exec:
+      '@programs':
+      - ssh_keygen
+    bashkit: shell
+    files:
+      '@scratch': write

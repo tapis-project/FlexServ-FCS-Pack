@@ -1,0 +1,138 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Create a Tapis system and app, set up credentials, submit the job and capture its output.
+spec:
+  input:
+    type: object
+    properties:
+      system:
+        type: object
+      app:
+        type: object
+      job:
+        type: object
+      target:
+        type: string
+        minLength: 1
+        maxLength: 4096
+      ssh_provider:
+        enum:
+        - rust
+        - cli
+      output:
+        type: object
+        properties:
+          source:
+            enum:
+            - application
+            - stdout
+            - archive
+          file:
+            type: string
+            minLength: 1
+            maxLength: 4096
+          marker:
+            type: string
+            minLength: 1
+            maxLength: 256
+            pattern: ^[^\r\n]+$
+          match:
+            enum:
+            - prefix
+            - after_literal
+          max_bytes:
+            type: integer
+            minimum: 1
+            maximum: 65536
+          max_lines:
+            type: integer
+            minimum: 1
+            maximum: 200
+        required: []
+        additionalProperties: false
+    required:
+    - system
+    - app
+    - job
+    - target
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: true
+  execution: long_running
+  idempotency: at_most_once
+  limits:
+    wall_clock: 3600s
+    calls: 4096
+steps:
+- id: validated
+  kind: call
+  tool: io.tapis.workflows.validate_inputs@1
+  input: ${{params}}
+- id: system
+  kind: call
+  tool: io.tapis.systems.create@1
+  input:
+    definition: ${{steps.validated.system}}
+  save:
+    tool:
+      /system_id: ${{steps.system.system_id}}
+  progress:
+    system_id: ${{steps.system.system_id}}
+- id: credentials
+  kind: call
+  tool: io.tapis.systems_credentials.setup@1
+  input:
+    system_id: ${{steps.system.system_id}}
+    target: ${{params.target}}
+    provider: ${{steps.validated.ssh_provider}}
+- id: app
+  kind: call
+  tool: io.tapis.apps.create@1
+  input:
+    definition: ${{steps.validated.app}}
+  save:
+    tool:
+      /app_id: ${{steps.app.app_id}}
+      /app_version: ${{steps.app.app_version}}
+  progress:
+    app_id: ${{steps.app.app_id}}
+    app_version: ${{steps.app.app_version}}
+- id: submit
+  kind: call
+  tool: io.tapis.jobs.submit_checked@1
+  input:
+    definition: ${{steps.validated.job}}
+  save:
+    tool:
+      /job_uuid: ${{steps.submit.job_uuid}}
+  progress:
+    job_uuid: ${{steps.submit.job_uuid}}
+- id: inspect
+  kind: call
+  tool: io.tapis.jobs.inspect_checked@1
+  input:
+    job_uuid: ${{steps.submit.job_uuid}}
+- id: wait
+  kind: call
+  tool: io.tapis.jobs.wait_state@1
+  input:
+    job_uuid: ${{steps.submit.job_uuid}}
+- id: output
+  kind: call
+  tool: io.tapis.jobs_outputs.capture_token@1
+  input:
+    job_uuid: ${{steps.submit.job_uuid}}
+    output: ${{steps.validated.output}}
+- id: result
+  kind: bashkit
+  script: scripts/result.sh
+  input:
+    system: ${{steps.system}}
+    app: ${{steps.app}}
+    submitted: ${{steps.submit}}
+    wait: ${{steps.wait}}
+    captured: ${{steps.output}}

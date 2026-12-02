@@ -1,0 +1,28 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Fetch a Tapis job and fail unless Tapis answered successfully.
+spec:
+  input:
+    type: object
+    properties:
+      job_uuid:
+        type: string
+        minLength: 1
+        maxLength: 4096
+    required:
+    - job_uuid
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+steps:
+- id: inspect
+  kind: bashkit
+  script: scripts/inspect.sh
+  input: ${{params}}
+  uses:
+    tool_inspect: io.tapis.jobs.inspect@1
+    tool_confirm: io.tapis.responses.require_success@1

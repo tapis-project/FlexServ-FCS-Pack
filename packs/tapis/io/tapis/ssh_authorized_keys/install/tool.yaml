@@ -1,0 +1,30 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Install a public key into a target login's authorized_keys over SSH.
+spec:
+  input:
+    type: object
+    properties:
+      target:
+        type: string
+        minLength: 1
+        maxLength: 4096
+      public_key:
+        type: string
+        minLength: 1
+        maxLength: 4096
+    required:
+    - target
+    - public_key
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+steps:
+- id: execute
+  kind: call
+  tool: io.tapis.ops.ssh_authorized_keys_install@1
+  input: ${{params}}

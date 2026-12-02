@@ -1,7 +1,0 @@
-apiVersion: fcs.flexserv.tacc/v1
-kind: Toolset
-metadata:
-  version: 1.0.0
-  description: Status, result and cancellation of an owned long-running vLLM workflow (model download or preparation)
-runtime:
-  visible: true

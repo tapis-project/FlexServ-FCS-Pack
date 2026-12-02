@@ -1,7 +1,0 @@
-apiVersion: fcs.flexserv.tacc/v1
-kind: Toolset
-metadata:
-  version: 1.0.0
-  description: Governed shared-storage checkpoint preparation
-runtime:
-  visible: true

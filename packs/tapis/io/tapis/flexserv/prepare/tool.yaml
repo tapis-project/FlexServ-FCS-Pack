@@ -1,0 +1,57 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Build the Tapis system, app and job definitions for a FlexServ deployment.
+spec:
+  input:
+    type: object
+    properties:
+      system:
+        type: object
+      target:
+        type: string
+        minLength: 1
+        maxLength: 4096
+      app_id:
+        type: string
+        minLength: 1
+        maxLength: 4096
+      deployment:
+        type: object
+      ssh_provider:
+        enum:
+        - rust
+        - cli
+      app_overrides:
+        type: object
+      job_overrides:
+        type: object
+    required:
+    - system
+    - target
+    - app_id
+    - deployment
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+steps:
+- id: app
+  kind: call
+  tool: io.tapis.ops.read_json@1
+  input:
+    path: conf/flexserv_app.json
+- id: job
+  kind: call
+  tool: io.tapis.ops.read_json@1
+  input:
+    path: conf/flexserv_job.json
+- id: prepare
+  kind: bashkit
+  script: scripts/prepare.sh
+  input:
+    params: ${{params}}
+    app: ${{steps.app}}
+    job: ${{steps.job}}

@@ -1,0 +1,48 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Provision a Tapis system and app, then run a job, as one long-running
+    call.
+spec:
+  uses_sets:
+    tapis: connection
+    programs: site
+    scratch: fcs
+  context:
+    schema:
+      type: object
+      properties:
+        system_id:
+          type: string
+          minLength: 1
+          maxLength: 4096
+        app_id:
+          type: string
+          minLength: 1
+          maxLength: 4096
+        app_version:
+          type: string
+          minLength: 1
+          maxLength: 4096
+        job_uuid:
+          type: string
+          minLength: 1
+          maxLength: 4096
+      required: []
+      additionalProperties: false
+    initial: {}
+runtime:
+  visible: true
+  requires:
+    http:
+      '@tapis': write
+    exec:
+      '@programs':
+      - ssh_keygen
+    bashkit: shell
+    secrets:
+      tapis_token: tapis.access_token
+      private_key: ${{params.private_key_ref}}
+    files:
+      '@scratch': write

@@ -1,38 +1,56 @@
 # Publish independent Pack releases
 
-The [release workflow](../../.github/workflows/build.yml) tests the source
-catalog and runs `scripts/split_packs.py`. Pack assets are architecture-independent;
-no Rust packaging executable is required. The release contains:
+The [v2 release contract (§§14–15)](../FCS-DESIGN-V2.md) assigns separate roles to the publisher, the approving site and the job bootstrap. A tag signs the inventory, the site approves its exact identity and primitive ceiling, and FAE pins the approved pack for each participating rank.
 
-- Two ZIPs, one per namespace: `tapis-pack.zip` (`io.tapis`) and `vllm-pack.zip`
-  (`edu.utexas.tacc.deployment.vllm`).
-- A whole-archive `.sha256` sidecar for each ZIP.
-- `pack-source.json`, recording the source repository, commit and Pack versions.
-- `release-assets.sha256`, covering all other release assets.
+The Pack workflow qualifies the two pack roots against the FCS commit identified by the
+repository variable `FCS_QUALIFICATION_REV`. FCS acceptance uses the reciprocal variable
+`FCS_PACK_QUALIFICATION_REV`. Set these to full reviewed commit SHAs once both revisions
+are available in their repositories. To qualify uncommitted paired checkouts locally, run
+`python3 scripts/qualify_packs.py --fcs ../FlexServ-FCS/target/debug/fcs`.
 
-The embedded `checksums.sha256` in each ZIP covers its entire payload. These
-inventories serve different purposes; see [loading and trust](../user_guide/LOADING.md).
+Branch and pull-request builds run the tests and produce unsigned development ZIPs. On a
+`pack-v*` tag the `fcs-pack-signing` GitHub environment gates signing. Configure that
+environment with required maintainer reviewers and a tag deployment rule. Its secret
+`FCS_PACK_SIGNING_KEY` holds the Ed25519 private key in PKCS#8 PEM format. Its
+`FCS_PACK_PUBLISHER_KEY` variable holds the approved raw 32-byte public key encoded as
+unpadded base64url. Sites maintain their own copy of the public key.
 
-## Trigger and verification boundary
+The signer covers the exact bytes of each checked-in `pack.yaml`. Each release ZIP
+contains the 64-byte detached signature as `pack.sig` next to the inventory. The
+inventory lists each other payload file and its SHA-256. ZIP file modes are 0755 for
+a tool's `bin/` entries and 0644 for data. Each archive has a whole-file SHA-256 sidecar.
+`pack-source.json` records the source commit, pack ids and versions. `release-assets.sha256`
+covers the published assets.
 
-Branch pushes and pull requests build/test artifacts. A `pack-v*` tag push
-publishes for that tag. A manual run publishes only when `publish_release` is
-true and `release_tag` names an existing tag at the selected workflow commit.
-Create and review the tag before requesting publication; the helper does not
-create or move tags. Choose the tag push or the manual publication route once.
+Pull-request jobs in both repositories sign both test archives with a new temporary key and verify the same site policy, namespace ceilings and effective connection fingerprints.
 
-The [publication helper](../../scripts/publish_component_release.sh) verifies the
-tag resolves to `GITHUB_SHA`, creates a draft when needed, and compares the exact
-uploaded asset set, sizes and GitHub-reported SHA-256 digests before publishing.
-A mismatched asset leaves the draft unpublished. An existing published release
-must contain exactly the current bytes; reruns do not overwrite it.
+Both jobs and the protected tag job load each approved ZIP individually and execute its own tool with the standalone `fcs call` command. This runs the authenticated MCP router in-process. Live job calls use FAE over signed MCP and per-run mTLS. For Tapis, `io.tapis.artifacts.put` stores a fixture payload and the verifier checks its byte count, SHA-256 and artifact ID. For vLLM, `edu.utexas.tacc.deployment.vllm.deploy.observe_rank` returns host information and metrics. A private test site supplies a temporary identity, the archive approvals and an empty outbound connection catalog. Each call must reject an unknown bearer and an independently substituted publisher key.
 
-Use a clean, flat build directory containing only the intended regular assets.
-Keep release selection and approved digests with the deployment record. A tag,
-publisher-hosted sidecar and archive consistency do not independently prove
-publisher identity or host authorization. Refresh the installation's approved
-pins and runtime-generated policies when selecting changed Pack or native bytes.
+FCS acceptance on Linux x86-64 and arm64 also builds a static fixture executable, signs its ZIP and deletes the pack source. The two pinned Bubblewrap jobs require an authenticated call to that executable. The probe checks its inode against `/fcs/tool/bin/probe`, reads a random value from its signed data file, and verifies that the tool directory is mounted read-only and rejects file creation. The verifier also substitutes a publisher key and alters the executable inside the archive. Both calls must fail verification. [Bundled program qualification](../../scripts/qualify_bundled_program.py)
 
-Run the [maintenance checks](MAINTENANCE.md) before requesting publication.
-The local publication test mocks GitHub; it does not establish that an actual
-Actions run or release upload succeeded.
+The signing job verifies both release archives against the configured public key and test-site
+ceilings with `fcs pack lint`. The publication helper checks the tag's commit, the exact
+set of uploaded assets, sizes and digests before publishing the draft. On a repeat run it
+compares the existing release to the current assets. [Release workflow](../../.github/workflows/build.yml)
+and [publication helper](../../scripts/publish_component_release.sh).
+
+The protected signing environment also provides `FCS_VLLM_INFRA_IMAGE`, the immutable
+container reference ending in `@sha256:<digest>` for the infrastructure's vLLM 0.28.0
+installation. CI runs the image's own `serve` parser with network access disabled and
+publishes its canonical aliases and option kinds in `vllm-args.json`. Upgrading the
+infrastructure requires changing the expected version and reviewing the regenerated spec.
+Run the Pack workflow manually on the reviewed revision to generate the initial baseline or update it after an image upgrade. The protected `measure-parser` job extracts the installed parser and uploads `measured-vllm-parser/vllm-args.json`. Review those bytes and commit them as `specs/vllm/0.28.0.json`. Each tag measures the image again and compares its bytes with the committed baseline before signing. The publication job installs the same measurement into its local FCS fixture and exercises model transfer, recipe verification and launch planning.
+
+Local qualification used vLLM `0.28.0+cpu` from the installed macOS arm64 CPython 3.12 wheel (`cp312-cp312-macosx_11_0_arm64`). Its `serve` parser exported 362 canonical options and 25 aliases with `python scripts/vllm_args.py --expect-version 0.28.0+cpu`. The reference file's SHA-256 is `4ce566416dd318b1c52beddbd78d7a0d92736ea6ba21ee1a109d52916a979016`. [macOS arm64 CPU parser snapshot](../../specs/vllm/0.28.0+cpu-macos-arm64.json)
+
+The extractor also asks the installed `SpeculativeConfig` for its complete validation JSON Schema. The CPU build's quantization validator cannot export one, so that snapshot records `--speculative-config` as a JSON option and omits `schemas.speculative_config`. A policy referencing `vllm-args#/speculative_config` requires a verified program snapshot containing that schema. Run the same extraction in the protected image to check its installed model.
+
+Offline checks install that reference into their fixture site. The authenticated FCS fixture resumed a partial model download, verified its digest, rejected a stale task handle, fetched the pinned recipe and composed a launch. Production ZIP inventories contain only their own pack payload files. The GPU release baseline still requires the protected infrastructure image.
+
+The release job exports `tool-contracts.json` from site-approved signed ZIPs. It verifies
+the preceding contract release's asset digests against GitHub, runs `fcs schema diff`,
+and compares the parser output on an unchanged vLLM version. `compatibility.json`
+records the preceding release. A null predecessor identifies the first release carrying
+these contracts, including the transition from earlier alpha tags.
+
+The recipe source lock records both Git blob contents and RFC 8785 digests of the parsed YAML documents. The planner verifies recipe, taxonomy and strategy values against that lock when a caller supplies them. Update it from a reviewed checkout with `uv run scripts/lock_recipe_sources.py <checkout> <commit> <FCS recipe sources.json>`. Both component CI jobs compare every pinned Git blob and its parsed value using the Rust implementation.

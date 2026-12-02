@@ -1,0 +1,37 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Workflow
+inputs:
+  repo_id: {type: string}
+  revision: {type: string, default: main}
+  hf_token: {type: string, x-fcs-secret: true, default: ""}
+  model_store: {type: string, x-fcs-path: "@model_store"}
+  assign: {type: string, enum: [modulo, size_balanced], default: modulo}
+steps:
+  - id: listing
+    call: hf_hub.list_files@1
+    with:
+      repo_id: "${{inputs.repo_id}}"
+      revision: "${{inputs.revision}}"
+      hf_token: "${{inputs.hf_token}}"
+  - id: capacity
+    call: hf_hub.check_space@1
+    with:
+      model_store: "${{inputs.model_store}}"
+      repo_id: "${{inputs.repo_id}}"
+      commit: "${{steps.listing.out.commit}}"
+      files: "${{steps.listing.out.files}}"
+  - id: transfer
+    call: hf_hub.download_shard@1
+    with:
+      repo_id: "${{inputs.repo_id}}"
+      revision: "${{steps.listing.out.commit}}"
+      files: "${{steps.listing.out.files}}"
+      target_dir: "${{steps.capacity.out.target_dir}}"
+      assign: "${{inputs.assign}}"
+      hf_token: "${{inputs.hf_token}}"
+  - id: verify
+    call: hf_hub.verify@1
+    with:
+      dir: "${{steps.capacity.out.target_dir}}"
+      commit: "${{steps.listing.out.commit}}"
+      files: "${{steps.listing.out.files}}"

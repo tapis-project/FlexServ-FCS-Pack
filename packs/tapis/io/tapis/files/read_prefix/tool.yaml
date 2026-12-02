@@ -1,0 +1,46 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Read at most the first max_bytes of a Tapis file as text.
+spec:
+  input:
+    type: object
+    properties:
+      location:
+        type: object
+      max_bytes:
+        type: integer
+        minimum: 1
+        maximum: 65536
+    required:
+    - location
+    - max_bytes
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+  requires:
+    http:
+      '@tapis': read
+    bashkit: shell
+    secrets:
+      tapis_token: tapis.access_token
+steps:
+- id: prepare
+  kind: bashkit
+  script: scripts/prepare.sh
+  input: ${{params}}
+- id: request
+  kind: rest
+  request: ${{steps.prepare}}
+  auth:
+    header_passthrough:
+    - X-TAPIS-TOKEN
+    inject:
+      headers:
+        X-TAPIS-TOKEN: ${{secret.tapis_token}}
+    required_headers:
+    - X-TAPIS-TOKEN
+result: ${{steps.request}}

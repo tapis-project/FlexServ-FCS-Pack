@@ -1,0 +1,72 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Poll a running job's outputs until a marked credential appears, then capture it.
+spec:
+  input:
+    type: object
+    properties:
+      job_uuid:
+        type: string
+        minLength: 1
+        maxLength: 4096
+      output:
+        type: object
+        properties:
+          source:
+            enum:
+            - application
+            - stdout
+            - archive
+          file:
+            type: string
+            minLength: 1
+            maxLength: 4096
+          marker:
+            type: string
+            minLength: 1
+            maxLength: 256
+            pattern: ^[^\r\n]+$
+          match:
+            enum:
+            - prefix
+            - after_literal
+          max_bytes:
+            type: integer
+            minimum: 1
+            maximum: 65536
+          max_lines:
+            type: integer
+            minimum: 1
+            maximum: 200
+        required: []
+        additionalProperties: false
+    required:
+    - job_uuid
+    - output
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+steps:
+- id: observe
+  kind: poll
+  step:
+    kind: call
+    tool: io.tapis.jobs_outputs.capture_once@1
+    input: ${{params}}
+  until:
+    pointer: /done
+    in:
+    - true
+  interval: 5s
+  max_attempts: 25
+  attempt_timeout: 10s
+  timeout: 120s
+  on_exhaustion: return_last
+- id: result
+  kind: bashkit
+  script: scripts/result.sh
+  input: ${{steps.observe}}

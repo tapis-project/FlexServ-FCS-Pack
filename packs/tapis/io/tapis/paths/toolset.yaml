@@ -1,0 +1,8 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Safe relative path resolution for Tapis workflows.
+runtime:
+  visible: true
+  requires: {}

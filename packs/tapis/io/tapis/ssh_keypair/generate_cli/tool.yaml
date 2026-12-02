@@ -1,0 +1,62 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Generate an SSH key pair by running ssh-keygen in a fresh workspace, then import it.
+spec:
+  input:
+    type: object
+    properties:
+      profile:
+        type: string
+        minLength: 1
+        maxLength: 4096
+      workspace_profile:
+        type: string
+        minLength: 1
+        maxLength: 4096
+    required:
+    - profile
+    - workspace_profile
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+  idempotency: at_most_once
+  requires:
+    exec:
+      '@programs': [ssh_keygen]
+    files:
+      '@scratch': write
+  limits:
+    wall_clock: 30s
+steps:
+- id: workspace
+  kind: call
+  tool: io.tapis.ops.workspace_create@1
+  input:
+    profile: ${{params.workspace_profile}}
+- id: disk
+  kind: call
+  tool: io.tapis.ops.workspace_materialize@1
+  input:
+    workspace: ${{steps.workspace}}
+- id: generate
+  kind: process
+  launch:
+    program: ssh_keygen
+    options:
+      -t: ed25519
+      -N: ''
+      -f: ${{steps.disk.path}}/generated_key
+    flags: [-q]
+- id: import
+  kind: call
+  tool: io.tapis.ssh_keypair.import@1
+  input:
+    profile: ${{params.profile}}
+    workspace: ${{steps.workspace}}
+    private_path: generated_key
+    public_path: generated_key.pub
+result: ${{steps.import}}

@@ -1,0 +1,38 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Import an SSH key pair from files in an owned workspace.
+spec:
+  input:
+    type: object
+    properties:
+      profile:
+        type: string
+        minLength: 1
+        maxLength: 4096
+      workspace:
+        type: object
+      private_path:
+        type: string
+        minLength: 1
+        maxLength: 4096
+      public_path:
+        type: string
+        minLength: 1
+        maxLength: 4096
+    required:
+    - profile
+    - workspace
+    - private_path
+    - public_path
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: false
+steps:
+- id: execute
+  kind: call
+  tool: io.tapis.ops.ssh_keypair_import@1
+  input: ${{params}}
