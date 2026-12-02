@@ -1,0 +1,5 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+# A native overlay leaves the Rust input, output, and implementation intact.
+runtime:
+  visible: true

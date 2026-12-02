@@ -1,0 +1,42 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Pack
+id: io.flexserv.example.composite.arithmetic
+version: 1.0.0
+publisher: FlexServ tutorial
+files:
+  ".skills/arithmetic/SKILL.md": c9b42126e8529e0072b1f95be4b5364644fce712df5e45cf3f279e1cd9a9072d
+  ".skills/arithmetic/workflow.yaml": ebcef8e12ff4b1bb0b719c71a4ee316f36ad8f1e70222a83a2098d38014056be
+  "native/multiply/tool.yaml": 934e98b805bc5689065c66cdfa0f015dd21f5f29e42ae44e178d59610869bf0d
+  "ops/add/skills/add/SKILL.md": e24423a202bdbdb993338c4fba7ffdd2292c7fc7ef763b41dfe08544b5c2987c
+  "ops/add/tool.yaml": dc9fefa2f24aa63e485cf8a7581d35b430a5f987e020592a016e38ad5124951d
+  "ops/divide/skills/divide/SKILL.md": e5dee4fee211ee77191952ffe5b50820c410a34da630c35edcca1e8c72b13ca2
+  "ops/divide/tool.yaml": 7c442eb8e638f4ed653977387a09346dd655c185717995a5a48f9ac940e099ad
+  "ops/square/skills/square/SKILL.md": 1f63ea9c1628e4443cbf646df4eba8acacf5fabd2f4bd768d9a24a3266013645
+  "ops/square/tool.yaml": edb40a8bd79aed66e721dfbe99bee0317f8119dba96d5fb432a62f2bf0ce0236
+  "ops/square_template/tool.yaml": 084fa20fe8c8f71d0a9befac219f70faa09ffbef46a22ac5ba48182e38169e29
+  "ops/subtract/scripts/run.sh": fb42b92a8d214d3c86b92ca15b5d9cdf87cef0772e9f8926bb14345865eeac47
+  "ops/subtract/skills/subtract/SKILL.md": 1c00883e13a449f15091375e356cf77c4944c127a2fd8c3c17a5458ce1e700eb
+  "ops/subtract/tool.yaml": eed228cb5c2c6c3e8eeb0a6c0d51d3d816ae7d216e3fe9fd9ad5df19585c64c6
+  "ops/toolset.yaml": 4bda3c486980cfcd400bb4bdcd3f1e944f77435673bde79e83161881bac0dcc9
+  "templates/square.yaml": b380003cce3da7f3b73a1b72de2855ccb189104b15b45ad0b30e12860e6e5539
+  "workflows/add_and_subtract/scripts/run.sh": b3de820a9671ae47804af68909f02d48769f0283c62fb5aa2f127eb6cd2f2f82
+  "workflows/add_and_subtract/tool.yaml": d45a1ff5a83c549acd74472838e4faa2e9250bcd39b0e76ebef1d37a0c1842cf
+  "workflows/batch/scripts/run.sh": 86c35d4e030f8cc49b12f4c5d0272d0b3cfddb792c68b849bf84983f62d798b1
+  "workflows/batch/skills/batch/SKILL.md": 538ff25e8946429f7dad7d2bb3da5c413e8743eddb3533c87811b322faf9aed3
+  "workflows/batch/tool.yaml": 84519350370b627f1faeed04a0eab5460367be5dbafa899abef335e39b39d6ad
+  "workflows/expression/scripts/run.sh": ac331f714f0d1db506bce7551816ed929bda0c6b71d07a578639862a58ddf070
+  "workflows/expression/skills/expression/SKILL.md": 64cfddb04a219d5d713a24280cc453572310d91003726931a70615c04203a9f2
+  "workflows/expression/tool.yaml": 773021a0cbc324d746fd5ffe7c5999d9cf2f4ab8caf067d2cf444ef31dcddb99
+  "workflows/expression_mixed/policy.yaml": 45bbf125ef72cce892980097d6dce52ef6c8a394da95967755ed074b3701545d
+  "workflows/expression_mixed/tool.yaml": 290cad1e141525af93b699fb4bd600e8f5674f05277fa776c3d8370fc5399ef1
+  "workflows/expression_steps/tool.yaml": 5a42ab1d20f01dfa0de4b1b81b750544b99161fa5ed30c0492704ae921e1f07c
+  "workflows/iterate/scripts/run.sh": d41f4dddeb88d8d45f309df487f5e774bb6719c72a9e95c9f4f7894e1582ec8a
+  "workflows/iterate/skills/iterate/SKILL.md": 5b304644fd58a42d2891cd53bab3a17428573d98f633a0780db9cd45eb13b15f
+  "workflows/iterate/tool.yaml": 2fa2a06da473bddb099d05d490a2877ca9433d79452a10c062b7fab2bb60878c
+  "workflows/parallel_batch/scripts/run.sh": 09700737b8b37dd8029462bf92363e9baa49895c46da979e8d2f3724c60bb128
+  "workflows/parallel_batch/skills/parallel-batch/SKILL.md": 01c5883d554c4e7b76e0161df07cca952e652b04219dc5bb9933f7ce96593699
+  "workflows/parallel_batch/tool.yaml": 2efa10eb26420043a627cdfa59353c3e0919f34f47853cd0281109bd76993823
+  "workflows/policy.yaml": fab1562a4adca102523e55c18824cbc0022b8686a3f0e0805a7052059d52e00c
+  "workflows/schemas/expression.json": 2877c643c3231e0f1313b90e8a02e8a2c5fa6eedb42a17cb1c3df9cfdd350c63
+  "workflows/schemas/value.json": 52f36d5d9fc73d7ce49e25dc8a03934938202153f077c431f5fee0c647c536c2
+  "workflows/toolset.yaml": ce64f27121dd062a0171f6954416aae58fc28d0f6b6c38b755715307764b2ef9

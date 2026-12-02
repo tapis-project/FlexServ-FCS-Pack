@@ -1,0 +1,28 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata: {version: 1.0.0, description: Join a parallel child and run the dependent calculations in order.}
+spec:
+  input: {$ref: '../schemas/expression.json'}
+  output: {$ref: '../schemas/value.json'}
+runtime:
+  visible: true
+  execution: long_running
+  limits: {wall_clock: 30s, calls: 16}
+steps:
+  - id: pair
+    kind: call
+    tool: workflows.add_and_subtract@1
+    input: {a: '${{params.a}}', b: '${{params.b}}', c: '${{params.c}}', d: '${{params.d}}'}
+  - id: product
+    kind: call
+    tool: native.multiply@1
+    input: {a: '${{steps.pair.sum}}', b: '${{steps.pair.difference}}'}
+  - id: quotient
+    kind: call
+    tool: ops.divide@1
+    input: {a: '${{steps.product.value}}', b: '${{params.e}}'}
+  - id: squared
+    kind: call
+    tool: ops.square@1
+    input: '${{steps.quotient}}'
+result: '${{steps.squared}}'

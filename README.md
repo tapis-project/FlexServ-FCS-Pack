@@ -14,6 +14,10 @@ The v2 architecture uses `apiVersion: fcs.flexserv.tacc/v1` for pack definitions
 Start with the [documentation index](docs/README.md), the
 [user guide](docs/user_guide/README.md) or the [developer guide](docs/developer/README.md).
 
+Use the [arithmetic tutorial](examples/arithmetic/README.md) to build and run a
+complete pack with ordered calls, parallel work, a skill workflow, and site and
+job policy examples.
+
 ## Check the catalog
 
 From this repository root:

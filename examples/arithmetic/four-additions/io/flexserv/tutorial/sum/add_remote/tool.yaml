@@ -1,0 +1,20 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata: { version: 1.0.0, description: "a + b with the add tool of a remote MCP server." }
+spec:
+  input:  { $ref: "../schemas/operands.json" }
+  output: { $ref: "../schemas/value.json" }
+runtime:
+  idempotency: idempotent
+  requires: { http: { "@sondahub": write } }
+  limits: { wall_clock: 10s }
+steps:
+  - id: remote
+    kind: mcp
+    action: call
+    request:
+      connection: sondahub
+      tool: add
+      arguments: { a: "${{params.a}}", b: "${{params.b}}" }   # stay numbers: one whole expression keeps its type
+result:
+  value: "${{steps.remote.response.structuredContent.sum}}"                     # structuredContent; .text holds the text content

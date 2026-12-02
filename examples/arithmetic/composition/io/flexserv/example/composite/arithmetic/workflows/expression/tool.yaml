@@ -1,0 +1,67 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Combine all five executors with conditional and concurrent execution
+  labels:
+    demo: arithmetic
+    operation: expression
+spec:
+  input:
+    type: object
+    properties:
+      a:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+      b:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+      c:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+      d:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+      e:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+    required:
+    - a
+    - b
+    - c
+    - d
+    - e
+    additionalProperties: false
+  output:
+    type: object
+    properties:
+      value:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+    required:
+    - value
+    additionalProperties: false
+runtime:
+  visible: true
+  execution: long_running
+  limits:
+    wall_clock: 90s
+    calls: 256
+steps:
+- id: execute
+  kind: bashkit
+  script: scripts/run.sh
+  input: ${{params}}
+  uses:
+    tool_add: io.flexserv.example.composite.arithmetic.ops.add@1
+    tool_subtract: io.flexserv.example.composite.arithmetic.ops.subtract@1
+    tool_divide: io.flexserv.example.composite.arithmetic.ops.divide@1
+    tool_square: io.flexserv.example.composite.arithmetic.ops.square@1
+    tool_multiply: io.flexserv.example.composite.arithmetic.native.multiply@1
+result: ${{steps.execute}}

@@ -23,6 +23,7 @@ jobs:
           repository: tapis-project/FlexServ-FCS
           ref: ${{ vars.FCS_QUALIFICATION_REV }}
           path: .ci-tools/FlexServ-FCS
+          token: ${{ secrets.FCS_QUALIFICATION_READ_TOKEN || github.token }}
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -92,11 +93,20 @@ jobs:
           if-no-files-found: error
       - name: Verify the committed GPU baseline before releasing
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/pack-v')
-        run: cmp specs/vllm/0.28.0.json vllm-args.json
+        run: |
+          baseline=specs/vllm/0.28.0.json
+          if [[ ! -s "$baseline" ]]; then
+              echo 'Commit the reviewed GPU parser measurement from the protected workflow before tagging.' >&2
+              exit 1
+          fi
+          cmp "$baseline" vllm-args.json
   publish:
     needs: [qualify, measure-parser]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/pack-v')
     runs-on: ubuntu-24.04
+    concurrency:
+      group: publish-fcs-packs
+      cancel-in-progress: false
     environment: fcs-pack-signing
     permissions:
       contents: write

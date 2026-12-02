@@ -1,0 +1,6 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Policy
+# A publisher can lower the operator profile limits for the enclosing toolset.
+profiles:
+  operator:
+    limits: {wall_clock: 90s}

@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["value"],
+  "properties": {
+    "value": { "type": "number", "minimum": -1000000000000, "maximum": 1000000000000 }
+  }
+}

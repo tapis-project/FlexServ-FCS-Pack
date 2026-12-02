@@ -1,0 +1,43 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Add using the governed host bc CLI executable
+  labels:
+    demo: arithmetic
+    operation: add
+spec:
+  input:
+    type: object
+    properties:
+      a:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+      b:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+    required:
+    - a
+    - b
+    additionalProperties: false
+  output:
+    type: object
+    properties:
+      value:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+    required:
+    - value
+    additionalProperties: false
+runtime:
+  visible: true
+  requires: {exec: {'@programs': [bc]}}
+  limits:
+    wall_clock: 5s
+program: bc
+stdin: |
+  (${{ decimal(params.a) }})+(${{ decimal(params.b) }})
+output_parse: {from: stdout, format: number, into: value}

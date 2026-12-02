@@ -1,0 +1,15 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata: { version: 1.0.0, description: "Tutorial - add two numbers four ways, then sum the results." }
+spec:
+  uses_sets:
+    mathjs: connection
+    sondahub: connection
+    programs: site
+runtime:
+  visible: true
+  requires:                    # the most any tool here may require
+    http:    { "@mathjs": write, "@sondahub": write }   # write: both use POST
+    exec:    { "@programs": [bc] }
+    bashkit: python
+  limits: { wall_clock: 30s }

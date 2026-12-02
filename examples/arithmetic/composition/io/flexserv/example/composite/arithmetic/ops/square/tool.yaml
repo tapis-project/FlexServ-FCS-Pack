@@ -1,0 +1,42 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Square through the outbound REST adapter
+  labels:
+    demo: arithmetic
+    operation: square
+spec:
+  input:
+    type: object
+    properties:
+      value:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+    required:
+    - value
+    additionalProperties: false
+  output:
+    type: object
+    properties:
+      value:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+    required:
+    - value
+    additionalProperties: false
+runtime:
+  visible: true
+steps:
+- id: execute
+  kind: rest
+  request:
+    connection: arithmetic_demo_rest
+    method: POST
+    body:
+      type: json
+      value: ${{params}}
+    response: json
+result: ${{steps.execute.body}}

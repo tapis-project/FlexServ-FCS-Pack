@@ -1,0 +1,13 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Pack
+id: io.flexserv.tutorial
+version: 1.0.0
+publisher: FlexServ tutorial
+files:
+  "sum/add_mathjs/tool.yaml": c5d07bccda41b93922f2a7ffa80e4d01201221bd0cabde9dc79066fd8288b1dd
+  "sum/add_remote/tool.yaml": 3838026a52443a37f60cd96c93a1006eab91d7d45590e47bc40dbdcbcf99e163
+  "sum/schemas/operands.json": dacee7083af20716382a313f4b9e020729e5943d0d0d9f8b92c189f0c12bfde0
+  "sum/schemas/value.json": a2cdc9165e0da2985ea7bcbc459246fd0e972d40cedf4d7e2710563d56f43217
+  "sum/sum_all/scripts/total.sh": ff6d226f0a670e5459fa73e08fac008ea9bd75c493a94e0cef3ac4247a8829ef
+  "sum/sum_all/tool.yaml": 884704fdf208d724985452d8f2ae5854e9b738690973f0f08fff208bd379d680
+  "sum/toolset.yaml": 4d4367452c94592813725c2df9c06afa8d4ad3fc3898bdee00a071dbbe21b7ab

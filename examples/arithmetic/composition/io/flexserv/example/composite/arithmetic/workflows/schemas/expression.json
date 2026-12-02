@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["a", "b", "c", "d", "e"],
+  "properties": {
+    "a": { "$ref": "#/$defs/operand" },
+    "b": { "$ref": "#/$defs/operand" },
+    "c": { "$ref": "#/$defs/operand" },
+    "d": { "$ref": "#/$defs/operand" },
+    "e": { "$ref": "#/$defs/operand", "not": { "const": 0 } }
+  },
+  "$defs": {
+    "operand": { "type": "number", "minimum": -1000000000000, "maximum": 1000000000000 }
+  }
+}

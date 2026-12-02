@@ -1,0 +1,32 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata: {version: 1.0.0, description: Run the independent addition and subtraction as one bounded group.}
+spec:
+  input:
+    type: object
+    additionalProperties: false
+    required: [a, b, c, d]
+    properties:
+      a: {type: number}
+      b: {type: number}
+      c: {type: number}
+      d: {type: number}
+  output:
+    type: object
+    additionalProperties: false
+    required: [sum, difference]
+    properties:
+      sum: {type: number}
+      difference: {type: number}
+runtime:
+  visible: false
+  limits: {wall_clock: 20s, calls: 4}
+steps:
+  - id: pair
+    kind: bashkit
+    script: scripts/run.sh
+    input: '${{params}}'
+    uses:
+      add: ops.add@1
+      subtract: ops.subtract@1
+result: '${{steps.pair}}'

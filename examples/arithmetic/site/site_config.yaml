@@ -1,0 +1,11 @@
+sets:
+  '@programs':
+    kind: programs
+    description: Host calculator approved for the arithmetic tutorial.
+    value:
+      # Set this to the local bc binary discovered by check.py.
+      bc: /usr/bin/bc
+  '@system_ro':
+    kind: paths
+    description: Operating system runtime exposed read-only under Bubblewrap.
+    value: [/usr/**]

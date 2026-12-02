@@ -1,0 +1,11 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata: {version: 1.0.0, description: Square a value through a pinned template instance.}
+spec:
+  input: {$ref: '../../workflows/schemas/value.json'}
+  output: {$ref: '../../workflows/schemas/value.json'}
+runtime:
+  limits: {wall_clock: 10s, calls: 4}
+template: square.yaml
+config:
+  target: ops.square@1

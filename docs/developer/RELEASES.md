@@ -7,6 +7,8 @@ repository variable `FCS_QUALIFICATION_REV`. FCS acceptance uses the reciprocal 
 `FCS_PACK_QUALIFICATION_REV`. Set these to full reviewed commit SHAs once both revisions
 are available in their repositories. To qualify uncommitted paired checkouts locally, run
 `python3 scripts/qualify_packs.py --fcs ../FlexServ-FCS/target/debug/fcs`.
+Configure `FCS_QUALIFICATION_READ_TOKEN` with read-only Contents access for the private
+FCS checkout in the Pack workflow.
 
 Branch and pull-request builds run the tests and produce unsigned development ZIPs. On a
 `pack-v*` tag the `fcs-pack-signing` GitHub environment gates signing. Configure that
@@ -52,5 +54,9 @@ the preceding contract release's asset digests against GitHub, runs `fcs schema 
 and compares the parser output on an unchanged vLLM version. `compatibility.json`
 records the preceding release. A null predecessor identifies the first release carrying
 these contracts, including the transition from earlier alpha tags.
+
+The [combined registry reference](../../../FlexServ-FCS/docs/developer/TOOL_REFERENCE.md)
+is generated from the native registry and these two pack roots. Update the reference
+with changes to tool declarations or schemas and qualify the paired revisions together.
 
 The recipe source lock records both Git blob contents and RFC 8785 digests of the parsed YAML documents. The planner verifies recipe, taxonomy and strategy values against that lock when a caller supplies them. Update it from a reviewed checkout with `uv run scripts/lock_recipe_sources.py <checkout> <commit> <FCS recipe sources.json>`. Both component CI jobs compare every pinned Git blob and its parsed value using the Rust implementation.

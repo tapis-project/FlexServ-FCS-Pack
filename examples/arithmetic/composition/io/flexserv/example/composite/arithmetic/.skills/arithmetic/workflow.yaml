@@ -1,0 +1,15 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Workflow
+inputs:
+  a: {type: number}
+  b: {type: number}
+  c: {type: number}
+  d: {type: number}
+  e: {type: number, not: {const: 0}}
+steps:
+  - id: serial
+    call: workflows.expression_steps@1
+    with: {a: '${{inputs.a}}', b: '${{inputs.b}}', c: '${{inputs.c}}', d: '${{inputs.d}}', e: '${{inputs.e}}'}
+  - id: mixed
+    call: workflows.expression_mixed@1
+    with: {a: '${{inputs.a}}', b: '${{inputs.b}}', c: '${{inputs.c}}', d: '${{inputs.d}}', e: '${{inputs.e}}'}

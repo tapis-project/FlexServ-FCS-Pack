@@ -1,0 +1,9 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Policy
+mode: enforce
+# A job owner can further restrict one calculator tool without changing the pack.
+tools:
+  io.flexserv.example.composite.arithmetic.ops.square_template: deny
+budgets:
+  io.flexserv.example.composite.arithmetic.workflows.expression_mixed:
+    max_calls: 4

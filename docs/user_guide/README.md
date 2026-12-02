@@ -6,6 +6,7 @@ Use the matching FCS build for either signed pack. The Tapis pack contains 61 au
 2. Configure the [FCS host](../../../FlexServ-FCS/docs/user_guide/CONFIGURATION.md).
 3. Follow the [Tapis provisioning guide](../../../FlexServ-FCS/docs/user_guide/TAPIS_PROVISION_AND_RUN.md),
    [model download](MODELS.md) or [vLLM deployment](VLLM.md).
+4. Try the [arithmetic tutorial](../../examples/arithmetic/README.md) to inspect and run a local sample pack.
 
 The [v2 design](../FCS-DESIGN-V2.md) includes the complete arithmetic tutorial (§3), skill discovery (§10), trust and authorization (§§14–19), and guided and automated model deployment (§21).
 

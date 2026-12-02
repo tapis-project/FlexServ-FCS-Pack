@@ -1,0 +1,13 @@
+config_schema:
+  type: object
+  required: [target]
+  additionalProperties: false
+  properties:
+    target: {type: string, const: ops.square@1}
+body:
+  steps:
+    - id: apply
+      kind: call
+      tool: {$config: /target}
+      input: '${{params}}'
+  result: '${{steps.apply}}'

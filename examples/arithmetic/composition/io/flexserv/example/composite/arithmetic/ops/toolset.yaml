@@ -1,0 +1,21 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Five-executor arithmetic demonstration
+spec:
+  uses_sets:
+    arithmetic_demo_mcp: connection
+    arithmetic_demo_rest: connection
+    programs: site
+runtime:
+  visible: true
+  requires:
+    exec:
+      '@programs':
+      - bc
+    host: read
+    bashkit: shell
+    http:
+      '@arithmetic_demo_mcp': write
+      '@arithmetic_demo_rest': write

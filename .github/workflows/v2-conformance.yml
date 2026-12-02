@@ -1,0 +1,57 @@
+name: FCS v2 conformance
+'on':
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+    inputs:
+      fcs_sha:
+        description: Exact FCS candidate SHA for a coordinated run
+        type: string
+        required: false
+      harness_sha:
+        description: Exact Harness candidate SHA for a coordinated run
+        type: string
+        required: false
+permissions:
+  contents: read
+jobs:
+  conformance:
+    name: V2 conformance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      FCS_QUALIFICATION_REV: ${{ inputs.fcs_sha || vars.FCS_QUALIFICATION_REV }}
+      FCS_HARNESS_QUALIFICATION_REV: ${{ inputs.harness_sha || vars.FCS_HARNESS_QUALIFICATION_REV }}
+    steps:
+      - name: Require exact peer commits
+        shell: bash
+        run: |
+          for pin in FCS_QUALIFICATION_REV FCS_HARNESS_QUALIFICATION_REV; do
+              if [[ ! ${!pin} =~ ^[0-9a-f]{40}$ ]]; then
+                  echo "Set $pin to a full published commit SHA" >&2
+                  exit 1
+              fi
+          done
+      - name: Check out FCS
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: tapis-project/FlexServ-FCS
+          ref: ${{ env.FCS_QUALIFICATION_REV }}
+          path: sources/FlexServ-FCS
+          token: ${{ secrets.FCS_QUALIFICATION_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - name: Check out Pack
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: sources/FlexServ-FCS-Pack
+          persist-credentials: false
+      - name: Check out Harness
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: zhangwei217245/FlexServ_harness
+          ref: ${{ env.FCS_HARNESS_QUALIFICATION_REV }}
+          path: sources/FlexServ_harness
+          token: ${{ secrets.FCS_HARNESS_QUALIFICATION_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: ./sources/FlexServ_harness/.github/actions/v2-conformance

@@ -1,0 +1,33 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Connections
+connections:
+  mathjs:
+    protocol: rest
+    base_url: http://127.0.0.1:8765
+    allow: [http://127.0.0.1:8765/v4]
+    methods: [POST]
+    allow_private: [127.0.0.1/32]
+    redirects: none
+  sondahub:
+    protocol: mcp
+    base_url: http://127.0.0.1:8765/mcp
+    allow: [http://127.0.0.1:8765/mcp]
+    methods: [POST, GET, DELETE]
+    remote_tools: [add]
+    allow_private: [127.0.0.1/32]
+    redirects: none
+  arithmetic_demo_rest:
+    protocol: rest
+    base_url: http://127.0.0.1:8765/square
+    allow: [http://127.0.0.1:8765/square]
+    methods: [POST]
+    allow_private: [127.0.0.1/32]
+    redirects: none
+  arithmetic_demo_mcp:
+    protocol: mcp
+    base_url: http://127.0.0.1:8765/mcp
+    allow: [http://127.0.0.1:8765/mcp]
+    methods: [POST, GET, DELETE]
+    remote_tools: [divide]
+    allow_private: [127.0.0.1/32]
+    redirects: none

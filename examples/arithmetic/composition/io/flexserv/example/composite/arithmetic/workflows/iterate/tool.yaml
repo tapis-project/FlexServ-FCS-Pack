@@ -1,0 +1,60 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Feed expression results through a bounded while loop
+  labels:
+    demo: arithmetic
+    operation: iterate
+spec:
+  input:
+    type: object
+    properties:
+      a:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+      b:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+      c:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+      d:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+      e:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+      iterations:
+        type: integer
+        minimum: 0
+        maximum: 8
+    required:
+    - a
+    - b
+    - c
+    - d
+    - e
+    - iterations
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: true
+  execution: long_running
+  limits:
+    wall_clock: 90s
+    calls: 256
+steps:
+- id: execute
+  kind: bashkit
+  script: scripts/run.sh
+  input: ${{params}}
+  uses:
+    tool_expression: io.flexserv.example.composite.arithmetic.workflows.expression@1
+result: ${{steps.execute}}

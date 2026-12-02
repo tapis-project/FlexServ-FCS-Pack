@@ -1,0 +1,20 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Policy
+bindings:
+  arithmetic-reader: operator
+bashkit:
+  languages: [bash, python]
+profiles:
+  operator:
+    files:
+      '@system_ro': read
+    exec:
+      bc:
+        args:
+          allow: [-l]
+        sandbox:
+          backend: bwrap
+          mounts: [{from: '@system_ro', mode: ro}]
+          bwrap:
+            # check.py populates runtime links from the local Linux filesystem.
+            symlinks: {}

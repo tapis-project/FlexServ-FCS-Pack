@@ -1,0 +1,45 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Divide through the outbound Streamable HTTP MCP adapter
+  labels:
+    demo: arithmetic
+    operation: divide
+spec:
+  input:
+    type: object
+    properties:
+      a:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+      b:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+    required:
+    - a
+    - b
+    additionalProperties: false
+  output:
+    type: object
+    properties:
+      value:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+    required:
+    - value
+    additionalProperties: false
+runtime:
+  visible: true
+steps:
+- id: execute
+  kind: mcp
+  action: call
+  request:
+    connection: arithmetic_demo_mcp
+    tool: divide
+    arguments: ${{params}}
+result: ${{steps.execute.response.structuredContent}}

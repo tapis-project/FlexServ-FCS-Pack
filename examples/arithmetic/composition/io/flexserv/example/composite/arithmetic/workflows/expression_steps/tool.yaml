@@ -1,0 +1,59 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Calculate the expression with five ordered tool calls
+  labels:
+    demo: arithmetic
+    operation: expression
+spec:
+  input:
+    type: object
+    properties:
+      a:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+      b:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+      c:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+      d:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+      e:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+    required:
+    - a
+    - b
+    - c
+    - d
+    - e
+    additionalProperties: false
+  output:
+    type: object
+    properties:
+      value:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+    required:
+    - value
+    additionalProperties: false
+runtime:
+  visible: true
+  limits: {wall_clock: 30s, calls: 16}
+steps:
+- {id: sum, kind: call, tool: ops.add@1, input: {a: "${{params.a}}", b: "${{params.b}}"}}
+- {id: difference, kind: call, tool: ops.subtract@1, input: {a: "${{params.c}}", b: "${{params.d}}"}}
+- {id: product, kind: call, tool: native.multiply@1, input: {a: "${{steps.sum.value}}", b: "${{steps.difference.value}}"}}
+- {id: quotient, kind: call, tool: ops.divide@1, input: {a: "${{steps.product.value}}", b: "${{params.e}}"}}
+- {id: squared, kind: call, tool: ops.square@1, input: {value: "${{steps.quotient.value}}"}}
+result: "${{steps.squared}}"

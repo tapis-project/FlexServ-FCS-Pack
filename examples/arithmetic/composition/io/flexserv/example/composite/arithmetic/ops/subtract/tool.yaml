@@ -1,0 +1,44 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Subtract using BashKit's in-process bc builtin
+  labels:
+    demo: arithmetic
+    operation: subtract
+spec:
+  input:
+    type: object
+    properties:
+      a:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+      b:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+    required:
+    - a
+    - b
+    additionalProperties: false
+  output:
+    type: object
+    properties:
+      value:
+        type: number
+        minimum: -1000000000000.0
+        maximum: 1000000000000.0
+    required:
+    - value
+    additionalProperties: false
+runtime:
+  visible: true
+steps:
+- id: execute
+  kind: bashkit
+  script: scripts/run.sh
+  input:
+    a: ${{ decimal(params.a) }}
+    b: ${{ decimal(params.b) }}
+result: ${{steps.execute}}

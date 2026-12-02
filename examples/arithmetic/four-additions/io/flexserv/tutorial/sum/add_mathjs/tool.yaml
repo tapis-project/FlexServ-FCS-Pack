@@ -1,0 +1,23 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata: { version: 1.0.0, description: "a + b with a math.js-compatible REST API." }
+spec:
+  input:  { $ref: "../schemas/operands.json" }
+  output: { $ref: "../schemas/value.json" }
+runtime:
+  idempotency: idempotent
+  requires: { http: { "@mathjs": write } }
+  limits: { wall_clock: 10s }
+steps:
+  - id: eval
+    kind: rest
+    request:
+      connection: mathjs                 # host, TLS and limits come from connections.yaml
+      method: POST
+      path: [v4]                         # The tutorial site routes this path to its local provider.
+      body:
+        type: json
+        value: { expr: "(${{params.a}})+(${{params.b}})", precision: 15 }
+      response: json
+result:
+  value: "${{ number(steps.eval.body.result) }}"

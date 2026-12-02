@@ -1,0 +1,23 @@
+# Site approval template. check.py replaces each public key and inventory digest
+# placeholder when it creates and signs the tutorial archives.
+trusted_publishers:
+  FlexServ tutorial:
+    ed25519: "<base64url Ed25519 public key>"
+packs:
+  - id: io.flexserv.tutorial
+    version: 1.0.0
+    publisher: FlexServ tutorial
+    sha256: "<SHA-256 hex of four-additions pack.yaml>"
+    ceiling:
+      bashkit: python
+      http: {'@mathjs': write, '@sondahub': write}
+      exec: {'@programs': [bc]}
+  - id: io.flexserv.example.composite.arithmetic
+    version: 1.0.0
+    publisher: FlexServ tutorial
+    sha256: "<SHA-256 hex of composition pack.yaml>"
+    ceiling:
+      bashkit: shell
+      host: read
+      http: {'@arithmetic_demo_mcp': write, '@arithmetic_demo_rest': write}
+      exec: {'@programs': [bc]}

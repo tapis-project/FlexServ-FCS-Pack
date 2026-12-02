@@ -1,0 +1,6 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Policy
+# This nested fragment applies only to expression_mixed.
+budgets:
+  io.flexserv.example.composite.arithmetic.workflows.expression_mixed:
+    max_calls: 12

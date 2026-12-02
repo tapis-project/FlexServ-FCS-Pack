@@ -1,0 +1,64 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Run complete expressions in a bounded sequential for loop
+  labels:
+    demo: arithmetic
+    operation: batch
+spec:
+  input:
+    type: object
+    properties:
+      items:
+        type: array
+        items:
+          type: object
+          properties:
+            a:
+              type: number
+              minimum: -1000000000000.0
+              maximum: 1000000000000.0
+            b:
+              type: number
+              minimum: -1000000000000.0
+              maximum: 1000000000000.0
+            c:
+              type: number
+              minimum: -1000000000000.0
+              maximum: 1000000000000.0
+            d:
+              type: number
+              minimum: -1000000000000.0
+              maximum: 1000000000000.0
+            e:
+              type: number
+              minimum: -1000000000000.0
+              maximum: 1000000000000.0
+          required:
+          - a
+          - b
+          - c
+          - d
+          - e
+          additionalProperties: false
+        maxItems: 16
+    required:
+    - items
+    additionalProperties: false
+  output:
+    type: object
+runtime:
+  visible: true
+  execution: long_running
+  limits:
+    wall_clock: 90s
+    calls: 256
+steps:
+- id: execute
+  kind: bashkit
+  script: scripts/run.sh
+  input: ${{params}}
+  uses:
+    tool_expression: io.flexserv.example.composite.arithmetic.workflows.expression@1
+result: ${{steps.execute}}
