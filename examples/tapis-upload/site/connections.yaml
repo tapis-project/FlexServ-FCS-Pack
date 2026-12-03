@@ -1,0 +1,15 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Connections
+connections:
+  tapis:
+    protocol: rest
+    base_url: {from_token: iss}
+    methods: [POST]
+    allow: ['https://tacc.tapis.io/v3/files/ops/demo-system/tutorial-uploads']
+    redirects: none
+    delegation:
+      allow-passthrough: false
+      headers: [x-tapis-token]
+      secret-keys: [tapis.access_token]
+      locations: [headers]
+      scopes: ['https://tacc.tapis.io/v3/files/ops/demo-system/tutorial-uploads']

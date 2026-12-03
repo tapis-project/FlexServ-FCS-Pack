@@ -8,6 +8,7 @@ Commands run from the FlexServ-FCS-Pack repository root unless stated otherwise.
 | --- | --- |
 | [Catalog format](FORMAT.md) | Layout, ids, the two namespaces and their native dependencies. |
 | [Arithmetic tutorial](../../examples/arithmetic/README.md) | Build example packs with ordered and parallel calls, templates, skills and narrowing policy. |
+| [Tapis upload tutorial](../../examples/tapis-upload/README.md) | Pass structured output between BashKit, native filesystem tools and an existing Tapis upload tool. |
 | [Maintenance and validation](MAINTENANCE.md) | Change definitions, refresh inventories and check assets. |
 | [Release publication](RELEASES.md) | Build and verify the versioned release assets. |
 | [Recipe browser projection](../../tools/edu.utexas.tacc.deployment.vllm.recipes/PLANNING.md) | Build and verify the vLLM model and hardware indexes. |

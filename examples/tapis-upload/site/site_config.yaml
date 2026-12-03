@@ -1,0 +1,9 @@
+sets:
+  '@programs':
+    kind: programs
+    description: Required by other Tapis toolsets. This tutorial grants no host programs.
+    value: {}
+  '@upload_source':
+    kind: paths
+    description: Host directories approved for the read-only Markdown tutorial mount.
+    value: [/srv/fcs/markdown/**]

@@ -1,0 +1,88 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Generate and search Markdown, number the matches, and upload the saved report to TACC Tapis.
+spec:
+  input:
+    type: object
+    additionalProperties: false
+    required: [keyword, source_dir, mount_at, output_file, tapis_base_url, system_id, tapis_path]
+    properties:
+      keyword: {type: string, minLength: 1, maxLength: 256, pattern: '^[^\x00\r\n]+$'}
+      source_dir: {type: string, x-fcs-path: '@upload_source'}
+      mount_at: {type: string, minLength: 2}
+      output_file: {type: string, x-fcs-path: '@job_dir'}
+      tapis_base_url: {type: string, const: 'https://tacc.tapis.io'}
+      system_id: {type: string, minLength: 1, maxLength: 256}
+      tapis_path: {type: string, maxLength: 2048, pattern: '^[^/\\%\x00-\x1f]+(/[^/\\%\x00-\x1f]+)+$'}
+  output:
+    type: object
+    additionalProperties: false
+    required: [tapis_path, bytes, sha256, http_ok, http_status, tapis_status]
+    properties:
+      tapis_path: {type: string}
+      bytes: {type: integer, minimum: 0}
+      sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+      http_ok: {type: boolean}
+      http_status: {type: integer}
+      tapis_status: {type: [string, 'null']}
+runtime:
+  visible: true
+  idempotency: at_most_once
+  requires:
+    bashkit: python
+    host: read
+    files: {'@upload_source': read, '@job_dir': write}
+    http: {'@tapis': write}
+    secrets: {tapis_token: tapis.access_token}
+steps:
+  - id: generate_source
+    kind: call
+    tool: io.flexserv.example.tapis_upload.native.generate_source@1
+    input: {}
+  - id: grep_markdown
+    kind: bashkit
+    script: scripts/grep_markdown.sh
+    mounts:
+      - from: '@upload_source'
+        path: '${{params.source_dir}}'
+        to: '${{params.mount_at}}'
+        mode: ro
+      - from: '@job_dir'
+        path: '${{steps.generate_source.directory}}'
+        to: /generated
+        mode: ro
+    input:
+      keyword: '${{params.keyword}}'
+      mount_at: '${{params.mount_at}}'
+      generated_file: '/generated/${{steps.generate_source.filename}}'
+      tapis_path: '${{params.tapis_path}}'
+  - id: number_lines
+    kind: bashkit
+    script: scripts/number_lines.sh
+    input:
+      text: '${{steps.grep_markdown.text}}'
+  - id: save
+    kind: call
+    tool: .fs.write_text@1
+    input: {path: '${{params.output_file}}', text: '${{steps.number_lines.text}}', mode: create}
+  - id: stream
+    kind: call
+    tool: .fs.read_bytes@1
+    input: {path: '${{params.output_file}}', offset: 0, len: '${{steps.save.bytes}}'}
+  - id: upload
+    kind: call
+    tool: io.tapis.files.stage@1
+    input:
+      system_id: '${{params.system_id}}'
+      path: '${{steps.grep_markdown.remote_directory}}'
+      filename: '${{steps.grep_markdown.remote_filename}}'
+      artifact_id: '${{steps.stream.artifact_id}}'
+result:
+  tapis_path: '${{params.tapis_path}}'
+  bytes: '${{steps.stream.bytes}}'
+  sha256: '${{steps.stream.sha256}}'
+  http_ok: '${{steps.upload.ok}}'
+  http_status: '${{steps.upload.status}}'
+  tapis_status: '${{default(steps.upload.body.status, null)}}'

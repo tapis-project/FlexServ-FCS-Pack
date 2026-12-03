@@ -1,0 +1,26 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Policy
+bindings:
+  tapis-upload-reader: operator
+tools:
+  fcs.vault.put: allow
+  io.flexserv.example.tapis_upload.reports.upload_via_tapis: allow
+profiles:
+  operator:
+    files: {'@upload_source': read, '@job_dir': write}
+    http: {'@tapis': write}
+    host: allow
+bashkit:
+  languages: [bash, python]
+  network: none
+  limits:
+    max_stdout_bytes: 64KiB
+  mounts:
+    - from: '@upload_source'
+      to: /source
+      mode: ro
+      include: ['*.md']
+    - from: '@job_dir'
+      to: /generated
+      mode: ro
+      include: ['*.md']

@@ -17,6 +17,10 @@ Start with the [documentation index](docs/README.md), the
 Use the [arithmetic tutorial](examples/arithmetic/README.md) to build and run a
 complete pack with ordered calls, parallel work, a skill workflow, and site and
 job policy examples.
+Use the [Tapis upload tutorial](examples/tapis-upload/README.md) to follow a
+rank-local Markdown generator, a BashKit search over two filtered mounts,
+embedded Python formatting, native filesystem calls, and a multipart upload
+with a vault token.
 
 ## Check the catalog
 

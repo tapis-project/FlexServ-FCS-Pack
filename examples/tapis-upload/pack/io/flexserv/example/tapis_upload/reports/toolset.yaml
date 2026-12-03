@@ -1,0 +1,15 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Search approved Markdown and upload the saved report to Tapis.
+spec:
+  uses_sets: {upload_source: site, job_dir: fcs, tapis: connection}
+runtime:
+  visible: true
+  requires:
+    bashkit: python
+    host: read
+    files: {'@upload_source': read, '@job_dir': write}
+    http: {'@tapis': write}
+    secrets: {tapis_token: tapis.access_token}

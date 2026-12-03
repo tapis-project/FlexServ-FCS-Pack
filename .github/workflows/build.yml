@@ -46,6 +46,7 @@ jobs:
           .ci-tools/python/bin/python -m unittest discover -s tests -p '*.py'
           FCS_RECIPE_CHECKOUT="$GITHUB_WORKSPACE/.ci-tools/vllm-recipes" cargo test --locked --manifest-path .ci-tools/FlexServ-FCS/Cargo.toml --test recipe_lock -- --ignored
           .ci-tools/python/bin/python scripts/qualify_packs.py --fcs .ci-tools/FlexServ-FCS/target/debug/fcs
+          .ci-tools/python/bin/python examples/tapis-upload/check.py --fcs .ci-tools/FlexServ-FCS/target/debug/fcs
           .ci-tools/python/bin/python scripts/qualify_runtime.py --fcs .ci-tools/FlexServ-FCS/target/debug/fcs \
             --recipes .ci-tools/vllm-recipes
           .ci-tools/python/bin/python .ci-tools/FlexServ-FCS/tests/tapis_workflow_http.py \

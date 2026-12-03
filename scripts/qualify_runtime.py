@@ -69,7 +69,7 @@ class ToolFailure(Exception):
         super().__init__(f"{tool} returned {self.code} {error.get('name', '')} {error.get('message', '')}")
 
 
-def mcp_request(address, bearer, method, params):
+def mcp_request(address, bearer, method, params, *, extra_headers=None):
     """Send an authenticated MCP request to the fixture's loopback endpoint."""
     parsed = urlsplit("http://" + address)
     if parsed.hostname != "127.0.0.1" or parsed.port is None:
@@ -85,6 +85,8 @@ def mcp_request(address, bearer, method, params):
         headers["mcp-name"] = params["name"]
     elif method == "resources/read":
         headers["mcp-name"] = params["uri"]
+    if extra_headers:
+        headers.update(extra_headers)
     conn = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=30)
     try:
         conn.request("POST", "/mcp", body=json.dumps(request).encode(), headers=headers)
@@ -113,8 +115,9 @@ def mcp_request(address, bearer, method, params):
         conn.close()
 
 
-def mcp_call(address, bearer, name, arguments):
-    result = mcp_request(address, bearer, "tools/call", {"name":name, "arguments":arguments})
+def mcp_call(address, bearer, name, arguments, *, extra_headers=None):
+    result = mcp_request(address, bearer, "tools/call", {"name":name, "arguments":arguments},
+                         extra_headers=extra_headers)
     output = result.get("structuredContent") or json.loads(result["content"][0]["text"])
     if result.get("isError"):
         raise ToolFailure(name, output)

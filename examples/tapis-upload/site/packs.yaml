@@ -1,0 +1,15 @@
+# Supply the publisher key and inventory digest for the signed tutorial ZIP.
+trusted_publishers:
+  FlexServ tutorial:
+    ed25519: "<base64url Ed25519 public key>"
+packs:
+  - id: io.flexserv.example.tapis_upload
+    version: 1.0.0
+    publisher: FlexServ tutorial
+    sha256: "<SHA-256 hex of pack.yaml>"
+    ceiling:
+      bashkit: python
+      host: read
+      files: {'@upload_source': read, '@job_dir': write}
+      http: {'@tapis': write}
+      secrets: {tapis_token: tapis.access_token}
