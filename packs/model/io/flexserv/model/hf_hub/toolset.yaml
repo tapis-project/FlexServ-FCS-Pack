@@ -1,0 +1,18 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Resolve, download and verify pinned Hugging Face model files.
+spec:
+  uses_sets:
+    hf: connection
+    model_store: site
+runtime:
+  visible: true
+  requires:
+    http:
+      '@hf':
+        access: read
+        credential: hf_token
+    files:
+      '@model_store': write

@@ -1,0 +1,25 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Verify every checkpoint file and publish the completion marker on success.
+spec:
+  input:
+    $ref: io.flexserv.model.hf_ops.verify@1#/spec/input
+  output:
+    $ref: io.flexserv.model.hf_ops.verify@1#/spec/output
+runtime:
+  visible: true
+  fanout: rank0
+  requires:
+    files:
+      '@model_store': write
+  limits:
+    wall_clock: 6h
+    output: 1MiB
+steps:
+- id: result
+  kind: call
+  tool: io.flexserv.model.hf_ops.verify@1
+  input: ${{params}}
+result: ${{steps.result}}

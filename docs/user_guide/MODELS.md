@@ -1,6 +1,27 @@
 # Prepare model files for a workflow
 
-The vLLM namespace publishes the `download-model` skill for FAE. It takes a Hugging Face `repo_id`, a revision and the shared `model_store`. The native `hf_hub` tools resolve the revision to a commit, check storage, download each rank’s assigned files and verify their digests before publishing the completion marker. An authenticated repository can use the workflow’s `hf_token` secret input. [Workflow definition](../../packs/vllm/edu/utexas/tacc/deployment/vllm/.skills/download-model/workflow.yaml)
+The model pack publishes the `download-model` skill for FAE. It takes a Hugging Face `repo_id`, a revision and the shared `model_store`. The `io.flexserv.model.hf_hub` tools resolve the revision to a commit, check storage, download each rank’s assigned files and verify their digests before publishing the completion marker. An authenticated repository can use the workflow’s `hf_token` secret input. [Workflow definition](../../packs/model/io/flexserv/model/.skills/download-model/workflow.yaml)
+
+## Browse the catalog and engine recipes
+
+Gateway reads the catalog when an FCS rank is ready. Call
+`io.flexserv.model.catalog.search` for paginated IDs and engine references. Use
+`io.flexserv.model.catalog.get` for one model. Browse parsed recipe details by
+calling `io.flexserv.backend.vllm.recipes.get` or
+`io.flexserv.backend.sglang.recipes.get` with the referenced model ID. Each
+engine exposes `recipes.list` for paginated browsing. The response identifies
+the signed pack version and digest used for that query. The catalog is
+available with the model pack alone. Load the relevant engine pack on the rank
+for recipe detail. The SGLang release exposes browsing tools.
+
+## Copy between model pools
+
+Call `io.flexserv.model.pools.promote` with a private model ID to publish a
+verified public copy and preserve the private original. Use `copy_to_private`
+with a public model ID for the reverse copy. The site's `private_models` and
+`public_models` path sets identify the corresponding storage roots. The
+admitted principal needs read access to the source and write access to the
+target. Follow the signed operation's status until the copy finishes.
 
 The signed target group determines which ranks transfer files. Use `assign: modulo`
 (default) or `assign: size_balanced`. Each rank can resume partial transfers.
@@ -16,7 +37,7 @@ as needed. Pass the saved directory as the deployment’s `model_dir` only after
 
 ## Reviewed model download tool
 
-`vllm-pack.zip` also publishes `edu.utexas.tacc.deployment.vllm.models.download`. Pass its returned `handle` or local `workflow_id` to the namespace’s `tasks.status`, `tasks.result` or `tasks.cancel`. This background collective uses the host deployment profile. Its
+`model-pack.zip` also publishes `io.flexserv.model.models.download`. Pass its returned rank-qualified `handle` to `task.status`, `task.result` or `task.cancel`. This background collective uses the host deployment profile. Its
 selected workers inspect the approved HF runtime, resolve one immutable manifest,
 preflight shared storage, transfer assigned files and verify the selected checkpoint.
 It does not start inference or install the Hugging Face SDK.

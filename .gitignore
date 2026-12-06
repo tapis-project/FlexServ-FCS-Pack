@@ -4,3 +4,4 @@
 __pycache__/
 /.ci-tools/
 /.legacy/
+/tools/model-catalog/node_modules/

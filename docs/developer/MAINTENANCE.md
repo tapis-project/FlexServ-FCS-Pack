@@ -6,9 +6,7 @@ binary that will load the packs.
 
 ## Change a definition
 
-Edit the definitions under `packs/tapis/io/tapis/` or
-`packs/vllm/edu/utexas/tacc/deployment/vllm/` directly. There is no generator and
-no registration index. The catalog test fixture enumerates the expected tool IDs. A new tool is a new directory with a `tool.yaml`,
+Edit each pack's tool definitions in its namespace directory. The catalog test fixture enumerates the expected tool IDs. A new tool is a new directory with a `tool.yaml`,
 exactly one level below its toolset. A new toolset is a new directory with a
 `toolset.yaml`, exactly one level below the namespace directory. When you add or
 remove a tool, update [`tests/catalog-tools.txt`](../../tests/catalog-tools.txt).
@@ -17,7 +15,9 @@ After any change, rewrite the changed root's `pack.yaml`:
 
 ```sh
 python3 scripts/package_pack.py packs/tapis --refresh
+python3 scripts/package_pack.py packs/model --refresh
 python3 scripts/package_pack.py packs/vllm --refresh
+python3 scripts/package_pack.py packs/sglang --refresh
 ```
 
 Each command prints the new pack digest, the SHA-256 of `pack.yaml`. Check a root
@@ -30,10 +30,33 @@ python3 scripts/package_pack.py packs/tapis
 Review the definition, dependency and privilege changes before approving the refreshed digest. Lint the signed archive against the site, check the resolved dependencies and update the job bootstrap pin after site approval. See the
 [FCS host configuration guide](../../../FlexServ-FCS/docs/user_guide/CONFIGURATION.md).
 
-## Update the vLLM recipe catalog
+## Regenerate the model and engine indexes
+
+Use Node 22 or later, npm, and Python with PyYAML 6.0.3. Check out the pinned
+vLLM recipes and SGLang Git revisions. Their defaults are the adjacent
+`vllm-recipes` and `sglang` checkouts. Override either location with CLI options.
+
+```sh
+npm ci --prefix tools/model-catalog --ignore-scripts
+python3 -m pip install -r tools/model-catalog/requirements.txt
+python3 scripts/build_model_engine_index.py
+python3 scripts/build_model_engine_index.py --check
+python3 -m unittest discover -s tests -p 'test_model_engine_index.py'
+```
+
+The Python generator and locked JSX parser read pinned Git blobs. Generated
+engine data keeps source paths, parsed recipe options, variants, and conditional
+flag evidence. The model pack's index lists canonical Hugging Face IDs and
+stable per-engine recipe IDs. Edit `model_catalog_config.json` to review task
+categories or trusted publishers. The generated publisher candidates inform
+that review. Update the source checkout refs in the release workflow when a
+reviewed upstream pin changes. Refresh the inventories of all changed packs
+after generation.
+
+## Update the vLLM launch recipe catalog
 
 `recipe_resolve` reads the pinned offline recipe catalog at
-`packs/vllm/edu/utexas/tacc/deployment/vllm/deploy/recipe_resolve/conf/catalog.json`.
+`packs/vllm/io/flexserv/backend/vllm/deploy/recipe_resolve/conf/catalog.json`.
 It is a serving projection of a full catalog built from immutable model and
 renderer Git revisions plus the renderer's generated JSON schema:
 
@@ -75,13 +98,13 @@ python3 -m unittest discover -s tests -p '*.py'
 To package one root by hand, name an output ZIP:
 `python3 scripts/package_pack.py packs/vllm out.zip`.
 
-The qualification script loads each pack alone and both together. It compares the
+The qualification script loads packs individually and as a bundle. It compares the
 manifest from the directories to the manifest from the ZIPs and checks the catalog
 ids against the definitions in the source tree. For signed release qualification
 supply `--signed-archives` and the reviewed `--publisher-key`.
 [Signed release qualification](RELEASES.md).
 
-Tests cover the exact catalog and its two namespaces, deterministic packaging,
+Tests cover the exact catalog and its namespaces, deterministic packaging,
 refusal of a stale `pack.yaml`, links, nesting, stray files and superseded formats,
 archives that carry each root unchanged, the recipe catalog builder, and publication against a mocked GitHub command (needs `bash`,
 `jq`, `sha256sum`, `cmp` and `sort`; no GitHub writes).

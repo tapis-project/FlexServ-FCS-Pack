@@ -1,0 +1,10 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Browse signed parsed SGLang recipes and their source evidence.
+spec:
+  uses_sets: {}
+runtime:
+  visible: true
+  requires: {}

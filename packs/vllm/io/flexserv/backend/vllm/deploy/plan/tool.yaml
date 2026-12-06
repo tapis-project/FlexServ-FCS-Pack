@@ -1,0 +1,21 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Reserve actual devices/ports and seal the immutable commands shown in review.
+spec:
+  input:
+    $ref: schemas/input.json
+  output:
+    $ref: schemas/output.json
+runtime:
+  visible: true
+  idempotency: at_most_once
+steps:
+- id: operation
+  kind: call
+  tool: io.flexserv.backend.vllm.ops.planning_reserve@1
+  input:
+    profile: local_vllm
+    input: ${{params}}
+result: ${{steps.operation}}

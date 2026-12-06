@@ -1,12 +1,13 @@
 # Catalog format and ownership
 
-The catalog is two pack roots, `packs/tapis` and `packs/vllm`. Each root holds one
-namespace directory, and nothing else:
+Each root holds its namespace directory.
 
 | Pack root | Namespace directory | Pack id |
 | --- | --- | --- |
+| `packs/model` | `io/flexserv/model/` | `io.flexserv.model` |
 | `packs/tapis` | `io/tapis/` | `io.tapis` |
-| `packs/vllm` | `edu/utexas/tacc/deployment/vllm/` | `edu.utexas.tacc.deployment.vllm` |
+| `packs/vllm` | `io/flexserv/backend/vllm/` | `io.flexserv.backend.vllm` |
+| `packs/sglang` | `io/flexserv/backend/sglang/` | `io.flexserv.backend.sglang` |
 
 Every `tool.yaml` and `toolset.yaml` uses `apiVersion: fcs.flexserv.tacc/v1`.
 The tree is the index: ids come from paths alone.
@@ -22,7 +23,7 @@ exactly one directory below a toolset. There is no deeper nesting.
 | Tool | The directory holding `tool.yaml` | `packs/tapis/io/tapis/jobs_outputs/list/` is `io.tapis.jobs_outputs.list` |
 
 Segments are lowercase `[a-z0-9_]`. A `name` field in a definition is rejected.
-Tool skills live at `<toolset>/<tool>/skills/<name>/SKILL.md`. Namespace and toolset skills use `.skills/<name>/SKILL.md` under their respective owner. Give the skill the same frontmatter name as its directory. To publish a workflow, put `workflow.yaml` next to the prose, name it in `metadata["fcs.workflow"]` and declare its supported modes in `metadata["fcs.modes"]`. The [FCS workflow schema](../../../FlexServ-FCS/schemas/fcs-workflow.v1.schema.json) describes call and choice steps. Skill calls are limited to their owner’s scope. For example, the skill at `deploy/execute/skills/deployment-execute/SKILL.md` describes `edu.utexas.tacc.deployment.vllm.deploy.execute` alone. Put a workflow that spans toolsets in a namespace skill. The vLLM namespace uses visible namespace wrappers to reach top-level host and process tools. Read-only data a tool reads lives in its `conf/` directory. The full
+Tool skills live at `<toolset>/<tool>/skills/<name>/SKILL.md`. Namespace and toolset skills use `.skills/<name>/SKILL.md` under their respective owner. Give the skill the same frontmatter name as its directory. To publish a workflow, put `workflow.yaml` next to the prose, name it in `metadata["fcs.workflow"]` and declare its supported modes in `metadata["fcs.modes"]`. The [FCS workflow schema](../../../FlexServ-FCS/schemas/fcs-workflow.v1.schema.json) describes call and choice steps. Skill calls are limited to their owner’s scope. For example, the skill at `deploy/execute/skills/deployment-execute/SKILL.md` describes `io.flexserv.backend.vllm.deploy.execute` alone. Put a workflow that spans toolsets in a namespace skill. The vLLM namespace uses visible namespace wrappers to reach top-level host and process tools. Read-only data a tool reads lives in its `conf/` directory. The full
 syntax is the [FCS pack format](../../../FlexServ-FCS/docs/developer/PACK_FORMAT.md),
 [tool definitions](../../../FlexServ-FCS/docs/developer/TOOL_DEFINITION.md) and
 [toolset definitions](../../../FlexServ-FCS/docs/developer/TOOLSET_DEFINITION.md).
@@ -56,23 +57,30 @@ report before using the readiness output. Log collection through top-level
 `proc.logs` needs a separately authorized FAE call outside this skill’s scope.
 [Workflow and call examples](../user_guide/VLLM.md)
 
-## The two namespaces
+## Release namespaces
 
-The catalog holds 76 pack-authored tools, listed in [`tests/catalog-tools.txt`](../../tests/catalog-tools.txt).
-A test fails if a tool appears in any other namespace.
+The catalog test compares the four release trees against [`tests/catalog-tools.txt`](../../tests/catalog-tools.txt).
 
-| Namespace | Toolsets | Tools | Release |
-| --- | --- | --- | --- |
-| `io.tapis` | `access`, `access_credentials`, `apps`, `artifacts`, `context`, `files`, `flexserv`, `jobs`, `jobs_outputs`, `paths`, `pods`, `responses`, `ssh_authorized_keys`, `ssh_keypair`, `ssh_target`, `systems`, `systems_credentials`, `workflows` | 61 | `tapis-pack.zip` |
-| `edu.utexas.tacc.deployment.vllm` | `deploy` (`environment_inspect`, `recipe_index`, `recipe_resolve`, `prepare`, `plan`, `execute`, `monitor`, `cancel`, `observe_rank`, `start_rank`, `wait_ready`), `models` (`download`), `tasks` (`status`, `result`, `cancel`) | 15 | `vllm-pack.zip` |
+| Namespace | Toolsets | Release |
+| --- | --- | --- |
+| `io.flexserv.model` | `catalog`, `hf_hub`, `models`, `pools` | `model-pack.zip` |
+| `io.tapis` | `access`, `access_credentials`, `apps`, `artifacts`, `context`, `files`, `flexserv`, `jobs`, `jobs_outputs`, `paths`, `pods`, `responses`, `ssh_authorized_keys`, `ssh_keypair`, `ssh_target`, `systems`, `systems_credentials`, `workflows` | `tapis-pack.zip` |
+| `io.flexserv.backend.vllm` | `deploy`, `tasks`, `recipes` | `vllm-pack.zip` |
+| `io.flexserv.backend.sglang` | `recipes` | `sglang-pack.zip` |
 
-Neither namespace calls the other, so each pack loads alone.
+The model catalog serves engine references from its own pack. Each engine pack
+supplies the corresponding recipe detail in its own namespace.
 
 Read-only data:
 
-- The vLLM recipe catalog: `packs/vllm/edu/utexas/tacc/deployment/vllm/deploy/recipe_resolve/conf/`
+- The model pack's catalog config and generated discovery index live under
+  `packs/model/io/flexserv/model/catalog/conf/`.
+- Parsed vLLM and SGLang records live under their respective engine
+  namespace's `recipes/conf/recipes.json`. Each record contains recipe evidence,
+  source paths, and parsed options from the pinned upstream.
+- The vLLM recipe catalog: `packs/vllm/io/flexserv/backend/vllm/deploy/recipe_resolve/conf/`
   (`catalog.json`, `recipe.schema.json`).
-- The generated vLLM recipe index: `packs/vllm/edu/utexas/tacc/deployment/vllm/deploy/recipe_index/conf/`
+- The generated vLLM recipe index: `packs/vllm/io/flexserv/backend/vllm/deploy/recipe_index/conf/`
   (`hardware.json`, `vllm/index.json`, `vllm/models/<org>/<model>.json`).
 - The Tapis FlexServ app and job templates: `packs/tapis/io/tapis/flexserv/prepare/conf/`.
 
@@ -84,7 +92,9 @@ duplicated as pack scripts.
 | Native | Used by |
 | --- | --- |
 | `io.tapis.ops.*` (invisible) | Credential scanning, pack JSON reads, SSH key and target handling, workspaces, relative paths, upload artifacts (`io.tapis.artifacts.*`) |
-| `edu.utexas.tacc.deployment.vllm.ops.*` (invisible) | Reviewed deployment tools and the profile-based model transfer |
+| `io.flexserv.model.assets.query` (invisible) | Catalog and engine recipe reads bound to the immediate caller's verified pack |
+| `io.flexserv.model.hf_ops.*`, `io.flexserv.model.pool_ops.*` (invisible) | Scoped artifact download, verification and pool copies |
+| `io.flexserv.backend.vllm.ops.*` (invisible) | Reviewed deployment tools and the profile-based model transfer |
 | `host.info`, `host.metrics`, `proc.start`, `proc.wait_ready` | The vLLM namespace wrappers for rank observation, launch and readiness |
 | `task.{status, result, cancel}` | The Tapis `workflows` and the vLLM `tasks` status, result and cancel tools |
 

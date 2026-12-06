@@ -19,7 +19,9 @@ from urllib.parse import urlsplit
 import yaml
 
 SOURCE = Path(__file__).resolve().parents[1]
-NAMESPACE = "edu.utexas.tacc.deployment.vllm."
+NAMESPACE = "io.flexserv.backend.vllm."
+MODEL_NAMESPACE = "io.flexserv.model."
+PROMOTE = MODEL_NAMESPACE + "pools.promote"
 PIN = "cdaa86076eb4bd4638d5d3b43952fe1b0c263a9c"
 MODEL = "meta-llama/Llama-3.1-8B-Instruct"
 COMMIT = "a" * 40
@@ -177,11 +179,15 @@ async def main(args):
 async def qualify(args, base, port):
     store = base / "flexserv/models"
     store.mkdir(parents=True)
+    public_store = base / "public-models"
+    public_store.mkdir()
     directory = store / MODEL / COMMIT
     directory.mkdir(parents=True)
     (directory / "config.json.partial").write_bytes(FILE[:7])
     site = yaml.safe_load((SOURCE / "tests/fixtures/qualification-site/site_config.yaml").read_text())
     site["sets"]["model_store"]["value"] = [str(store / "**")]
+    site["sets"]["private_models"]["value"] = [str(store / "**")]
+    site["sets"]["public_models"]["value"] = [str(public_store / "**")]
     (base / "site_config.yaml").write_text(yaml.safe_dump(site))
     host = "http://127.0.0.1:" + str(port)
     endpoint = {"protocol": "rest", "base_url": host, "allow": [host + "/"], "methods": ["GET"],
@@ -206,16 +212,23 @@ async def qualify(args, base, port):
     (base / "policy.yaml").write_text(yaml.safe_dump({
         "apiVersion": "fcs.flexserv.tacc/v1", "kind": "Policy",
         "bindings": {"demo-user": "operator", "other-user": "operator"},
-        "tools": {"io.tapis.artifacts.put": "allow", "io.tapis.artifacts.delete": "allow"},
-        "profiles": {"operator": {"host": "deny", "http": {"@hf": "read", "@recipes": "read"}}},
+        "tools": {
+            "io.tapis.artifacts.put": "allow", "io.tapis.artifacts.delete": "allow",
+            PROMOTE: {"allow": True, "where": "request.agent == 'demo-user'"},
+        },
+        "profiles": {"operator": {
+            "host": "deny", "http": {"@hf": "read", "@recipes": "read"},
+            "files": {"@private_models": "write", "@public_models": "write"},
+        }},
     }))
     env = {key: value for key, value in os.environ.items()
            if not key.startswith(("FCS_", "FLEXSERV_", "MCP_")) and key != "PACK_TO_LOAD"}
     env.update(SCRATCH=str(base), QUALIFICATION_TOKEN=token, OTHER_TOKEN=other_token,
                MCP_BIND_ADDR="127.0.0.1:0", OUTPUT_LOG_ROOT=str(base / "logs"))
+    packs = [arg for pack in sorted(args.source.iterdir()) if pack.is_dir() for arg in ("--pack", str(pack.resolve()))]
     server = await asyncio.create_subprocess_exec(
         str(args.fcs.resolve()), "serve", "--allow-unsigned",
-        "--pack", str((args.source / "tapis").resolve()), "--pack", str((args.source / "vllm").resolve()),
+        *packs,
         "--site", str(base), "--identities", str(base / "ids"), "--job-dir", str(base),
         "--network-state", str(base / "network"), env=env,
         stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
@@ -234,7 +247,12 @@ async def qualify(args, base, port):
         task = asyncio.create_task(server.stderr.read())
         await asyncio.to_thread(check_shipped_skills, address, token, args.source)
         async def call(tool, obj):
-            name = tool if tool.startswith("task.") else NAMESPACE + tool
+            if tool.startswith("task."):
+                name = tool
+            elif tool.startswith("hf_hub."):
+                name = MODEL_NAMESPACE + tool
+            else:
+                name = NAMESPACE + tool
             return await asyncio.to_thread(mcp_call, address, token, name, obj)
         async def artifact(bearer, operation, params):
             return await asyncio.to_thread(mcp_call, address, bearer, "io.tapis.artifacts." + operation, params)
@@ -294,7 +312,7 @@ async def qualify(args, base, port):
             await asyncio.sleep(0.1)
         else:
             raise ValueError("transfer did not finish")
-        assert (await call("tasks.result", {"handle":handle}))["done"]
+        assert (await call("task.result", {"handle":handle}))["done"]
         assert (directory / "config.json").read_bytes() == FILE and not (directory / "config.json.partial").exists()
         verified = await call("hf_hub.verify", {"dir": str(directory), "commit": COMMIT, "files": FILES})
         assert verified == {"ok":True,"missing":[],"mismatched":[]}, verified
@@ -308,6 +326,20 @@ async def qualify(args, base, port):
         (directory / "config.json").write_bytes(FILE)
         verified = await call("hf_hub.verify", {"dir": str(directory), "commit": COMMIT, "files": FILES})
         assert verified["ok"] and (directory / ".flexserv-complete").read_text().strip() == COMMIT
+        selection = {"model_id": "FLEX:PRI:" + MODEL + "@" + COMMIT}
+        try:
+            await asyncio.to_thread(mcp_call, address, other_token, PROMOTE, selection)
+        except ToolFailure as error:
+            assert error.code in (2001, 2003), error
+        else:
+            raise AssertionError("An unauthorized principal could promote a private model")
+        assert not any(public_store.iterdir())
+        promoted = await asyncio.to_thread(mcp_call, address, token, PROMOTE, selection)
+        public_dir = Path(promoted["target_dir"])
+        assert public_dir.is_relative_to(public_store) and promoted["model_id"] == "FLEX:PUB:" + MODEL + "@" + COMMIT
+        assert (public_dir / "config.json").read_bytes() == (directory / "config.json").read_bytes() == FILE
+        assert (public_dir / ".flexserv-complete").read_text().strip() == COMMIT
+        print("Authenticated MCP rejected unauthorized promotion and retained the verified private checkpoint")
         bundle = await call("recipe.fetch", {"model_id": MODEL, "model_dir": str(directory)})
         assert bundle["source_sha"] == PIN and bundle["model_config"]["max_position_embeddings"] == 131072
         rank = {"address": "192.0.2.1", "interface": "ib0", "gpu_ids": ["0"], "free_vram_bytes_per_gpu": 80 * 1024**3, "free_host_memory_bytes": 64 * 1024**3}

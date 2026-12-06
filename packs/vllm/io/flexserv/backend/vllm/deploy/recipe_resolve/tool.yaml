@@ -1,0 +1,20 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Select a pinned recipe and variant from the host-owned, bounded catalog.
+spec:
+  input:
+    $ref: schemas/input.json
+  output:
+    $ref: schemas/output.json
+runtime:
+  visible: true
+steps:
+- id: operation
+  kind: call
+  tool: io.flexserv.backend.vllm.ops.recipe_resolve@1
+  input:
+    profile: local_vllm
+    input: ${{params}}
+result: ${{steps.operation}}

@@ -2,7 +2,7 @@
 
 The [v2 release contract (§§14–15)](../FCS-DESIGN-V2.md) assigns separate roles to the publisher, the approving site and the job bootstrap. A tag signs the inventory, the site approves its exact identity and primitive ceiling, and FAE pins the approved pack for each participating rank.
 
-The Pack workflow qualifies the two pack roots against the FCS commit identified by the
+The Pack workflow qualifies the release pack roots against the FCS commit identified by the
 repository variable `FCS_QUALIFICATION_REV`. FCS acceptance uses the reciprocal variable
 `FCS_PACK_QUALIFICATION_REV`. Set these to full reviewed commit SHAs once both revisions
 are available in their repositories. To qualify uncommitted paired checkouts locally, run
@@ -24,13 +24,13 @@ a tool's `bin/` entries and 0644 for data. Each archive has a whole-file SHA-256
 `pack-source.json` records the source commit, pack ids and versions. `release-assets.sha256`
 covers the published assets.
 
-Pull-request jobs in both repositories sign both test archives with a new temporary key and verify the same site policy, namespace ceilings and effective connection fingerprints.
+Pull-request jobs in both repositories sign the test archives with a new temporary key and verify the same site policy, namespace ceilings and effective connection fingerprints.
 
-Both jobs and the protected tag job load each approved ZIP individually and execute its own tool with the standalone `fcs call` command. This runs the authenticated MCP router in-process. Live job calls use FAE over signed MCP and per-run mTLS. For Tapis, `io.tapis.artifacts.put` stores a fixture payload and the verifier checks its byte count, SHA-256 and artifact ID. For vLLM, `edu.utexas.tacc.deployment.vllm.deploy.observe_rank` returns host information and metrics. A private test site supplies a temporary identity, the archive approvals and an empty outbound connection catalog. Each call must reject an unknown bearer and an independently substituted publisher key.
+Both jobs and the protected tag job load each approved ZIP individually and execute its own tool with the standalone `fcs call` command. This runs the authenticated MCP router in-process. Live job calls use FAE over signed MCP and per-run mTLS. Qualification checks Tapis artifact receipts, vLLM host observations, model catalog lookups, and paginated engine recipe browsing. A private test site supplies a temporary identity, the archive approvals and an empty outbound connection catalog. The fixture verifies rejected identities, a substituted publisher key and a modified model index.
 
 FCS acceptance on Linux x86-64 and arm64 also builds a static fixture executable, signs its ZIP and deletes the pack source. The two pinned Bubblewrap jobs require an authenticated call to that executable. The probe checks its inode against `/fcs/tool/bin/probe`, reads a random value from its signed data file, and verifies that the tool directory is mounted read-only and rejects file creation. The verifier also substitutes a publisher key and alters the executable inside the archive. Both calls must fail verification. [Bundled program qualification](../../scripts/qualify_bundled_program.py)
 
-The signing job verifies both release archives against the configured public key and test-site
+The signing job verifies all release archives against the configured public key and test-site
 ceilings with `fcs pack lint`. The publication helper checks the tag's commit, the exact
 set of uploaded assets, sizes and digests before publishing the draft. On a repeat run it
 compares the existing release to the current assets. [Release workflow](../../.github/workflows/build.yml)
@@ -54,9 +54,14 @@ the preceding contract release's asset digests against GitHub, runs `fcs schema 
 and compares the parser output on an unchanged vLLM version. `compatibility.json`
 records the preceding release. A null predecessor identifies the first release carrying
 these contracts, including the transition from earlier alpha tags.
+The model-pack migration compares the former vLLM download contracts against their
+explicit replacements in `io.flexserv.model` and records any moves in that report.
+The vLLM pack advances to version 2.0.0 for the namespace move. Its YAML API
+identifier remains `fcs.flexserv.tacc/v1`. The other tool IDs retain their normal
+compatibility checks.
 
 The [combined registry reference](../../../FlexServ-FCS/docs/developer/TOOL_REFERENCE.md)
-is generated from the native registry and these two pack roots. Update the reference
+is generated from the native registry and the release pack roots. Update the reference
 with changes to tool declarations or schemas and qualify the paired revisions together.
 
 The recipe source lock records both Git blob contents and RFC 8785 digests of the parsed YAML documents. The planner verifies recipe, taxonomy and strategy values against that lock when a caller supplies them. Update it from a reviewed checkout with `uv run scripts/lock_recipe_sources.py <checkout> <commit> <FCS recipe sources.json>`. Both component CI jobs compare every pinned Git blob and its parsed value using the Rust implementation.

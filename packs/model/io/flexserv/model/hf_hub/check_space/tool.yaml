@@ -1,0 +1,22 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Check storage for the pinned checkpoint and return its target directory.
+spec:
+  input:
+    $ref: io.flexserv.model.hf_ops.check_space@1#/spec/input
+  output:
+    $ref: io.flexserv.model.hf_ops.check_space@1#/spec/output
+runtime:
+  visible: true
+  fanout: rank0
+  requires:
+    files:
+      '@model_store': read
+steps:
+- id: result
+  kind: call
+  tool: io.flexserv.model.hf_ops.check_space@1
+  input: ${{params}}
+result: ${{steps.result}}

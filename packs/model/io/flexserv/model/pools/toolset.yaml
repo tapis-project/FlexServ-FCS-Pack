@@ -1,0 +1,15 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Copy verified checkpoints between the site-approved model pools.
+spec:
+  uses_sets:
+    private_models: site
+    public_models: site
+runtime:
+  visible: true
+  requires:
+    files:
+      '@private_models': write
+      '@public_models': write

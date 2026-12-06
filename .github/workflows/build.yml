@@ -31,6 +31,24 @@ jobs:
           ref: cdaa86076eb4bd4638d5d3b43952fe1b0c263a9c
           path: .ci-tools/vllm-recipes
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: sgl-project/sglang
+          ref: 297e54fd105e974cdf401e5b4d20253a22c16f90
+          path: .ci-tools/sglang
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/model-catalog/package-lock.json
+      - name: Verify the generated model catalog and engine recipes
+        run: |
+          python3 -m venv .ci-tools/python
+          .ci-tools/python/bin/pip install -r tools/model-catalog/requirements.txt -r .ci-tools/FlexServ-FCS/python/requirements.txt -r .ci-tools/FlexServ-FCS/tests/requirements.txt
+          npm ci --prefix tools/model-catalog --ignore-scripts
+          .ci-tools/python/bin/python scripts/build_model_engine_index.py --check \
+            --vllm-recipes .ci-tools/vllm-recipes --sglang .ci-tools/sglang
       - name: Build the pinned FCS
         working-directory: .ci-tools/FlexServ-FCS
         env:
@@ -39,10 +57,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y protobuf-compiler libprotobuf-dev clang
           cargo build --locked --bins
-      - name: Test and load both pack roots and ZIPs
+      - name: Test and load pack roots and ZIPs
         run: |
-          python3 -m venv .ci-tools/python
-          .ci-tools/python/bin/pip install -r .ci-tools/FlexServ-FCS/python/requirements.txt -r .ci-tools/FlexServ-FCS/tests/requirements.txt
           .ci-tools/python/bin/python -m unittest discover -s tests -p '*.py'
           FCS_RECIPE_CHECKOUT="$GITHUB_WORKSPACE/.ci-tools/vllm-recipes" cargo test --locked --manifest-path .ci-tools/FlexServ-FCS/Cargo.toml --test recipe_lock -- --ignored
           .ci-tools/python/bin/python scripts/qualify_packs.py --fcs .ci-tools/FlexServ-FCS/target/debug/fcs

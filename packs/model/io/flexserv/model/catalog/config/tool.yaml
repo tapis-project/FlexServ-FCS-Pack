@@ -1,0 +1,32 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Read the signed model catalog configuration.
+spec:
+  input:
+    type: object
+    additionalProperties: false
+  output:
+    type: object
+    additionalProperties: false
+    properties:
+      pack_version:
+        type: string
+      pack_digest:
+        type: string
+        pattern: ^[a-f0-9]{64}$
+      config:
+        type: object
+    required:
+    - pack_version
+    - pack_digest
+    - config
+runtime:
+  visible: true
+steps:
+- id: result
+  kind: call
+  tool: io.flexserv.model.assets.query@1
+  input: ${{params}}
+result: ${{steps.result}}

@@ -8,18 +8,20 @@ At startup the registry resolves each declared polling dependency to its exact v
 | Release ZIP | Source root | Namespace | Use it for |
 | --- | --- | --- | --- |
 | `tapis-pack.zip` | `packs/tapis` | `io.tapis` | 61 tools for Tapis REST calls, SSH credentials and provisioning. |
-| `vllm-pack.zip` | `packs/vllm` | `edu.utexas.tacc.deployment.vllm` | 15 tools for reviewed deployment, shared model download, rank launch and task control. Includes two FAE workflow skills. |
+| `model-pack.zip` | `packs/model` | `io.flexserv.model` | Catalog discovery, engine coverage, and model management. |
+| `vllm-pack.zip` | `packs/vllm` | `io.flexserv.backend.vllm` | vLLM recipe browsing, reviewed deployment, rank launch and task control. |
+| `sglang-pack.zip` | `packs/sglang` | `io.flexserv.backend.sglang` | Read-only SGLang cookbook browsing. |
 
-The two packs have disjoint namespaces. Neither calls the other, so each can be
-selected alone or both together. Do not load a source root alongside the ZIP built
-from it. Job pack preparation accepts one to sixteen selections. The loader rejects namespace, version or ownership conflicts.
+The model pack can serve catalog reads on its own. Load the engine pack for the recipe details you want to browse. Select either a source root or its release ZIP for each namespace. Job pack preparation accepts one to sixteen selections and the loader checks namespace, version, and ownership conflicts.
 
 From this repository root, lint the unsigned development sources with the matching `fcs` binary.
 
 ```sh
 FCS="$PWD/../FlexServ-FCS/target/debug/fcs"
 "$FCS" pack lint packs/tapis
+"$FCS" pack lint packs/model
 "$FCS" pack lint packs/vllm
+"$FCS" pack lint packs/sglang
 ```
 
 Supply `--site "$FCS_SITE"` for the host-specific result. A malformed definition or broken trust chain fails the load. A valid tool can be unavailable when the site lacks a required set or denies an effect. Inspect its availability and its dependents’ `blocked_by` before starting a workflow. `runtime.visible` controls discovery and `enabled` controls execution, including calls from another tool. [Load outcomes and policy (§§15–16)](../FCS-DESIGN-V2.md)
@@ -38,7 +40,9 @@ admission. Then validate each approved archive with the same FCS build the job u
 
 ```sh
 fcs pack lint tapis-pack.zip --site "$FCS_SITE"
+fcs pack lint model-pack.zip --site "$FCS_SITE"
 fcs pack lint vllm-pack.zip --site "$FCS_SITE"
+fcs pack lint sglang-pack.zip --site "$FCS_SITE"
 ```
 
 FAE pins the site-approved entries into the job bootstrap. An upgrade requires a new
@@ -56,7 +60,7 @@ For managed jobs, `fcs pack prepare REQUEST.json --site "$FCS_SITE"` stages the 
 
 ## Discover workflow skills
 
-Read the skill catalog from rank zero over authenticated MCP. `skills/list` and `skills/get` return the skill frontmatter and advertise the files, sizes and SHA-256 digests. Read the workflow filename and supported modes from the descriptor’s `metadata` map. Read the returned URIs with `resources/read` or list files with `resources/directory/read`. A tool skill such as `skill://edu.utexas.tacc.deployment.vllm/deploy/execute/deployment-execute/SKILL.md` describes only its owning tool. For deployment, the namespace resource is `skill://edu.utexas.tacc.deployment.vllm/deploy-vllm/workflow.yaml`. FAE verifies the digest and executes the steps in the selected mode. Every call still needs admission. Job registration binds the manifest, including skill digests, across ranks. [Skill routing and scope (§10)](../FCS-DESIGN-V2.md)
+Read the skill catalog from rank zero over authenticated MCP. `skills/list` and `skills/get` return the skill frontmatter and advertise the files, sizes and SHA-256 digests. Read the workflow filename and supported modes from the descriptor’s `metadata` map. Read the returned URIs with `resources/read` or list files with `resources/directory/read`. A tool skill such as `skill://io.flexserv.backend.vllm/deploy/execute/deployment-execute/SKILL.md` describes only its owning tool. For deployment, the namespace resource is `skill://io.flexserv.backend.vllm/deploy-vllm/workflow.yaml`. FAE verifies the digest and executes the steps in the selected mode. Every call still needs admission. Job registration binds the manifest, including skill digests, across ranks. [Skill routing and scope (§10)](../FCS-DESIGN-V2.md)
 
 ## Tapis provision and run
 

@@ -1,0 +1,292 @@
+{
+  "schema_version": "flexserv-model-catalog-v1",
+  "catalog_version": "2026-12-03.1",
+  "capability_matrix_version": "flexserv-backend-capabilities-v1",
+  "engine_model_index": {"file": "engine_model_index.json", "schema_version": 2},
+  "allowed_quantized_model_providers": ["unsloth"],
+  "task_types": [
+    {
+      "id": "llm_vlm",
+      "label": "LLM / VLM",
+      "variants": [
+        {
+          "id": "text_generation",
+          "resolved_task_variant": "text_generation",
+          "label": "Text Generation",
+          "hugging_face_pipeline_tags": ["text-generation"],
+          "api_capabilities": ["/v1/chat/completions", "/v1/responses", "/v1/completions"],
+          "backend_candidates": [
+            {"backend_type":"native","runtime_core":"mistral.rs","validation_policy":"artifact_and_runtime"},
+            {"backend_type":"vllm","runtime_core":"vLLM","validation_policy":"artifact_runtime_and_api"},
+            {"backend_type":"sglang","runtime_core":"SGLang","validation_policy":"artifact_runtime_and_api"},
+            {"backend_type":"transformers","runtime_core":"Transformers pipeline","validation_policy":"artifact_runtime_and_api"}
+          ]
+        },
+        {
+          "id": "image_text_to_text",
+          "resolved_task_variant": "image_text_to_text",
+          "label": "Image → Text",
+          "hugging_face_pipeline_tags": ["image-text-to-text"],
+          "api_capabilities": ["/v1/chat/completions", "/v1/responses"],
+          "backend_candidates": [
+            {"backend_type":"native","runtime_core":"mistral.rs","validation_policy":"artifact_and_runtime"},
+            {"backend_type":"vllm","runtime_core":"vLLM","validation_policy":"artifact_runtime_and_api"},
+            {"backend_type":"sglang","runtime_core":"SGLang","validation_policy":"artifact_runtime_and_api"},
+            {"backend_type":"transformers","runtime_core":"Transformers pipeline","validation_policy":"artifact_runtime_and_api"}
+          ]
+        },
+        {
+          "id": "any_to_any",
+          "resolved_task_variant": "any_to_any",
+          "label": "Any → Any",
+          "hugging_face_pipeline_tags": ["any-to-any"],
+          "api_capabilities": ["/v1/chat/completions", "/v1/responses"],
+          "backend_candidates": [
+            {"backend_type":"native","runtime_core":"mistral.rs","validation_policy":"artifact_and_runtime"},
+            {"backend_type":"vllm","runtime_core":"vLLM","validation_policy":"artifact_runtime_and_api"},
+            {"backend_type":"sglang","runtime_core":"SGLang","validation_policy":"artifact_runtime_and_api"},
+            {"backend_type":"transformers","runtime_core":"Transformers pipeline","validation_policy":"artifact_runtime_and_api"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pooling",
+      "label": "Pooling",
+      "variants": [
+        {
+          "id": "embeddings",
+          "resolved_task_variant": "embeddings",
+          "label": "Embeddings",
+          "sub_variants": ["text_embedding", "image_embedding"],
+          "hugging_face_pipeline_tags": ["feature-extraction", "sentence-similarity", "image-feature-extraction"],
+          "api_capabilities": ["/v1/pooling", "/v1/embeddings"],
+          "backend_candidates": [
+            {"backend_type":"native","runtime_core":"pooling core","validation_policy":"artifact_and_runtime"},
+            {"backend_type":"vllm","runtime_core":"vLLM","validation_policy":"artifact_runtime_and_api"},
+            {"backend_type":"sglang","runtime_core":"SGLang","validation_policy":"artifact_runtime_and_api"},
+            {"backend_type":"transformers","runtime_core":"Transformers pipeline","validation_policy":"artifact_runtime_and_api"}
+          ]
+        },
+        {
+          "id": "classification",
+          "resolved_task_variant": "classification",
+          "label": "Classification",
+          "sub_variants": ["text_classification"],
+          "hugging_face_pipeline_tags": ["text-classification"],
+          "api_capabilities": ["/v1/pooling", "/v1/classify"],
+          "backend_candidates": [
+            {"backend_type":"native","runtime_core":"pooling core","validation_policy":"artifact_and_runtime"},
+            {"backend_type":"vllm","runtime_core":"vLLM","validation_policy":"artifact_runtime_and_api"},
+            {"backend_type":"sglang","runtime_core":"SGLang","validation_policy":"artifact_runtime_and_api"},
+            {"backend_type":"transformers","runtime_core":"Transformers pipeline","validation_policy":"artifact_runtime_and_api"}
+          ]
+        },
+        {
+          "id": "rerank_scoring",
+          "resolved_task_variant": "ranking",
+          "label": "Rerank / Scoring",
+          "sub_variants": ["text_ranking"],
+          "hugging_face_pipeline_tags": ["text-ranking"],
+          "api_capabilities": ["/v1/rerank", "/v1/score"],
+          "backend_candidates": [
+            {"backend_type":"native","runtime_core":"pooling core","validation_policy":"artifact_and_runtime"},
+            {"backend_type":"vllm","runtime_core":"vLLM","validation_policy":"artifact_runtime_and_api"},
+            {"backend_type":"sglang","runtime_core":"SGLang","validation_policy":"artifact_runtime_and_api"},
+            {"backend_type":"transformers","runtime_core":"Transformers pipeline","validation_policy":"artifact_runtime_and_api"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "audio_recognition",
+      "label": "Audio Recognition",
+      "variants": [
+        {
+          "id": "asr",
+          "resolved_task_variant": "asr",
+          "label": "ASR",
+          "hugging_face_pipeline_tags": ["automatic-speech-recognition"],
+          "api_capabilities": ["/v1/audio/transcriptions", "/v1/audio/translations"],
+          "backend_candidates": [
+            {"backend_type":"native","runtime_core":"ASR core","validation_policy":"artifact_and_runtime"},
+            {"backend_type":"vllm","runtime_core":"vLLM","validation_policy":"artifact_runtime_and_api"},
+            {"backend_type":"transformers","runtime_core":"Transformers pipeline","validation_policy":"artifact_runtime_and_api"},
+            {"backend_type":"sglang","runtime_core":"SGLang","validation_policy":"explicit_model_and_api"}
+          ]
+        },
+        {
+          "id": "realtime_asr",
+          "resolved_task_variant": "asr",
+          "label": "Realtime ASR",
+          "hugging_face_pipeline_tags": ["automatic-speech-recognition"],
+          "api_capabilities": ["/v1/realtime"],
+          "backend_candidates": [
+            {"backend_type":"native","runtime_core":"ASR core","validation_policy":"artifact_and_runtime"},
+            {"backend_type":"vllm","runtime_core":"vLLM","validation_policy":"artifact_runtime_and_api"},
+            {"backend_type":"transformers","runtime_core":"Transformers pipeline","validation_policy":"artifact_runtime_and_api"},
+            {"backend_type":"sglang","runtime_core":"SGLang","validation_policy":"explicit_model_and_api"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "audio_generation",
+      "label": "Audio Generation",
+      "variants": [
+        {
+          "id": "text_to_audio",
+          "resolved_task_variant": "text_to_audio",
+          "label": "Text to Audio",
+          "hugging_face_pipeline_tags": ["text-to-audio"],
+          "api_capabilities": [],
+          "backend_candidates": [
+            {"backend_type":"native","runtime_core":"mistral.rs","validation_policy":"explicit_speech_architecture"},
+            {"backend_type":"transformers","runtime_core":"Transformers pipeline","validation_policy":"artifact_runtime_and_api"}
+          ]
+        },
+        {
+          "id": "text_to_speech",
+          "resolved_task_variant": "text_to_speech",
+          "label": "Text to Speech",
+          "hugging_face_pipeline_tags": ["text-to-speech"],
+          "api_capabilities": [],
+          "backend_candidates": [
+            {"backend_type":"native","runtime_core":"mistral.rs","validation_policy":"explicit_speech_architecture"},
+            {"backend_type":"transformers","runtime_core":"Transformers pipeline","validation_policy":"artifact_runtime_and_api"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "yolo",
+      "label": "YOLO",
+      "variants": [
+        {
+          "id": "object_detection",
+          "resolved_task_variant": "detect",
+          "label": "Object Detection",
+          "hugging_face_pipeline_tags": ["object-detection"],
+          "api_capabilities": ["/v1/yolo/infer"],
+          "backend_candidates": [
+            {"backend_type":"native","runtime_core":"YOLO core","validation_policy":"artifact_and_runtime"},
+            {"backend_type":"transformers","runtime_core":"Ultralytics wrapper","validation_policy":"explicit_wrapper_and_runtime"}
+          ]
+        },
+        {
+          "id": "segmentation",
+          "resolved_task_variant": "segment",
+          "label": "Segmentation",
+          "hugging_face_pipeline_tags": ["image-segmentation"],
+          "api_capabilities": ["/v1/yolo/infer"],
+          "backend_candidates": [
+            {"backend_type":"native","runtime_core":"YOLO core","validation_policy":"artifact_and_runtime"},
+            {"backend_type":"transformers","runtime_core":"Ultralytics wrapper","validation_policy":"explicit_wrapper_and_runtime"}
+          ]
+        },
+        {
+          "id": "obb",
+          "resolved_task_variant": "obb",
+          "label": "OBB",
+          "hugging_face_pipeline_tags": [],
+          "api_capabilities": ["/v1/yolo/infer"],
+          "backend_candidates": [
+            {"backend_type":"native","runtime_core":"YOLO core","validation_policy":"artifact_and_runtime"},
+            {"backend_type":"transformers","runtime_core":"Ultralytics wrapper","validation_policy":"explicit_wrapper_and_runtime"}
+          ]
+        },
+        {
+          "id": "pose",
+          "resolved_task_variant": "pose",
+          "label": "Pose",
+          "hugging_face_pipeline_tags": [],
+          "api_capabilities": ["/v1/yolo/infer"],
+          "backend_candidates": [
+            {"backend_type":"native","runtime_core":"YOLO core","validation_policy":"artifact_and_runtime"},
+            {"backend_type":"transformers","runtime_core":"Ultralytics wrapper","validation_policy":"explicit_wrapper_and_runtime"}
+          ]
+        },
+        {
+          "id": "classification",
+          "resolved_task_variant": "classify",
+          "label": "Classification",
+          "hugging_face_pipeline_tags": ["image-classification"],
+          "api_capabilities": ["/v1/yolo/infer"],
+          "backend_candidates": [
+            {"backend_type":"native","runtime_core":"YOLO core","validation_policy":"artifact_and_runtime"},
+            {"backend_type":"transformers","runtime_core":"Ultralytics wrapper","validation_policy":"explicit_wrapper_and_runtime"}
+          ]
+        }
+      ]
+    }
+  ],
+  "trusted_publishers": [
+    {"id":"Qwen","display_name":"Qwen","aliases":["qwen"],"family_prefixes":["Qwen2","Qwen2.5","Qwen3"]},
+    {"id":"meta-llama","display_name":"Meta Llama","aliases":["meta-llama"],"family_prefixes":["Llama-2","Llama-3","Llama-3.1","Llama-3.2","Llama-3.3","Llama-4"]},
+    {"id":"meta-models","display_name":"Meta","aliases":["meta-models"],"family_prefixes":["Muse-Glimmer"]},
+    {"id":"google","display_name":"Google","aliases":["google"],"family_prefixes":["gemma","gemma-2","gemma-3","t5","flan-t5"]},
+    {"id":"mistralai","display_name":"Mistral AI","aliases":["mistralai"],"family_prefixes":["Mistral","Mixtral","Ministral","Codestral","Pixtral"]},
+    {"id":"microsoft","display_name":"Microsoft","aliases":["microsoft"],"family_prefixes":["Phi","Florence"]},
+    {"id":"deepseek-ai","display_name":"DeepSeek","aliases":["deepseek-ai"],"family_prefixes":["DeepSeek"]},
+    {"id":"nvidia","display_name":"NVIDIA","aliases":["nvidia"],"family_prefixes":["Nemotron","NVLM"]},
+    {"id":"ibm-granite","display_name":"IBM Granite","aliases":["ibm-granite"],"family_prefixes":["granite"]},
+    {"id":"sentence-transformers","display_name":"Sentence Transformers","aliases":["sentence-transformers"],"family_prefixes":[]},
+    {"id":"BAAI","display_name":"BAAI","aliases":["baai"],"family_prefixes":["bge"]},
+    {"id":"jinaai","display_name":"Jina AI","aliases":["jinaai"],"family_prefixes":["jina"]},
+    {"id":"openai","display_name":"OpenAI","aliases":["openai"],"family_prefixes":["whisper"]},
+    {"id":"facebook","display_name":"Meta Research","aliases":["facebook"],"family_prefixes":["wav2vec","hubert","musicgen"]},
+    {"id":"suno","display_name":"Suno","aliases":["suno"],"family_prefixes":["bark"]},
+    {"id":"coqui","display_name":"Coqui","aliases":["coqui"],"family_prefixes":["XTTS"]},
+    {"id":"Ultralytics","display_name":"Ultralytics","aliases":["ultralytics"],"family_prefixes":["YOLO"]},
+    {"id":"ai-sage","display_name":"AI Sage","family_prefixes":["GigaChat"]},
+    {"id":"arcee-ai","display_name":"Arcee AI","family_prefixes":["Trinity"]},
+    {"id":"baidu","display_name":"Baidu","family_prefixes":["ERNIE","Unlimited-OCR"]},
+    {"id":"bharatgenai","display_name":"BharatGen","family_prefixes":["Param"]},
+    {"id":"black-forest-labs","display_name":"Black Forest Labs","family_prefixes":["FLUX"]},
+    {"id":"bosonai","display_name":"Boson AI","family_prefixes":["higgs-audio"]},
+    {"id":"ByteDance-Seed","display_name":"ByteDance Seed","family_prefixes":["Seed-OSS"]},
+    {"id":"circlestone-labs","display_name":"CircleStone Labs","family_prefixes":["Anima"]},
+    {"id":"Cloudflare","display_name":"Cloudflare","family_prefixes":["clef"]},
+    {"id":"deepreinforce-ai","display_name":"DeepReinforce","family_prefixes":["Ornith"]},
+    {"id":"dots-studio","display_name":"Dots Studio","family_prefixes":["dots"]},
+    {"id":"Efficient-Large-Model","display_name":"Efficient Large Model","family_prefixes":["SANA","LongLive"]},
+    {"id":"fishaudio","display_name":"Fish Audio","family_prefixes":["drama","s2"]},
+    {"id":"ideogram-ai","display_name":"Ideogram","family_prefixes":["ideogram"]},
+    {"id":"IFM","display_name":"Institute of Foundation Models","family_prefixes":["Jais","K2-Horizon"]},
+    {"id":"inclusionAI","display_name":"InclusionAI","family_prefixes":["Ling","Ring","LLaDA","Ming"]},
+    {"id":"IndexTeam","display_name":"IndexTeam","family_prefixes":["IndexTTS"]},
+    {"id":"internlm","display_name":"InternLM","family_prefixes":["Intern-S"]},
+    {"id":"IQuestLab","display_name":"IQuestLab","family_prefixes":["IQuest"]},
+    {"id":"jdopensource","display_name":"JD Open Source","family_prefixes":["JoyAI"]},
+    {"id":"JetBrains","display_name":"JetBrains","family_prefixes":["Mellum"]},
+    {"id":"kandinskylab","display_name":"Kandinsky Lab","family_prefixes":["Kandinsky"]},
+    {"id":"krea","display_name":"Krea","family_prefixes":["Krea"]},
+    {"id":"Lightricks","display_name":"Lightricks","family_prefixes":["LTX"]},
+    {"id":"LiquidAI","display_name":"Liquid AI","family_prefixes":["LFM"]},
+    {"id":"meituan-longcat","display_name":"Meituan LongCat","family_prefixes":["LongCat"]},
+    {"id":"mindlab-research","display_name":"MindLab Research","family_prefixes":["Macaron"]},
+    {"id":"MiniMaxAI","display_name":"MiniMax","family_prefixes":["MiniMax"]},
+    {"id":"moonshotai","display_name":"Moonshot AI","family_prefixes":["Kimi"]},
+    {"id":"openbmb","display_name":"OpenBMB","family_prefixes":["MiniCPM"]},
+    {"id":"OpenGVLab","display_name":"OpenGVLab","family_prefixes":["InternVL"]},
+    {"id":"OpenMOSS-Team","display_name":"OpenMOSS","family_prefixes":["MOSS","MOVA"]},
+    {"id":"ornith-ai","display_name":"Ornith AI","family_prefixes":["Ornith"]},
+    {"id":"PaddlePaddle","display_name":"PaddlePaddle","family_prefixes":["PaddleOCR"]},
+    {"id":"perplexity-ai","display_name":"Perplexity AI","family_prefixes":["pplx-decider"]},
+    {"id":"pfnet","display_name":"Preferred Networks","family_prefixes":["plamo"]},
+    {"id":"poolside","display_name":"Poolside","family_prefixes":["Laguna"]},
+    {"id":"RecursiveSI","display_name":"Recursive Superintelligence","family_prefixes":["flint"]},
+    {"id":"reflection","display_name":"Reflection AI","family_prefixes":["Beam"]},
+    {"id":"robbyant","display_name":"Ant Group Robbyant","family_prefixes":["lingbot"]},
+    {"id":"sensenova","display_name":"SenseNova","family_prefixes":["SenseNova"]},
+    {"id":"stabilityai","display_name":"Stability AI","family_prefixes":["stable-audio","stable-diffusion"]},
+    {"id":"stepfun-ai","display_name":"StepFun","family_prefixes":["Step"]},
+    {"id":"tencent","display_name":"Tencent","family_prefixes":["Hy3","Hy4","Hy-Nomas","Hunyuan"]},
+    {"id":"thinkingmachines","display_name":"Thinking Machines Lab","family_prefixes":["Inkling"]},
+    {"id":"Tongyi-MAI","display_name":"Tongyi MAI","family_prefixes":["Z-Image"]},
+    {"id":"vllm-sr","display_name":"vLLM Semantic Router","family_prefixes":["d3"]},
+    {"id":"Wan-AI","display_name":"Wan","family_prefixes":["Wan"]},
+    {"id":"XiaomiMiMo","display_name":"Xiaomi MiMo","family_prefixes":["MiMo"]},
+    {"id":"zai-org","display_name":"Z.ai","family_prefixes":["GLM","Glyph"]}
+  ]
+}

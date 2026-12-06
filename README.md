@@ -1,13 +1,15 @@
 # FlexServ Capability Pack
 
-This repository publishes the signed packs that the FlexServ Capability Server (`fcs`) loads at startup. The release catalog has **76 pack-authored tools** in two namespaces.
+This repository publishes the signed packs that the FlexServ Capability Server (`fcs`) loads at startup.
 
-| Pack root | Namespace | Release | Count | Capabilities |
-| --- | --- | --- | ---: | --- |
-| `packs/tapis` | `io.tapis` | `tapis-pack.zip` | 61 | Tenant-scoped REST calls, SSH credential setup, generic Tapis provisioning and FlexServ job submission. |
-| `packs/vllm` | `edu.utexas.tacc.deployment.vllm` | `vllm-pack.zip` | 15 | Reviewed recipe browsing and deployment, shared model download, task controls, and rank observation, launch and readiness. |
+| Pack root | Namespace | Release | Capabilities |
+| --- | --- | --- | --- |
+| `packs/model` | `io.flexserv.model` | `model-pack.zip` | Model catalog, engine coverage and shared model management. |
+| `packs/vllm` | `io.flexserv.backend.vllm` | `vllm-pack.zip` | Parsed vLLM recipes, deployment, task controls, and rank observation, launch and readiness. |
+| `packs/sglang` | `io.flexserv.backend.sglang` | `sglang-pack.zip` | Read-only browsing of parsed SGLang cookbook recipes. |
+| `packs/tapis` | `io.tapis` | `tapis-pack.zip` | Tenant-scoped REST calls, SSH credential setup, generic Tapis provisioning and FlexServ job submission. |
 
-The vLLM pack also publishes the `download-model` and `deploy-vllm` workflow skills. FAE reads their workflow resources and calls tools within the vLLM namespace. These include the Pack wrappers and the FCS-native model, recipe and planning tools registered under that namespace. Loading a pack registers its definitions. Execution requires the corresponding site grants.
+The model pack publishes the `download-model` workflow skill. The vLLM pack publishes `deploy-vllm`. FAE reads each workflow resource and calls the tools in its owning namespace. Loading a pack registers its definitions. Execution requires the corresponding site grants.
 
 The v2 architecture uses `apiVersion: fcs.flexserv.tacc/v1` for pack definitions. FCS dispatches the verified definitions directly. The complete design, including examples, protocol contracts, migration and acceptance criteria, is available in this repository. [FCS v2 design](docs/FCS-DESIGN-V2.md)
 

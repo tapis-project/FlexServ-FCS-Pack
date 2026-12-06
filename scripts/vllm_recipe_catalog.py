@@ -314,7 +314,7 @@ def resolve(catalog, model_id, preferred_recipe_model_id=None):
 # The serving projection the pack ships: `deploy.recipe_resolve`'s read-only recipe catalog.
 SERVING_CATALOG = (
     Path(__file__).resolve().parents[1]
-    / "packs/vllm/edu/utexas/tacc/deployment/vllm/deploy/recipe_resolve/conf/catalog.json"
+    / "packs/vllm/io/flexserv/backend/vllm/deploy/recipe_resolve/conf/catalog.json"
 )
 
 

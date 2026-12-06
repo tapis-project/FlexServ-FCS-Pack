@@ -1,6 +1,6 @@
 # User guide
 
-Use the matching FCS build for either signed pack. The Tapis pack contains 61 authored tools. The vLLM pack contains 15 authored tools and the `download-model` and `deploy-vllm` workflow skills.
+Use the matching FCS build for signed releases. The model pack publishes the shared catalog and model management. Load the vLLM or SGLang engine pack for its parsed recipes. The vLLM pack also serves deployment workflows. Use the Tapis pack for tenant REST operations and provisioning.
 
 1. [Select, verify and load packs](LOADING.md).
 2. Configure the [FCS host](../../../FlexServ-FCS/docs/user_guide/CONFIGURATION.md).

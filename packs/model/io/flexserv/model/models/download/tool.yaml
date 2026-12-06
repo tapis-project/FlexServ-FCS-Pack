@@ -1,0 +1,58 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Prepare and verify one immutable shared checkpoint across the frozen FCS cohort.
+spec:
+  input:
+    $ref: schemas/input.json
+  output:
+    $ref: schemas/output.json
+runtime:
+  visible: true
+  fanout: per_rank
+  world: fixed
+  execution: long_running
+  limits:
+    wall_clock: 7200s
+    calls: 64
+steps:
+- id: runtime
+  kind: call
+  tool: io.flexserv.backend.vllm.ops.hf_runtime_inspect@1
+  input:
+    profile: shared_hf
+    input: {}
+- id: model
+  kind: call
+  tool: io.flexserv.backend.vllm.ops.model_resolve@1
+  input:
+    profile: shared_hf
+    input: ${{params}}
+- id: preflight
+  kind: call
+  tool: io.flexserv.backend.vllm.ops.hf_collective_preflight@1
+  input:
+    profile: shared_hf
+    input:
+      model: ${{steps.model}}
+      runtime: ${{steps.runtime}}
+- id: transfer
+  kind: call
+  tool: io.flexserv.backend.vllm.ops.hf_collective_transfer@1
+  input:
+    profile: shared_hf
+    input:
+      collective:
+        collective_ref: ${{steps.preflight.collective_ref}}
+- id: checkpoint
+  kind: call
+  tool: io.flexserv.backend.vllm.ops.hf_collective_finalize@1
+  input:
+    profile: shared_hf
+    input:
+      collective:
+        collective_ref: ${{steps.preflight.collective_ref}}
+result:
+  checkpoint: ${{steps.checkpoint}}
+  workflow_id: ${{fcs.root_call_id}}

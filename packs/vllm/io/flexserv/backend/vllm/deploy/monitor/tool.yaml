@@ -1,0 +1,18 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Report the state, readiness and endpoint of an owned vLLM deployment.
+spec:
+  input:
+    $ref: io.flexserv.backend.vllm.ops.monitor@1#/spec/input
+  output:
+    $ref: io.flexserv.backend.vllm.ops.monitor@1#/spec/output
+runtime:
+  visible: true
+steps:
+- id: run
+  kind: call
+  tool: io.flexserv.backend.vllm.ops.monitor@1
+  input: ${{params}}
+result: ${{steps.run}}

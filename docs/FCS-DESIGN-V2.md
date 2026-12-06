@@ -504,16 +504,16 @@ An FCS-Pack is a directory tree, maintained outside the FCS codebase, holding to
 ### Layout
 
 ```text
-edu/utexas/tacc/deployment/vllm/       # namespace edu.utexas.tacc.deployment.vllm
+io/flexserv/backend/vllm/       # namespace io.flexserv.backend.vllm
   pack.yaml                            # id, version, publisher, digest of every file, signature
   .skills/deploy-vllm/                 # namespace-level skill
     SKILL.md
     workflow.yaml
-  hf_hub/                              # toolset edu.utexas.tacc.deployment.vllm.hf_hub
+  hf_hub/                              # toolset io.flexserv.backend.vllm.hf_hub
     toolset.yaml
     policy.yaml                        # optional: narrows every tool in the toolset
     .skills/download-model/SKILL.md
-    hfget/                             # tool edu.utexas.tacc.deployment.vllm.hf_hub.hfget
+    hfget/                             # tool io.flexserv.backend.vllm.hf_hub.hfget
       tool.yaml
       policy.yaml                      # optional: narrows this tool
       skills/usage/SKILL.md
@@ -530,11 +530,11 @@ This replaces the v1alpha3 layout (`payload/manifest.json`, `payload/checksums.s
 
 | Thing | Id formed from | Example |
 | --- | --- | --- |
-| Namespace | Dotted path down to the directory holding `pack.yaml` | `edu.utexas.tacc.deployment.vllm` |
-| Toolset | Namespace + the directory holding `toolset.yaml` | `edu.utexas.tacc.deployment.vllm.hf_hub` |
-| Tool | Toolset + the directory holding `tool.yaml` | `edu.utexas.tacc.deployment.vllm.hf_hub.hfget` |
+| Namespace | Dotted path down to the directory holding `pack.yaml` | `io.flexserv.backend.vllm` |
+| Toolset | Namespace + the directory holding `toolset.yaml` | `io.flexserv.backend.vllm.hf_hub` |
+| Tool | Toolset + the directory holding `tool.yaml` | `io.flexserv.backend.vllm.hf_hub.hfget` |
 | Short name | `<toolset>.<tool>`, resolved within the caller's namespace | `hf_hub.hfget` |
-| Skill | The URI routing rule in Section 10 | `skill://edu.utexas.tacc.deployment.vllm/hf_hub/hfget/usage/SKILL.md` |
+| Skill | The URI routing rule in Section 10 | `skill://io.flexserv.backend.vllm/hf_hub/hfget/usage/SKILL.md` |
 
 Segments are lowercase `[a-z0-9_]`. Lint rejects a `name` or `toolset` field in any YAML.
 
@@ -572,7 +572,7 @@ At startup the registry builds the manifest: every tool, toolset and skill in ca
 A toolset is the unit of versioning, packaging and default policy. It declares the sets its tools may touch, a ceiling (its runtime.requires) on their combined requirements, and defaults for its tools.
 
 ```yaml
-# edu/utexas/tacc/deployment/vllm/hf_hub/toolset.yaml   id from the path
+# io/flexserv/backend/vllm/hf_hub/toolset.yaml   id from the path
 apiVersion: fcs.flexserv.tacc/v1
 kind: Toolset
 metadata: { version: 1.0.0, description: Hugging Face Hub listing and distributed download. }
@@ -750,7 +750,7 @@ The registry keeps the reverse edges of this graph for `blocked_by`. The pack li
 A program tool wraps one program in its directory's `bin/`. Its input fills a launch spec, and its result is parsed from stdout:
 
 ```yaml
-# edu/utexas/tacc/deployment/vllm/hf_hub/hfget/tool.yaml (excerpt: the body only)
+# io/flexserv/backend/vllm/hf_hub/hfget/tool.yaml (excerpt: the body only)
 program: bin/hfget                 # relative to the tool directory
 args: [download]
 options:
@@ -818,7 +818,7 @@ The FCS and site sets every pack can rely on:
 A toolset names every set its tools use, and says where each one is declared. A reader of one file therefore sees every set the pack touches and which ones they must configure:
 
 ```yaml
-# edu/utexas/tacc/deployment/vllm/hf_hub/toolset.yaml
+# io/flexserv/backend/vllm/hf_hub/toolset.yaml
 spec:
   uses_sets:                         # declared elsewhere
     model_store: site
@@ -1346,7 +1346,7 @@ This replaces the current `skill://<ns>/<version>/<path>` URIs and the HTTP mirr
 
 ### URI routing rule
 
-A skill's URI mirrors its directory in the pack, so every namespace, toolset and tool can own skills. `<ns>` is the dotted namespace, such as `edu.utexas.tacc.deployment.vllm`.
+A skill's URI mirrors its directory in the pack, so every namespace, toolset and tool can own skills. `<ns>` is the dotted namespace, such as `io.flexserv.backend.vllm`.
 
 | Scope | Directory in the pack | URI | May call |
 | --- | --- | --- | --- |
@@ -1377,7 +1377,7 @@ metadata:
 The steps a skill runs live in an optional `workflow.yaml`, checked against a JSON Schema shipped with FCS:
 
 ```yaml
-# edu/utexas/tacc/deployment/vllm/.skills/deploy-vllm/workflow.yaml
+# io/flexserv/backend/vllm/.skills/deploy-vllm/workflow.yaml
 apiVersion: fcs.flexserv.tacc/v1
 kind: Workflow
 inputs:
@@ -2002,7 +2002,7 @@ A site approves a release by committing an entry to its configuration (FlexServ-
 trusted_publishers:
   tacc-flexserv: { ed25519: "b64url(public key)" }
 packs:
-  - id: edu.utexas.tacc.deployment.vllm
+  - id: io.flexserv.backend.vllm
     version: 1.4.0
     sha256: "<pack digest>"
     publisher: tacc-flexserv
@@ -2235,7 +2235,7 @@ The trusted bootstrap already validates `SLURM_JOB_ID`, `SLURM_PROCID` and `SLUR
   "fae_cert_sha256": "<hex>",
   "fae_sign_pub": "b64url(Ed25519 public key)",
   "approval_pub": "b64url(Ed25519 public key)",
-  "packs": [{ "id": "edu.utexas.tacc.deployment.vllm", "version": "1.0.0", "sha256": "…", "publisher_pub": "…" }],
+  "packs": [{ "id": "io.flexserv.backend.vllm", "version": "1.0.0", "sha256": "…", "publisher_pub": "…" }],
   "job_policy": "<YAML, optional>"
 }
 ```
@@ -2635,9 +2635,9 @@ The user or the gateway gives an ordered preference list such as `[multi_node_te
 
 Nine toolsets cover the workflow. Each tool is a thin typed wrapper over an L1 component, which holds the logic and is unit-testable without MCP. All are native; all start enabled.
 
-**Namespaces.** FCS ships tools in exactly three places. The built-in toolsets `host`, `fs`, `proc`, `script`, `task` (the `core` row below) and `fcs.admin` are top-level, in the empty namespace: they wrap primitives and serve every workflow. Everything specific to vLLM lives in the namespace `edu.utexas.tacc.deployment.vllm`, the directory that holds its `pack.yaml` (Section 4). Every vLLM tool sits in a toolset inside that namespace, never directly in the namespace directory. The `hf_hub`, `recipe` and `plan` toolsets below are `edu.utexas.tacc.deployment.vllm.hf_hub`, `edu.utexas.tacc.deployment.vllm.recipe` and `edu.utexas.tacc.deployment.vllm.plan`, and the table uses their short names (calls between tools resolve a short name within the caller's namespace). Tapis REST callers and the workflows built on them live in the namespace `io.tapis`. No other namespace ships; demo and tutorial tools exist only as test fixtures.
+**Namespaces.** FCS ships tools in exactly three places. The built-in toolsets `host`, `fs`, `proc`, `script`, `task` (the `core` row below) and `fcs.admin` are top-level, in the empty namespace: they wrap primitives and serve every workflow. Everything specific to vLLM lives in the namespace `io.flexserv.backend.vllm`, the directory that holds its `pack.yaml` (Section 4). Every vLLM tool sits in a toolset inside that namespace, never directly in the namespace directory. The `hf_hub`, `recipe` and `plan` toolsets below are `io.flexserv.backend.vllm.hf_hub`, `io.flexserv.backend.vllm.recipe` and `io.flexserv.backend.vllm.plan`, and the table uses their short names (calls between tools resolve a short name within the caller's namespace). Tapis REST callers and the workflows built on them live in the namespace `io.tapis`. No other namespace ships; demo and tutorial tools exist only as test fixtures.
 
-**Until these toolsets are built**, the workflow runs on the reviewed deployment engine, the invisible native toolset `edu.utexas.tacc.deployment.vllm.ops`, and on three pack toolsets in the same namespace: `deploy` (the visible wrappers over `ops`: `environment_inspect`, `recipe_resolve`, `prepare`, `plan`, `execute`, `monitor`, `cancel`), `models` (`models.download`) and `tasks` (`tasks.status`, `tasks.result` and `tasks.cancel`, serving both long-running tools until results come back through a `Handle`). FlexServ-FCS-Pack ships the two namespaces as two pack roots, `packs/vllm` and `packs/tapis`, each with its own `pack.yaml`. The Tapis helpers are `io.tapis.ops`. `task` has `task.status`, plus `task.result` and `task.cancel` for long-running calls, and `task.operation_status`, `task.operation_events` and `task.operation_cancel` for detached REST and MCP calls. Until the launch spec lands (phase 5), `proc.status`, `proc.output`, `proc.logs` and `proc.stop` take today's process id, a `process` step runs a command to exit, and `proc.start` arrives with the launch spec. Tapis uploads read byte artifacts made by `io.tapis.ops.artifact_put` until `fs.read_bytes` streams (phase 3).
+**Until these toolsets are built**, the workflow runs on the reviewed deployment engine, the invisible native toolset `io.flexserv.backend.vllm.ops`, and on three pack toolsets in the same namespace: `deploy` (the visible wrappers over `ops`: `environment_inspect`, `recipe_resolve`, `prepare`, `plan`, `execute`, `monitor`, `cancel`), `models` (`models.download`) and `tasks` (`tasks.status`, `tasks.result` and `tasks.cancel`, serving both long-running tools until results come back through a `Handle`). FlexServ-FCS-Pack ships the two namespaces as two pack roots, `packs/vllm` and `packs/tapis`, each with its own `pack.yaml`. The Tapis helpers are `io.tapis.ops`. `task` has `task.status`, plus `task.result` and `task.cancel` for long-running calls, and `task.operation_status`, `task.operation_events` and `task.operation_cancel` for detached REST and MCP calls. Until the launch spec lands (phase 5), `proc.status`, `proc.output`, `proc.logs` and `proc.stop` take today's process id, a `process` step runs a command to exit, and `proc.start` arrives with the launch spec. Tapis uploads read byte artifacts made by `io.tapis.ops.artifact_put` until `fs.read_bytes` streams (phase 3).
 
 | Tool | Toolset | Built on | Visible | Fan-out | Input → output |
 | --- | --- | --- | --- | --- | --- |
@@ -2773,7 +2773,7 @@ Plain data types with no I/O and no FCS imports. Everything above uses them, so 
 ```rust
 // core/id.rs (new; replaces string ids and fcs_pack::checksum::namespace_path)
 pub struct Segment(Box<str>);                     // [a-z0-9_]+, checked by Segment::new
-pub struct Namespace(Vec<Segment>);                // edu.utexas.tacc.deployment.vllm
+pub struct Namespace(Vec<Segment>);                // io.flexserv.backend.vllm
 pub struct ToolsetId { pub ns: Namespace, pub name: Segment }
 pub struct ToolId { pub toolset: ToolsetId, pub name: Segment }
 pub struct SetName(Segment);                       // written @model_store

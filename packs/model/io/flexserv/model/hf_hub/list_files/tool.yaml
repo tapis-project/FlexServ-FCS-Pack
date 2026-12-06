@@ -1,0 +1,24 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Resolve a Hugging Face revision to an immutable commit and file manifest.
+spec:
+  input:
+    $ref: io.flexserv.model.hf_ops.list_files@1#/spec/input
+  output:
+    $ref: io.flexserv.model.hf_ops.list_files@1#/spec/output
+runtime:
+  visible: true
+  fanout: rank0
+  requires:
+    http:
+      '@hf':
+        access: read
+        credential: hf_token
+steps:
+- id: result
+  kind: call
+  tool: io.flexserv.model.hf_ops.list_files@1
+  input: ${{params}}
+result: ${{steps.result}}

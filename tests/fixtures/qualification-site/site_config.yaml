@@ -13,3 +13,11 @@ sets:
     kind: paths
     description: Read-only base filesystem for fixture launch policy.
     value: ['/opt/qualification/rootfs/**']
+  private_models:
+    kind: paths
+    description: Private model pool for pack qualification.
+    value: ['/scratch/qualification/private/models/**']
+  public_models:
+    kind: paths
+    description: Public model pool for pack qualification.
+    value: ['/scratch/qualification/public/models/**']

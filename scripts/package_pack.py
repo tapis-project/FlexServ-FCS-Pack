@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Inventory, check and package one v1 pack root (design doc, Sections 4 and 14).
 
-A pack root holds one namespace directory, for example `edu/utexas/tacc/deployment/vllm/`,
+A pack root holds one namespace directory, for example `io/flexserv/backend/vllm/`,
 whose `pack.yaml` lists the SHA-256 of every other file under it. Toolsets sit exactly one
 directory below the namespace directory, and tools one directory below a toolset.
 """

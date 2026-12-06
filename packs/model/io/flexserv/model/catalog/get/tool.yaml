@@ -1,0 +1,44 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Read the engine recipe references for one catalog model ID.
+spec:
+  input:
+    type: object
+    additionalProperties: false
+    properties:
+      model:
+        type: string
+        minLength: 1
+        maxLength: 256
+    required:
+    - model
+  output:
+    type: object
+    additionalProperties: false
+    properties:
+      pack_version:
+        type: string
+      pack_digest:
+        type: string
+        pattern: ^[a-f0-9]{64}$
+      model_id:
+        type: string
+        minLength: 1
+        maxLength: 256
+      model:
+        type: [object, "null"]
+    required:
+    - pack_version
+    - pack_digest
+    - model_id
+    - model
+runtime:
+  visible: true
+steps:
+- id: result
+  kind: call
+  tool: io.flexserv.model.assets.query@1
+  input: ${{params}}
+result: ${{steps.result}}

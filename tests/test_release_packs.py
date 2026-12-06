@@ -20,7 +20,12 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 spec = importlib.util.spec_from_file_location('release', ROOT / 'scripts/release_packs.py')
 release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
-NAMESPACES = {'tapis': 'io/tapis', 'vllm': 'edu/utexas/tacc/deployment/vllm'}
+NAMESPACES = {
+    'model': 'io/flexserv/model',
+    'tapis': 'io/tapis',
+    'sglang': 'io/flexserv/backend/sglang',
+    'vllm': 'io/flexserv/backend/vllm',
+}
 
 
 def tool_ids(root):
@@ -31,7 +36,7 @@ def tool_ids(root):
 class ReleasePacks(unittest.TestCase):
     def test_recipe_index_provenance_is_portable(self):
         index = PACKS / 'vllm' / NAMESPACES['vllm'] / 'deploy/recipe_index/conf'
-        arch_map = ROOT / 'tools/edu.utexas.tacc.deployment.vllm.recipes/arch-map.yaml'
+        arch_map = ROOT / 'tools/io.flexserv.backend.vllm.recipes/arch-map.yaml'
         hardware = json.loads((index / 'hardware.json').read_bytes())['source']
         models = json.loads((index / 'vllm/index.json').read_bytes())['source']
         self.assertEqual(hardware, models)
@@ -39,7 +44,7 @@ class ReleasePacks(unittest.TestCase):
         self.assertRegex(hardware['commit'], '^[0-9a-f]{40}$')
         self.assertEqual(hardware['arch_map_sha256'], hashlib.sha256(arch_map.read_bytes()).hexdigest())
 
-    def test_catalog_is_exactly_the_two_namespaces(self):
+    def test_catalog_is_exactly_the_release_namespaces(self):
         expected = set((ROOT / 'tests/catalog-tools.txt').read_text().split())
         found = set()
         for name, namespace in NAMESPACES.items():
@@ -53,7 +58,7 @@ class ReleasePacks(unittest.TestCase):
     def test_archives_carry_each_root_unchanged(self):
         with tempfile.TemporaryDirectory() as directory:
             outputs = release.build(PACKS, Path(directory), 'a' * 40)
-            self.assertEqual({archive.stem for archive in outputs}, {'tapis-pack', 'vllm-pack'})
+            self.assertEqual({archive.stem for archive in outputs}, {f'{root}-pack' for root in NAMESPACES})
             for archive in outputs:
                 root = PACKS / archive.stem.removesuffix('-pack')
                 with zipfile.ZipFile(archive) as packed:
@@ -63,8 +68,10 @@ class ReleasePacks(unittest.TestCase):
                 self.assertEqual(data, original, archive.stem)
             source = json.loads((Path(directory) / 'pack-source.json').read_text())
             self.assertEqual(source['commit'], 'a' * 40)
-            self.assertEqual(source['packs']['vllm-pack']['id'], 'edu.utexas.tacc.deployment.vllm')
-            self.assertEqual(source['packs']['tapis-pack']['id'], 'io.tapis')
+            self.assertEqual(
+                {pack: value['id'] for pack, value in source['packs'].items()},
+                {f'{root}-pack': namespace.replace('/', '.') for root, namespace in NAMESPACES.items()},
+            )
 
     def test_scanner_calls_the_tapis_native(self):
         scanner = yaml.safe_load(
@@ -73,11 +80,11 @@ class ReleasePacks(unittest.TestCase):
 
     def test_model_download_runs_on_every_rank(self):
         download = yaml.safe_load(
-            (PACKS / 'vllm/edu/utexas/tacc/deployment/vllm/models/download/tool.yaml').read_text())
+            (PACKS / 'model/io/flexserv/model/models/download/tool.yaml').read_text())
         self.assertEqual(download['runtime']['fanout'], 'per_rank')
         self.assertEqual(download['runtime']['execution'], 'long_running')
         callees = [step['tool'] for step in download['steps']]
-        self.assertTrue(all(callee.startswith('edu.utexas.tacc.deployment.vllm.ops.') for callee in callees),
+        self.assertTrue(all(callee.startswith('io.flexserv.backend.vllm.ops.') for callee in callees),
                         callees)
 
     def test_deployment_workflow_allocation_example_and_invalid_inputs(self):

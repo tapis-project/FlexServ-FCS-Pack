@@ -1,0 +1,10 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Browse the approved model catalog and find engine recipe references.
+spec:
+  uses_sets: {}
+runtime:
+  visible: true
+  requires: {}

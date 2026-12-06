@@ -1,0 +1,58 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Verify and copy a public checkpoint into the private pool.
+spec:
+  input:
+    type: object
+    additionalProperties: false
+    properties:
+      model_id:
+        type: string
+        minLength: 1
+        maxLength: 2048
+      overwrite:
+        type: boolean
+        default: false
+    required:
+    - model_id
+  output:
+    type: object
+    additionalProperties: false
+    properties:
+      model_id:
+        type: string
+      source_dir:
+        type: string
+      target_dir:
+        type: string
+      bytes:
+        type: integer
+        minimum: 0
+      reused:
+        type: boolean
+      overwritten_target:
+        type: boolean
+    required:
+    - model_id
+    - source_dir
+    - target_dir
+    - bytes
+    - reused
+    - overwritten_target
+runtime:
+  visible: true
+  requires:
+    files:
+      '@public_models': read
+      '@private_models': write
+  idempotency: at_most_once
+  limits:
+    wall_clock: 6h
+steps:
+- id: result
+  kind: call
+  tool: io.flexserv.model.pool_ops.copy_to_private@1
+  input: ${{params}}
+result: ${{steps.result}}

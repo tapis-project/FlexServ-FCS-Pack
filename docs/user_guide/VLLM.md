@@ -1,11 +1,11 @@
 # Deploy vLLM
 
-The `vllm-pack.zip` release publishes two workflow skills in the
-`edu.utexas.tacc.deployment.vllm` namespace. In FAE, run `download-model`
+The `vllm-pack.zip` release publishes the `deploy-vllm` workflow skill. In
+FAE, run `download-model` from the model pack
 for the selected revision, then pass its verified commit directory and the
-allocated ranks to `deploy-vllm`. [Download workflow](../../packs/vllm/edu/utexas/tacc/deployment/vllm/.skills/download-model/workflow.yaml) · [Deployment workflow](../../packs/vllm/edu/utexas/tacc/deployment/vllm/.skills/deploy-vllm/workflow.yaml)
+allocated ranks to `deploy-vllm`. [Download workflow](../../packs/model/io/flexserv/model/.skills/download-model/workflow.yaml) · [Deployment workflow](../../packs/vllm/io/flexserv/backend/vllm/.skills/deploy-vllm/workflow.yaml)
 
-The namespace wrappers `deploy.observe_rank`, `deploy.start_rank` and `deploy.wait_ready` call the core host and process tools on the authorized ranks. In a workflow, `hf_hub`, `recipe` and `plan` resolve inside `edu.utexas.tacc.deployment.vllm`. These native toolsets ship in FCS and remain subject to site policy. FAE passes rank observations and allocations to `plan.resources@1` to assemble the input to strategy selection.
+The namespace wrappers `deploy.observe_rank`, `deploy.start_rank` and `deploy.wait_ready` call the core host and process tools on the authorized ranks. In the deployment workflow, `recipe` and `plan` resolve inside `io.flexserv.backend.vllm`. These native toolsets ship in FCS and remain subject to site policy. FAE passes rank observations and allocations to `plan.resources@1` to assemble the input to strategy selection.
 FAE supplies one allocation for each observed rank, in signed world order. For
 example, the following `allocations` value describes two ranks. Each has two
 allocated GPU ordinals and 64 GiB of remaining cgroup memory.
@@ -74,7 +74,7 @@ the interpreter, model paths, devices, ports and filesystem roots independently.
 Callers that already use the site's `local_vllm` profile can continue to use
 the reviewed deployment protocol during the site migration. The eight tools
 below call the hidden `ops` toolset. Each ID begins with
-`edu.utexas.tacc.deployment.vllm.deploy.`.
+`io.flexserv.backend.vllm.deploy.`.
 
 | Tool | Purpose |
 | --- | --- |
@@ -87,7 +87,7 @@ below call the hidden `ops` toolset. Each ID begins with
 | `monitor` | Poll by deployment and generation. Use `stream: true` to create an owner-bound event subscription, then call `monitor` over MCP with its `subscription_id` and the preceding page’s `next_cursor` as `after`. |
 | `cancel` | Cancel a pending start or stop a ready deployment. |
 
-`prepare` and `models.download` run in the background. Pass their returned `handle` or local `workflow_id` to `tasks.status`, `tasks.result` or `tasks.cancel` in the vLLM namespace. The reviewed executor supports single-node tensor and pipeline parallelism. Each of its seven tool-level prose skills is scoped to its owning `deploy.<tool>`. For a workflow across multiple tools and ranks, use the namespace-level `deploy-vllm` skill. [Prepare model files](MODELS.md)
+`prepare` runs in the background. Pass its returned `handle` or local `workflow_id` to `tasks.status`, `tasks.result` or `tasks.cancel` in the vLLM namespace. The reviewed executor supports single-node tensor and pipeline parallelism. Each of its seven tool-level prose skills is scoped to its owning `deploy.<tool>`. For a workflow across multiple tools and ranks, use the namespace-level `deploy-vllm` skill. [Prepare model files](MODELS.md)
 
 Public deployment arguments cannot choose the execution directory, catalog path,
 an arbitrary executable or a backend secret. Keep the owner-bound references that

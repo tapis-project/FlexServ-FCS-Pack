@@ -1,0 +1,75 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Find catalog model IDs and their available engine recipe references.
+spec:
+  input:
+    type: object
+    additionalProperties: false
+    properties:
+      query:
+        type: string
+        minLength: 1
+        maxLength: 256
+      cursor:
+        type: integer
+        minimum: 0
+        maximum: 4294967295
+      limit:
+        type: integer
+        minimum: 1
+        maximum: 100
+      models:
+        type: array
+        uniqueItems: true
+        minItems: 1
+        maxItems: 50
+        items:
+          type: string
+          minLength: 1
+          maxLength: 256
+  output:
+    type: object
+    additionalProperties: false
+    properties:
+      pack_version:
+        type: string
+      pack_digest:
+        type: string
+        pattern: ^[a-f0-9]{64}$
+      items:
+        type: array
+        maxItems: 100
+        items:
+          type: object
+          additionalProperties: false
+          properties:
+            model_id:
+              type: string
+              minLength: 1
+              maxLength: 256
+            engines:
+              type: object
+          required:
+          - model_id
+          - engines
+      next_cursor:
+        type:
+        - integer
+        - 'null'
+        minimum: 0
+        maximum: 4294967295
+    required:
+    - pack_version
+    - pack_digest
+    - items
+    - next_cursor
+runtime:
+  visible: true
+steps:
+- id: result
+  kind: call
+  tool: io.flexserv.model.assets.query@1
+  input: ${{params}}
+result: ${{steps.result}}

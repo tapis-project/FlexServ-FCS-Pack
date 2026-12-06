@@ -17,6 +17,11 @@ The tutorial is a separate pack with its own inventory.
 | `fs.read_bytes@1` | Read the exact saved bytes into an owner-bound artifact and return its size and SHA-256. |
 | `io.tapis.files.stage@1` | Upload the artifact as the multipart `file` to the remote directory with the requested filename. |
 
+In `fs.write_text@1`, the `@1` selects major version 1 of `fs.write_text`.
+When FCS loads the pack, it resolves the reference to the exact registered
+version, such as `1.0.0`, and records it in the manifest.
+See the [FCS Pack Format guide](../../../FlexServ-FCS/docs/developer/PACK_FORMAT.md#ids).
+
 The tool stops before saving the report when no Markdown line matches. A keyword
 of `333` matches a generated line such as `node-a: 333333333333333` and includes
 any other lines containing `333` in the approved source directory. The receipt

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Load both official packs from source and ZIP, then verify signed releases against a test site."""
+"""Load official packs from source and ZIP, then verify signed releases against a test site."""
 
 import argparse
 import base64
@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import tempfile
 from uuid import UUID
+from zipfile import ZipFile
 
 import yaml
 
@@ -20,6 +21,8 @@ from package_pack import PACK_FILE, check, namespace_dir, package
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 FIXTURE_SITE = REPOSITORY / "tests/fixtures/qualification-site"
+PACK_ROOTS = ("model", "sglang", "tapis", "vllm")
+MODEL = "Qwen/Qwen3-4B"
 
 
 def registry(fcs, paths, digests):
@@ -55,17 +58,20 @@ def qualify(fcs, roots, temp):
             for path in (root / namespace).glob("*/*/tool.yaml")
             if yaml.safe_load(path.read_bytes()).get("metadata")
         })
-    for indexes in (range(len(roots)), *([i] for i in range(len(roots)))):
+    by_root = {root.name: index for index, root in enumerate(roots)}
+    model_engine_pairs = ([by_root["model"], by_root[engine]] for engine in ("sglang", "vllm"))
+    for indexes in (range(len(roots)), *([i] for i in range(len(roots))), *model_engine_pairs):
         pins = [digests[i] for i in indexes]
         tools = set().union(*(expected[i] for i in indexes))
         paths = [roots[i] for i in indexes]
         source = registry(fcs, paths, pins)
         archive = registry(fcs, [archives[i] for i in indexes], pins)
+        selection = ", ".join(roots[i].name for i in indexes)
         if source != archive:
-            raise ValueError("The directory and ZIP manifests differ")
+            raise ValueError(f"The directory and ZIP manifests differ for {selection}: {source} != {archive}")
         if tools != pack_tool_ids(fcs, paths):
-            raise ValueError("The server's registry disagrees with the official pack tool ids")
-        print(f"{', '.join(roots[i].name for i in indexes)}: {len(tools)} pack tools, {source}")
+            raise ValueError(f"The server's registry disagrees with the official pack tool ids for {selection}")
+        print(f"{selection}: {len(tools)} pack tools, {source}")
 
 
 def test_signer():
@@ -114,7 +120,12 @@ def call_signed_archives(fcs, archives, site, temp):
     (live_site / "connections.yaml").write_text(yaml.safe_dump(connections))
     actor = "pack-qualification"
     put = "io.tapis.artifacts.put"
-    observe = "edu.utexas.tacc.deployment.vllm.deploy.observe_rank"
+    observe = "io.flexserv.backend.vllm.deploy.observe_rank"
+    config = "io.flexserv.model.catalog.config"
+    search = "io.flexserv.model.catalog.search"
+    sglang_list = "io.flexserv.backend.sglang.recipes.list"
+    sglang_get = "io.flexserv.backend.sglang.recipes.get"
+    vllm_get = "io.flexserv.backend.vllm.recipes.get"
     policy = temp / "local-policy.yaml"
     policy.write_text(yaml.safe_dump({
         "apiVersion": "fcs.flexserv.tacc/v1",
@@ -127,6 +138,11 @@ def call_signed_archives(fcs, archives, site, temp):
     cases = [
         (archives / "tapis-pack.zip", put, {"base64": base64.b64encode(payload).decode()}),
         (archives / "vllm-pack.zip", observe, {}),
+        (archives / "model-pack.zip", config, {}),
+        (archives / "model-pack.zip", search, {"models": [MODEL], "limit": 1}),
+        (archives / "sglang-pack.zip", sglang_list, {"query": "Qwen/Qwen3", "limit": 1}),
+        (archives / "sglang-pack.zip", sglang_get, {"model": MODEL}),
+        (archives / "vllm-pack.zip", vllm_get, {"model": MODEL}),
     ]
 
     rejected_site = temp / "different-publisher"
@@ -136,6 +152,8 @@ def call_signed_archives(fcs, archives, site, temp):
     trust["trusted_publishers"]["TACC"]["ed25519"] = wrong_publisher
     (rejected_site / "packs.yaml").write_text(yaml.safe_dump(trust))
 
+    pins = {pack["id"]: pack for pack in trust["packs"]}
+    rejection_checked = set()
     for archive, name, args in cases:
         approved = call(archive, name, args, live_site, token)
         if approved.returncode:
@@ -147,20 +165,67 @@ def call_signed_archives(fcs, archives, site, temp):
                     or result.get("sha256") != hashlib.sha256(payload).hexdigest()
                     or UUID(result["artifact_id"]).version != 4):
                 raise ValueError(f"{name} returned an invalid fixture artifact receipt")
-        else:
+        elif name == observe:
             required = {"cpu", "memory", "platform", "timestamp_ms"}
             for field in ("info", "metrics"):
                 if not isinstance(result.get(field), dict) or not required <= result[field].keys():
                     raise ValueError(f"{name} omitted required fields from {field}")
             if result["info"]["platform"] != result["metrics"]["platform"]:
                 raise ValueError(f"{name} returned inconsistent rank observations")
-        bad_identity = call(archive, name, args, live_site, secrets.token_urlsafe(32))
-        if bad_identity.returncode == 0 or "Standalone MCP request refused (401" not in bad_identity.stderr:
-            raise ValueError(f"{name} did not reject the unknown bearer at ingress")
-        untrusted = call(archive, name, args, rejected_site, token)
-        if untrusted.returncode == 0 or "signature verification failed" not in untrusted.stderr:
-            raise ValueError(f"{name} did not reject the signed archive under the other publisher key")
-        print(f"{archive.name}: {name} passed authenticated MCP, rejected unknown bearer and publisher")
+        else:
+            owner = name.rsplit(".", 2)[0]
+            if result.get("pack_digest") != pins[owner]["sha256"] or result.get("pack_version") != pins[owner]["version"]:
+                raise ValueError(f"{name} returned the wrong pack provenance")
+            if name == config and result["config"]["engine_model_index"]["schema_version"] != 2:
+                raise ValueError("Model catalog config points to the wrong discovery schema")
+            if name == search:
+                [item] = result["items"]
+                if item["model_id"] != MODEL or any(
+                        item["engines"][engine] != {"recipe_id": MODEL} for engine in ("vllm", "sglang")):
+                    raise ValueError("Model-only query lost an engine reference")
+            if name == sglang_list and (len(result["items"]) != 1 or result["next_cursor"] != 1):
+                raise ValueError("SGLang recipe query did not paginate")
+            if name in (sglang_get, vllm_get):
+                asset = owner.replace(".", "/") + "/recipes/conf/recipes.json"
+                with ZipFile(archive) as payload:
+                    commit = json.loads(payload.read(asset))["source"]["commit"]
+                if (result["model_id"] != MODEL or not result["model"]["recipes"]
+                        or result.get("source_commit") != commit
+                        or not all("source" in recipe and "variants" in recipe for recipe in result["model"]["recipes"])):
+                    raise ValueError(f"{name} lost recipe details or upstream provenance")
+        print(f"{archive.name}: {name} passed authenticated MCP")
+        if archive not in rejection_checked:
+            bad_identity = call(archive, name, args, live_site, secrets.token_urlsafe(32))
+            if bad_identity.returncode == 0 or "Standalone MCP request refused (401" not in bad_identity.stderr:
+                raise ValueError(f"{name} did not reject the unknown bearer at ingress")
+            untrusted = call(archive, name, args, rejected_site, token)
+            if untrusted.returncode == 0 or "signature verification failed" not in untrusted.stderr:
+                raise ValueError(f"{name} did not reject the signed archive under the other publisher key")
+            rejection_checked.add(archive)
+            print(f"{archive.name}: rejected unknown bearer and publisher")
+    missing = call(archives / "model-pack.zip", sglang_get, {"model": MODEL}, live_site, token)
+    if missing.returncode == 0 or "Unknown" not in missing.stderr:
+        raise ValueError("Model-only pack unexpectedly served a parsed engine recipe")
+    native = call(archives / "model-pack.zip", "io.flexserv.model.assets.query", {}, live_site, token)
+    if native.returncode == 0:
+        raise ValueError("Public MCP called the internal pack asset reader directly")
+    second_page = call(archives / "sglang-pack.zip", sglang_list,
+                       {"query": "Qwen/Qwen3", "limit": 1, "cursor": 1}, live_site, token)
+    if second_page.returncode or not json.loads(second_page.stdout)["items"]:
+        raise ValueError("SGLang next cursor did not lead to another recipe row")
+    unknown_model = call(archives / "sglang-pack.zip", sglang_get,
+                         {"model": "example/unknown-model"}, live_site, token)
+    if unknown_model.returncode or json.loads(unknown_model.stdout)["model"] is not None:
+        raise ValueError("SGLang recipe lookup did not return null for an unknown model")
+    corrupted = temp / "altered-model-pack.zip"
+    asset = "io/flexserv/model/catalog/conf/engine_model_index.json"
+    with ZipFile(archives / "model-pack.zip") as original, ZipFile(corrupted, "w") as copy:
+        for entry in original.infolist():
+            data = original.read(entry)
+            copy.writestr(entry, data + b"\n" if entry.filename == asset else data)
+    rejected = call(corrupted, search, {"models": [MODEL]}, live_site, token)
+    if rejected.returncode == 0 or "Digest mismatch" not in rejected.stderr:
+        raise ValueError("Signed ZIP verification accepted an altered model index")
 
 
 def qualify_signed(fcs, roots, archives, publisher_key, temp, export_contracts=None):
@@ -186,7 +251,10 @@ def qualify_signed(fcs, roots, archives, publisher_key, temp, export_contracts=N
     }, sort_keys=False))
     for root in roots:
         archive = archives / (root.name + "-pack.zip")
-        subprocess.run([str(fcs), "pack", "lint", str(archive), "--site", str(site)], check=True)
+        report = json.loads(subprocess.check_output([str(fcs), "pack", "lint", str(archive), "--site", str(site)]))
+        [resolved] = report["packs"]
+        if resolved["trust"] != "site-approved-signature":
+            raise ValueError(f"{archive.name} did not load with an approved signature")
     call_signed_archives(fcs, archives, site, temp)
     selections = [str((archives / (root.name + "-pack.zip")).resolve()) for root in roots]
     def prepare(directory, label):
@@ -213,11 +281,11 @@ def qualify_signed(fcs, roots, archives, publisher_key, temp, export_contracts=N
     missing_site = temp / "missing-approval"
     shutil.copytree(site, missing_site)
     approvals = yaml.safe_load((missing_site / "packs.yaml").read_text())
-    approvals["packs"].pop()
+    approvals["packs"] = [pack for pack in approvals["packs"] if pack["id"] != "io.flexserv.model"]
     (missing_site / "packs.yaml").write_text(yaml.safe_dump(approvals))
     rejected, staged_directory = prepare(missing_site, "unapproved-prepare")
     if rejected.returncode == 0 or any(staged_directory.iterdir()):
-        raise ValueError("Preparation published files without approval for both archives")
+        raise ValueError("Preparation published files without approval for every archive")
     archive = archives / "tapis-pack.zip"
     def fingerprint(directory):
         report = subprocess.check_output([str(fcs), "pack", "lint", str(archive), "--site", str(directory)])
@@ -249,12 +317,12 @@ def qualify_signed(fcs, roots, archives, publisher_key, temp, export_contracts=N
         raise ValueError("Missing typed release contracts")
     by_name = {tool["id"]: tool for tool in tools}
     for planner in ("resources", "strategies", "compose"):
-        tool = by_name[f"edu.utexas.tacc.deployment.vllm.plan.{planner}"]
+        tool = by_name[f"io.flexserv.backend.vllm.plan.{planner}"]
         if tool["requires"]:
             raise ValueError(f"{tool['id']} requires primitive authority: {tool['requires']}")
     # The server verifies transparent wrappers structurally before assigning the
     # reserved task-control admission lane. Check the generated wire contracts.
-    for group in ("io.tapis.workflows", "edu.utexas.tacc.deployment.vllm.tasks"):
+    for group in ("io.tapis.workflows", "io.flexserv.backend.vllm.tasks"):
         for operation in ("status", "result", "cancel"):
             wrapper = by_name[f"{group}.{operation}"]
             native = by_name[f"task.{operation}"]
@@ -275,7 +343,7 @@ def main():
     args = parser.parse_args()
     if bool(args.signed_archives) != bool(args.publisher_key):
         parser.error("published archives require --signed-archives and --publisher-key together")
-    roots = [args.source / name for name in ("tapis", "vllm")]
+    roots = [args.source / name for name in PACK_ROOTS]
     with tempfile.TemporaryDirectory() as directory:
         temp = Path(directory).resolve()
         fcs = args.fcs.resolve()

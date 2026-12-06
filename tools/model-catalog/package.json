@@ -1,0 +1,11 @@
+{
+  "name": "flexserv-model-catalog-tools",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@babel/parser": "7.28.5"
+  }
+}
