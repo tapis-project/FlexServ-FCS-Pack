@@ -659,6 +659,7 @@ Every field except `input` has a default, set by the toolset's `runtime` block (
 | `visible` | `true`, `false` | toolset default, else `true` | Registry, FAE dispatcher |
 | `enabled` | `true`, `false` | `true` (starting value; changed at run time by the admin API) | Execution loop |
 | `fanout` | `single`, `rank0`, `per_rank`, `ranks`<br>• `single`: runs once, on exactly one rank that FAE picks; rank 0 if FAE names none.<br>• `rank0`: runs once, always on rank 0, the head node.<br>• `per_rank`: runs on every rank (or a subset FAE names) with the same input; each rank gets `shard_index` and `shard_count` to take its share.<br>• `ranks`: runs on the rank groups FAE names, each group with its own input; refused without explicit targets. | `single` | FAE dispatcher (Section 11, Rank targeting) |
+| `distribute` | `single`, `all`<br>• `single`: the call runs on the FCS that received it.<br>• `all`: FCS-0 broadcasts the call to every FCS of the run, itself included. Each FCS picks its own role from the tool's top-level `roles` and runs that role's steps. | `single` | FCS-0 (Section 11, Head-coordinated calls and roles) |
 | `execution` | `sync`, `long_running` | `sync` | FAE, tool runtime |
 | `idempotency` | `idempotent`, `at_most_once`<br>• `idempotent`: running the same call twice with the same input leaves the same result as running it once, so it is safe to retry after a timeout or a lost reply. Examples: reading a file, a download that skips finished files, writing a file to a fixed path.<br>• `at_most_once`: each run creates or changes something new, so a retry could do it twice. Examples: submitting a Tapis job, creating an app, starting a process. FCS never retries these. A repeat of the same `call_id` returns the stored result instead of running again, and policy asks for approval by default. | `idempotent` | Tool runtime (repeated `call_id` returns the stored result); policy (at\_most\_once asks by default) |
 | `requires` | primitive scopes, same vocabulary as policy profiles | `{}` (touches nothing) | Policy engine: the grant is `requires` ∩ profile ∩ tool rule |
@@ -1491,6 +1492,17 @@ With `world: fixed`, every rank's signed call carries the snapshot: `world_size`
 
 The difference between `per_rank` and `ranks` is the input. `per_rank` sends one input everywhere and lets each rank pick its share; `ranks` needs FAE to decide which rank gets which input. `single` and `rank0` differ only in which rank: `rank0` is fixed to the head, while `single` lets FAE pick the rank.
 
+#### Head-coordinated calls and roles
+
+A tool that declares `runtime.distribute: all` does not use `fanout`. FAE sends one call to FCS-0, which is always the head. FCS-0 broadcasts it to every FCS of the run, itself included, and returns one aggregate.
+
+- **Roles.** The tool's top-level `roles` is an ordered map from a role name to a CEL predicate over facts an FCS knows about itself: `fcs.rank`, `fcs.size`, `fcs.is_head`, `fcs.local_rank`, `node.*` and the call's `params`. Each FCS takes the first role whose predicate holds. With no match its role is `none`: it runs nothing and reports `skipped`.
+- **Steps per role.** A step's `only` lists the roles that run it. A step's `roles` map replaces the step's body for one role, or skips it. `by_role` gives each role its own steps and result.
+- **Counts.** `expect` maps a role to `N`, `"N+"` or `"N-M"`. FCS-0 checks the counts before any step runs.
+- **`world`.** `world: fixed` is allowed with `distribute: all`. `distribute: all` together with `fanout` is a load error.
+
+Pack load compiles every predicate and rejects an undeclared role name, a predicate that names something other than a fact, and a predicate that does not return a boolean.
+
 ### FCS components (every node)
 
 | Component | Responsibility |
@@ -1832,9 +1844,21 @@ let list = hub.list(&repo).await.context("listing repo files").code(ErrorCode::N
 ```
 
 - A tool attaches a code with the `.code(…)` extension on any `Result` or `anyhow::Error`. An error without a code becomes `Internal`.
-- Only `code`, `message`, `retryable` and `detail` reach FAE. The full `anyhow` chain goes to the trace and the audit log, never to the caller, because it can carry host paths and upstream response text.
+- Only `code`, `message`, `retryable` and `detail` reach FAE. The full `anyhow` chain goes to the trace, the audit log and the rank log; the caller gets it only as the redacted `diagnostic` described below, because it can carry host paths and upstream response text.
 - Code ranges: 1xxx general, 2xxx authorization, 3xxx resources, 4xxx external. A new code is a new enum variant with a new number; FAE treats a number it does not know by its range.
 - `Denied` names the rule that denied (`rule: "one-serve-per-rank"`) but never echoes the policy text. `ToolDisabled` is not retryable until the tool is re-enabled; its detail names the disabled tool and the completed steps.
+
+#### How a failure travels up
+
+A failure keeps one `ToolError` from where it starts to the top-level call, so any error at any depth reaches the caller with its code, where it happened, and how it got there.
+
+- **Origin.** `ToolError::new`, the `From` conversions and `.code(…)` are `#[track_caller]`, so every error records the Rust `file:line` that raised it, including errors raised with `?`.
+- **Frame notes.** An executor that knows more about where it is notes it on the error: a composite step (`at_step`), a parallel job (`at_job`), or a script line and exit status (`at_line`).
+- **Stack.** Every call goes through the dispatcher frame. When a call fails, that frame pushes one entry onto the error's `stack`: the tool, its version, its `tool_call_id` and any notes. The error then returns to the parent unchanged, so the parent's frame adds the next entry. The stack is ordered innermost first. It is the same for every kind of executor: declarative `call` and `poll` steps, BashKit aliases and `fcs_parallel`, native tools and remote FCS ranks.
+- **Scripts.** A BashKit step records the line of the command that failed with an `ERR` trap. A `DEBUG` trap clears a child failure that the script handled, for example with `|| true`. A script that fails after an unhandled child failure returns the child's error, so the root cause keeps its own code. Any other script failure is a new `ProcessFailed` error with `reason: script_failed`.
+- **Logging.** The innermost failing frame writes the full message, the `anyhow` chain, the origin and its frame to the rank log once. Outer frames add their entry without logging again. Search the log for the `tool_call_id` in a frame to find the line.
+- **What the caller sees.** `detail` carries `origin` (a crate-relative `file` and `line`), `stack`, the fixed-vocabulary `reason`, and `diagnostic`: the message and the chain with absolute paths, URL credentials and queries, secret-looking values and long tokens masked, at most 512 characters. The unmasked text stays in the rank log and the trace.
+- **Across ranks.** A remote MCP result with `isError` fails the `mcp_call` step. If its body is an FCS error, its stack is continued; otherwise the error is `Network` with `reason: remote_tool_error`.
 
 ### Long-running work
 
