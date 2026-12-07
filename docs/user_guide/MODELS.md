@@ -23,10 +23,10 @@ with a public model ID for the reverse copy. The site's `private_models` and
 admitted principal needs read access to the source and write access to the
 target. Follow the signed operation's status until the copy finishes.
 
-`hf_hub.download_shard` declares `distribute: all`. FAE calls it once on rank
-zero, and every rank of the run transfers its share of the files. Use `assign: modulo`
+`hf_hub.download_shard` declares `distribute: all`. The Gateway sends it to every
+rank of the run, and each rank transfers its share of the files. Use `assign: modulo`
 (default) or `assign: size_balanced`. Each rank can resume partial transfers.
-Each rank's entry in the result's `members` holds its task handle in `output`.
+Each rank's row in the result's `members` holds its task handle in `output`.
 FAE waits for the final successful task report from each rank before
 verifying all files on rank zero. A mid-run disable takes effect at the next file
 boundary. [Download contract (§21)](../FCS-DESIGN-V2.md)
@@ -98,21 +98,19 @@ private shared coordination root, explicit download authority and sufficient dis
 space. Configure credentials in each member's approved vault/process binding;
 tokens, interpreter paths, ranks and destination directories are not model inputs.
 
-An authorized Gateway call uses the ordinary routing envelope:
+An authorized Gateway call is a standard MCP `tools/call` whose `arguments` are
+the tool's own input:
 
 ```json
-{
-  "target": {"selector": {"all": true}},
-  "arguments": {"model_id": "HF:organization/model"}
-}
+{"model_id": "HF:organization/model"}
 ```
 
-The tool is published in `broadcast` mode. The selector is `{"all": true}` or
-omitted, and the Gateway sends the call to rank zero only. Not built yet: the
-tool's collective download steps do not run through the head, so this call does
-not complete a download.
+Do not select ranks: the Gateway sends the call to every member of the run and
+returns one row per member in `members`. Not built yet: the tool's collective
+download steps do not run under this call path, so this call does not complete
+a download.
 
-Direct FCS calls supply only the inner business arguments. Membership and physical
+Membership and physical
 ranks come from the run. Use the returned Gateway operation ID
 with `gateway.operations.status`, `gateway.operations.result` or
 `gateway.operations.cancel`. Observer disconnect does not cancel a transfer.

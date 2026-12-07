@@ -3,7 +3,7 @@ kind: Workflow
 inputs:
   label: {type: string, default: rehearsal}
 steps:
-  # One call to the head; every rank answers in `members`, ordered by rank.
+  # The Gateway sends the call to every rank; each answers in one row of `members`, ordered by rank.
   - {id: observe, call: deploy.observe_rank@1, with: {}}
   - id: rehearse
     call: deploy.dummy_roles@1

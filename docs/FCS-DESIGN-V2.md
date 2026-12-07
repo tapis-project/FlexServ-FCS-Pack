@@ -618,6 +618,7 @@ runtime:                           # how FCS runs it
   enabled: true
   fanout: single                   # single | rank0
   world: any                       # any | fixed (with distribute: all, the ranks act as one unit)
+  completion: all                  # all | best_effort | {quorum: k}: when a call across members has succeeded
   execution: sync                  # sync | long_running (returns a handle)
   idempotency: at_most_once        # idempotent | at_most_once
   requires:
@@ -643,7 +644,7 @@ A tool file has four parts, each read by a different consumer:
 | --- | --- | --- |
 | `metadata` | `version`, `description`, `labels` | People and the generated reference. FCS never acts on it, so editing it never needs a version bump |
 | `spec` | `input`, `output`, `errors` | FAE and every caller: this is the contract, and the MCP tool schema comes straight from it |
-| `runtime` | `visible`, `enabled`, `fanout`, `distribute`, `world`, `execution`, `idempotency`, `requires`, `limits`, optional `policy` | The registry, the execution loop and the policy engine |
+| `runtime` | `visible`, `enabled`, `fanout`, `distribute`, `world`, `completion`, `execution`, `idempotency`, `requires`, `limits`, optional `policy` | The registry, the execution loop and the policy engine |
 | body | `steps` and `result`, or `program` and its launch keys, or neither for a native tool | The executor |
 
 Any change outside `metadata` changes the manifest hash. A YAML overlay for a native tool may set only `runtime.visible`, `runtime.enabled` and `runtime.policy`.
@@ -658,8 +659,8 @@ Every field except `input` has a default, set by the toolset's `runtime` block (
 | --- | --- | --- | --- |
 | `visible` | `true`, `false` | toolset default, else `true` | Registry, FAE dispatcher |
 | `enabled` | `true`, `false` | `true` (starting value; changed at run time by the admin API) | Execution loop |
-| `fanout` | `single`, `rank0`<br>• `single`: runs once, on exactly one rank that FAE picks; rank 0 if FAE names none.<br>• `rank0`: runs once, always on rank 0, the head node. | `single` | FAE dispatcher (Section 11, Rank targeting) |
-| `distribute` | `single`, `all`<br>• `single`: the call runs on the FCS that received it.<br>• `all`: FCS-0 broadcasts the call to every FCS of the run, itself included. Each FCS picks its own role from the tool's top-level `roles` and runs that role's steps. | `single` | FCS-0 (Section 11, Head-coordinated calls and roles) |
+| `fanout` | `single`, `rank0`<br>• `single`: runs on the ranks FAE selects; every rank if FAE names none.<br>• `rank0`: runs once, always on rank 0. | `single` | FAE dispatcher (Section 11, Rank targeting) |
+| `distribute` | `single`, `all`<br>• `single`: the call runs on the FCS that received it.<br>• `all`: FAE sends the same call to every FCS of the run. Each FCS picks its own role from the tool's top-level `roles` and runs that role's steps. | `single` | FAE dispatcher and each FCS (Section 11, Calls across members and roles) |
 | `execution` | `sync`, `long_running` | `sync` | FAE, tool runtime |
 | `idempotency` | `idempotent`, `at_most_once`<br>• `idempotent`: running the same call twice with the same input leaves the same result as running it once, so it is safe to retry after a timeout or a lost reply. Examples: reading a file, a download that skips finished files, writing a file to a fixed path.<br>• `at_most_once`: each run creates or changes something new, so a retry could do it twice. Examples: submitting a Tapis job, creating an app, starting a process. FCS never retries these. A repeat of the same `call_id` returns the stored result instead of running again, and policy asks for approval by default. | `idempotent` | Tool runtime (repeated `call_id` returns the stored result); policy (at\_most\_once asks by default) |
 | `requires` | primitive scopes, same vocabulary as policy profiles | `{}` (touches nothing) | Policy engine: the grant is `requires` ∩ profile ∩ tool rule |
@@ -1387,7 +1388,7 @@ inputs:
   strategy_prefs: { type: array, items: { type: string } }   # automated mode only
 steps:
   - id: detect
-    call: deploy.observe_rank@1             # distribute: all: one call to rank 0, every rank answers
+    call: deploy.observe_rank@1             # distribute: all: the same call to every rank, each answers
   - id: recipe
     call: recipe.fetch@1
     with: { model_id: "${{inputs.model_id}}" }
@@ -1437,7 +1438,7 @@ The LLM can only ask the workflow engine for one of three things; the engine bui
 
 | Component | Responsibility |
 | --- | --- |
-| Dispatcher | Sends each call to the one rank it is for: the rank the step names, or rank 0 for a `distribute: all` tool, whose aggregate it reads |
+| Dispatcher | Sends each call to every rank it selects: the ranks the step names, or every rank of the run when it names none, and builds one result from the members' answers |
 | FAE-Guard | Holds the job's Ed25519 call-signing key and signs each call. It runs no policy: every rank decides. Not reachable from any LLM-callable code |
 | Rank registry | Per rank: certificate fingerprint, epoch, address, manifest hash, enabled-state summary |
 | Workflow engine | Runs skills as guided (user confirms) or automated (preference list) workflows |
@@ -1454,12 +1455,12 @@ When a tool returns text, the LLM may read and summarize it, but the engine neve
 
 ### Rank targeting
 
-FAE sends every call to exactly one rank. A tool's `fanout` says which rank that may be:
+FAE sends a call to each rank it selects, signed for that rank. A tool's `fanout` says which ranks those may be:
 
 | fanout | Rank a call may name | With no target | Use it for | Examples |
 | --- | --- | --- | --- | --- |
 | `single` (default) | Any one rank | Rank 0 | Work that happens once, but may need to happen on a particular node | `fs.read_text` on a worker's file, `proc.logs` for one rank, `host.info` for one node |
-| `rank0` | Only rank 0 | Rank 0 | Work that only makes sense on the head node: outbound fetches, planning, the API server | `hf_hub.list_files`, `recipe.fetch`, `proc.wait_ready` |
+| `rank0` | Only rank 0 | Rank 0 | Work that only makes sense on rank 0: outbound fetches, planning, the API server | `hf_hub.list_files`, `recipe.fetch`, `proc.wait_ready` |
 
 A workflow step names the rank with `targets`:
 
@@ -1472,17 +1473,18 @@ targets: [{ ranks: [2] }]
 - A `rank0` tool accepts only `[0]`.
 - The call is signed for that rank and its epoch. A rank not named receives nothing.
 
-`single` and `rank0` differ only in which rank: `rank0` is fixed to the head, while `single` lets FAE pick the rank. A tool that must run on more than one rank declares `runtime.distribute: all`, described next.
+`single` and `rank0` differ only in which rank: `rank0` is fixed to rank 0, while `single` lets FAE pick the ranks. A tool that must run on more than one rank declares `runtime.distribute: all`, described next.
 
-#### Head-coordinated calls and roles
+#### Calls across members and roles
 
-A tool that declares `runtime.distribute: all` does not use `fanout`. FAE sends one call to FCS-0, which is always the head, and names no ranks: the call covers the run. FCS-0 broadcasts it to every FCS of the run, itself included, and returns one aggregate.
+A tool that declares `runtime.distribute: all` does not use `fanout`. No FCS is a head: FAE sends the same standard MCP call to every FCS of the run, each FCS runs its own branch and returns its own result, and FAE builds one result from them. An FCS never calls another FCS to run a tool; the peer wire between ranks is kept for the data plane.
 
-- **Roles.** The tool's top-level `roles` is an ordered map from a role name to a CEL predicate over facts an FCS knows about itself: `fcs.rank`, `fcs.size`, `fcs.is_head`, `fcs.local_rank`, `node.*` and the call's `params`. Each FCS takes the first role whose predicate holds. With no match its role is `none`: it runs nothing and reports `skipped`.
+- **Roles.** The tool's top-level `roles` is an ordered map from a role name to a CEL predicate over facts an FCS knows about itself: `fcs.rank`, `fcs.size`, `fcs.is_head`, `fcs.local_rank`, `node.*` and the call's `params`. Each FCS takes the first role whose predicate holds. With no match its role is `none`: it runs nothing and returns a successful result with a null output.
 - **Steps per role.** A step's `only` lists the roles that run it. A step's `roles` map replaces the step's body for one role, or skips it. `by_role` gives each role its own steps and result.
-- **Counts.** `expect` maps a role to `N`, `"N+"` or `"N-M"`. FCS-0 checks the counts before any step runs.
+- **Counts.** `expect` maps a role to `N`, `"N+"` or `"N-M"`. FCS publishes the counts and FAE checks them: it first sends the call to every member with `_meta.fcs.resolve: true`, and each member validates the arguments, returns its role and runs nothing.
 - **Shard.** Each FCS's shard is `(fcs.rank, fcs.size)`, so the members' shares add up to the whole run. Nothing about the shard travels in the call.
-- **Result.** The aggregate is `{call_id, status, failed_ranks, members}`. `status` is `succeeded` or `partial`. `members` is ordered by rank; each entry holds `rank`, `epoch`, `node_id`, `hostname`, `role`, `phase`, `status`, and the member's `output` or `error`. A call that fails as a whole returns one error that names the primary member and carries every entry in `detail.members`.
+- **Result.** Each FCS returns its ordinary result, the report `{success, call_id, output}` or its error, with `_meta["fcs/member"] = {rank, size, role, skipped}`. `role` is `null` for a tool that declares no role and `"none"` when no role matched; `skipped` is true exactly then. FAE places each member's output or error in one row of its own result.
+- **Completion.** `runtime.completion` says when the call across members has succeeded: `all` (default), `best_effort` or `{quorum: k}`. Skipped members are not counted. FCS publishes it in `tools/list` as `_meta.fcs.runtime.completion`, beside the tool's own output schema in `_meta.fcs.output_schema`, and FAE applies it.
 
 **Inputs that differ by rank.** Every FCS receives the same input. When ranks need different inputs, the caller passes `targets`, a list of `{ranks, input}`, as ordinary tool input. The tool declares a role that holds only on the ranks some part names, and a step calls `data.for_rank@1`, which returns the `input` of the part that names this FCS's rank. It fails with `InvalidArgument` when no part names the rank, or more than one does.
 
@@ -1494,14 +1496,14 @@ steps:
 result: "${{steps.start}}"
 ```
 
-**`world`.** A tool's `world` says whether the FCSs one broadcast reaches act as a single unit. The term comes from torch.distributed and vLLM, where the *world* is the set of processes that join one process group (`world_size`, ranks 0 to N−1). In FCS, the world is the run: every rank the run manifest lists. `world` has two values:
+**`world`.** A tool's `world` says whether the FCSs one call reaches act as a single unit. The term comes from torch.distributed and vLLM, where the *world* is the set of processes that join one process group (`world_size`, ranks 0 to N−1). In FCS, the world is the run: every rank the run manifest lists. `world` has two values:
 
 | `world` | What it means | Before any step runs | If a rank does not succeed | Result |
 | --- | --- | --- | --- | --- |
-| `any` (default) | Each rank's branch stands alone | FCS-0 checks `expect`, when the tool declares it | The other ranks finish | `status: partial` with `failed_ranks`; the call fails only when every rank fails |
-| `fixed` | The ranks form one unit | FCS-0 asks every rank for its role and checks `expect` | FCS-0 cancels the ranks still running | The call fails as a whole, with one error |
+| `any` (default) | Each rank's branch stands alone | FAE checks `expect`, when the tool declares it | The other ranks finish | Decided by the tool's `completion` |
+| `fixed` | The ranks form one unit | FAE checks `expect`, when the tool declares it | FAE cancels the ranks still running | The call fails as a whole |
 
-A fixed world's size and the head's node come from the run manifest, and a launch spec reads them as `fcs.world.size`, `fcs.world.rank` and `fcs.world.master_addr`. Use `fixed` for anything that builds one process group, such as a multi-node vLLM launch; leave `any` for independent work on each node, such as `hf_hub.download_shard`. Worlds that grow or shrink during a call (elastic training) are not supported.
+A fixed world's size and rank 0's node come from the run manifest, and a launch spec reads them as `fcs.world.size`, `fcs.world.rank` and `fcs.world.master_addr`. Use `fixed` for anything that builds one process group, such as a multi-node vLLM launch; leave `any` for independent work on each node, such as `hf_hub.download_shard`. Worlds that grow or shrink during a call (elastic training) are not supported.
 
 `world: fixed` without `distribute: all` is a load error, and so is `distribute: all` together with `fanout`. Pack load compiles every predicate and rejects an undeclared role name, a predicate that names something other than a fact, and a predicate that does not return a boolean.
 
@@ -1524,8 +1526,8 @@ A fixed world's size and the head's node come from the run manifest, and a launc
 ### Request lifecycle
 
 1. A workflow step calls a tool, such as `proc.status` on one rank or `deploy.start_rank` with one launch spec per rank.
-2. The dispatcher picks the rank: the one the step names, or rank 0 for a `distribute: all` tool. FAE-Guard signs the call.
-3. That FCS verifies the signature, rank, epoch, sequence number and expiry (Section 17). For a `distribute: all` tool, FCS-0 forwards the signed call to every rank of the run, and each rank runs steps 4 to 6 for its own branch.
+2. The dispatcher picks the ranks: those the step names, or every rank of the run when it names none (rank 0 for a `fanout: rank0` tool). FAE-Guard signs the call for each rank.
+3. Each FCS verifies the signature, rank, epoch, sequence number and expiry (Section 17), and runs steps 4 to 6 for its own branch.
 4. The enforcement point checks `visible` and `enabled`, validates the arguments, and asks the policy engine for allow, ask or deny (Section 16).
 5. On ask, FCS returns `approval_required`. The approval broker asks the user and FAE retries with a signed approval.
 6. On allow, the enforcement point creates a `Grant` scoped to this call and the execution loop runs the tool. Primitives check the grant again at the OS boundary.
@@ -2602,7 +2604,7 @@ The user supplies a Hugging Face token and a model id. One workflow downloads th
 
 1. **List.** `hf_hub.list_files` (rank 0) resolves the revision to a commit SHA and returns every file with its size and, for LFS files, its SHA-256, plus the total.
 2. **Check space.** `fs.stat` on the target filesystem returns free bytes; FAE stops if the model does not fit with a margin.
-3. **Download.** `hf_hub.download_shard` declares `distribute: all`. FAE calls it once on rank 0 with the full file list and target `${SCRATCH}/flexserv/models/<org>/<repo>/<commit>`, and every rank of the run takes its share. Each rank sorts the list by path in byte order, keeps file *i* if *i* mod `fcs.size` = `fcs.rank`, and downloads one file per loop step: write to `<file>.partial`, resume with range requests, verify size and SHA-256, rename into place, skip files already present and correct.
+3. **Download.** `hf_hub.download_shard` declares `distribute: all`. FAE sends it to every rank with the full file list and target `${SCRATCH}/flexserv/models/<org>/<repo>/<commit>`, and every rank of the run takes its share. Each rank sorts the list by path in byte order, keeps file *i* if *i* mod `fcs.size` = `fcs.rank`, and downloads one file per loop step: write to `<file>.partial`, resume with range requests, verify size and SHA-256, rename into place, skip files already present and correct.
 4. **Verify.** `hf_hub.verify` (rank 0) checks every file and writes `.flexserv-complete` with the commit SHA. The deploy workflow refuses a model directory without it.
 
 `$SCRATCH` is shared, so the ranks' disjoint shares add up to one complete copy. `assign: size_balanced` (largest file first, to the rank with the fewest bytes so far) evens out wall-clock time when shard sizes vary. The token travels only in the `hf_token` secret field: never on disk, never in a process environment, only a hash prefix in logs and audit.
@@ -2611,7 +2613,7 @@ If an admin disables `hf_hub.download_shard` mid-run, each rank finishes the fil
 
 ### B. Deploy, guided
 
-**Step 1, detect hardware.** `deploy.observe_rank` declares `distribute: all`: one call to rank 0 runs `host.info` and `host.metrics` on every rank and returns one aggregate. `plan.resources` folds its `members` into one `ClusterResources`: nodes, GPUs per node, GPU kind and compute architecture, free VRAM per GPU, host memory within the cgroup limit, interconnect, and rank 0's address on the high-speed network.
+**Step 1, detect hardware.** `deploy.observe_rank` declares `distribute: all`: every rank runs `host.info` and `host.metrics`, and FAE returns one row per rank. `plan.resources` folds its `members` into one `ClusterResources`: nodes, GPUs per node, GPU kind and compute architecture, free VRAM per GPU, host memory within the cgroup limit, interconnect, and rank 0's address on the high-speed network.
 
 FCS matches hardware by compute architecture, not by GPU model. The recipes toolset ships `conf/arch-map.yaml`, which maps architectures to recipe keys and models; an architecture not in the table is an error, not a guess.
 
@@ -2651,7 +2653,7 @@ Per-rank environment: `CUDA_VISIBLE_DEVICES` from the job's GPUs, `NCCL_SOCKET_I
 
 The guided UI shows each rank's full command and the source of each flag before launch. On a GPU model the recipe does not list, the plan is marked unverified, and a failed readiness check returns the logs from every rank.
 
-**Step 5, launch.** `deploy.start_rank` declares `distribute: all` and `world: fixed`. FAE calls it once on rank 0 with the `targets` from `plan.compose`. Each rank the plan names takes its own launch spec with `data.for_rank` and runs `proc.start`; a rank the plan does not name is skipped. On each rank, policy checks the spec's options and flags, mounts the model directory (and any draft model named inside `--speculative-config`) read-only, and the first `proc.start` of the job asks the user. `proc.wait_ready` polls rank 0's `/health` until it answers or times out; on timeout FAE returns the last log lines from every rank.
+**Step 5, launch.** `deploy.start_rank` declares `distribute: all` and `world: fixed`. FAE sends it to every rank with the `targets` from `plan.compose`. Each rank the plan names takes its own launch spec with `data.for_rank` and runs `proc.start`; a rank the plan does not name is skipped. On each rank, policy checks the spec's options and flags, mounts the model directory (and any draft model named inside `--speculative-config`) read-only, and the first `proc.start` of the job asks the user. `proc.wait_ready` polls rank 0's `/health` until it answers or times out; on timeout FAE returns the last log lines from every rank.
 
 ### C. Deploy, automated
 
@@ -2698,7 +2700,7 @@ Eleven toolsets cover the workflow. Each tool is a thin typed wrapper over an L1
 | `fcs.admin.set_enabled` | admin | none | admin only | single | `{tool, enabled}` → `{tool, enabled, blocked_by}` |
 | `fcs.shutdown` | admin | exec | admin only | single | `{grace_s}` → `{stopped}` |
 
-The **Runs on** column is the tool's `fanout` (`single` or `rank0`), or `all` for a `distribute: all` tool. An `all` tool returns the aggregate of Section 11, with each rank's output in `members`.
+The **Runs on** column is the tool's `fanout` (`single` or `rank0`), or `all` for a `distribute: all` tool. For an `all` tool FAE returns one result with each rank's output in `members` (Section 11).
 
 **Key contracts**
 

@@ -4,13 +4,13 @@ id: io.flexserv.backend.vllm
 version: 2.0.0
 publisher: TACC
 files:
-  ".skills/deploy-vllm/SKILL.md": c5fe00d484c188a0ea6088769b72e73482a21bcd17dd1e738e0deda1ae514c81
-  ".skills/deploy-vllm/workflow.yaml": 0d1f9b93d558b5bcc35a38764dadafcffa3e7195c86672e691bb243de4783237
-  ".skills/dummy-roles/SKILL.md": e5bf5c8f2fc0a708a066480d0f81c0c232e90925d289b9bb9bd31494edc9b9ab
-  ".skills/dummy-roles/workflow.yaml": 450f009c181763b0ec6e53f48764e9678315bb2e3771e0f6a3973739bf9c588f
+  ".skills/deploy-vllm/SKILL.md": 4c27098a31279598fc92bd13bc41d2dd00ff3e3e6849fd6d48d8224811aea78e
+  ".skills/deploy-vllm/workflow.yaml": f92a440e0f700c8c2167d848a4d102554e9f66f444ffb7cd6e896e2a84054a95
+  ".skills/dummy-roles/SKILL.md": 945b6b2313a550c524cbc0c62b5e2c2a528cf86f1def18f9361c8c5417a20c06
+  ".skills/dummy-roles/workflow.yaml": 18c71c16b779589b952baeea8cc323fe95a8bb403a6bc208876511e8464dbb0e
   "deploy/cancel/skills/deployment-cancel/SKILL.md": 612f5adfc1ceaf7633f946404e57efebb262a384a8f675772ba8846fe83e5aae
   "deploy/cancel/tool.yaml": b4b9290cef7beae3dc53f51a71066b3f07ddac6e064a8e270e24c7b46886323d
-  "deploy/dummy_roles/tool.yaml": d3ab861cb1478983965657ad1dcf452b3bb193a385d71a521674924504ef9bdf
+  "deploy/dummy_roles/tool.yaml": a82a46644b3b322c7ffc0425b293017d57233aad30e5e9fa8d308730450ef686
   "deploy/environment_inspect/schemas/input.json": 0b0233b9173dd5430fe61f6db7b2a702ed800c970468bf5ccf303e47055f597d
   "deploy/environment_inspect/schemas/output.json": 28033d12bf54c3170df49912d226c9123130340dc3fc9c70e55e4c446cea0ac7
   "deploy/environment_inspect/skills/deployment-environment-inspect/SKILL.md": 7138f344e65b81c95437b79196f9164c600733eb6bfc94050c08dfd259ca05da
@@ -21,7 +21,7 @@ files:
   "deploy/execute/tool.yaml": af8ea4320e7c5195a30d80bda85a8988ae69d7ca4353ddf2fd2a348fa217db8b
   "deploy/monitor/skills/deployment-monitor/SKILL.md": ce41b78a5e50bb3190c866a7e09fa3a62cfb0fa60911e4843cb1da6e3e0c8001
   "deploy/monitor/tool.yaml": ec48ea4c44f618af73514b0db441b937d9773c1d89d14f6aef7ba3ec042022e4
-  "deploy/observe_rank/tool.yaml": c4c12a346594e1654f360f92d01a9254e8df6729cad0527f7f743ccc57c81282
+  "deploy/observe_rank/tool.yaml": 94ad306cc62c6fef04e1e99778e43fe34ada820187a80c43bae0b7dc4e2f907f
   "deploy/plan/schemas/input.json": d4ab725fc609542fcc936738935f7efc92a4895739f75acbeb80426d35f7057a
   "deploy/plan/schemas/output.json": 209b3ba7d1a2dbcda9c2fecb961118ea4240c610da1805add17ee4aaeafd69bd
   "deploy/plan/skills/deployment-plan/SKILL.md": a78f06e75832a48f4fd385f8c5c869e96951c8990e42adbbc3bbf131bb073445
@@ -254,7 +254,7 @@ files:
   "deploy/recipe_resolve/schemas/output.json": 881bb9440cc7692dd657a8d51d68c032836497f55755b50437e2377e980d3cd1
   "deploy/recipe_resolve/skills/deployment-recipe-resolve/SKILL.md": f43884afe757a8e4ffd642aec9ce5fce13c4bdefa5374f95c71598dad8af64e6
   "deploy/recipe_resolve/tool.yaml": 079aa6f321be29df174e3a6429857ed110f824118694eb32a30cb3d28c7caa6d
-  "deploy/start_rank/tool.yaml": 7164f8c66d1600f5f279f25daf9ad7391d35cdea0a5bfbdd4175ace4f778e06b
+  "deploy/start_rank/tool.yaml": 1aa631e2738e318b079126d2a1233c358f3b2e9bd22c701c41629b177dae2710
   "deploy/toolset.yaml": aeeb04753abd336a1ef4a86bddaad68ba6ce53dc44e82b2176897a2f1c229aa1
   "deploy/wait_ready/tool.yaml": 33f5dfe5c6a1ae6c8550430062adadb467a368b2b39bf348e61f0c24b62820e1
   "recipes/conf/recipes.json": 73129820d31c1640fa6f26e6e4c96bf34808c72a011ff97ff0c8899dcf2a4fb6

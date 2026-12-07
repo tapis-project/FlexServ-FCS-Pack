@@ -2,7 +2,7 @@ apiVersion: fcs.flexserv.tacc/v1
 kind: Tool
 metadata:
   version: 1.0.0
-  description: A CPU-only rehearsal of a distributed launch. One call to the head gives rank 0 the head role and every other rank the worker role; each reports what it would do, and nothing is started.
+  description: A CPU-only rehearsal of a distributed launch. Every rank receives the call. Rank 0 takes the head role and every other rank the worker role; each reports what it would do, and nothing is started.
 spec:
   input:
     type: object
@@ -34,7 +34,7 @@ by_role:
   head:
     steps:
       - {id: info, kind: call, tool: .host.info@1, input: {}}
-      # Only the head draws up the plan the workers would follow.
+      # Only the head role draws up the plan the workers would follow.
       - id: plan
         kind: call
         tool: .data.echo@1

@@ -2,7 +2,7 @@ apiVersion: fcs.flexserv.tacc/v1
 kind: Tool
 metadata:
   version: 2.0.0
-  description: Start the planned vLLM process on every rank the plan names, in one call to the head. Each rank takes its own launch from `targets`.
+  description: Start the planned vLLM process on every rank the plan names. Each rank takes its own launch from `targets`.
 spec:
   input:
     type: object
@@ -27,7 +27,7 @@ spec:
                 stdin: {type: "null"}
                 ready: {type: [object, "null"]}
                 world_ports:
-                  description: The one master port of a multi-node engine, the same on every rank. The head binds it and the workers connect to it.
+                  description: The one master port of a multi-node engine, the same on every rank. Rank 0 binds it and the other ranks connect to it.
                   type: object
                   properties: {master: {type: integer, minimum: 1, maximum: 65535}}
                   additionalProperties: false

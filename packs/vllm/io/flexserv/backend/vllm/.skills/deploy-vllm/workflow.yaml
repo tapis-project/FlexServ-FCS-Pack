@@ -59,7 +59,7 @@ steps:
       features: "${{inputs.features}}"
       model_dir: "${{inputs.model_dir}}"
       draft_models: "${{inputs.draft_models}}"
-  # One call to the head. Each rank the plan names takes its own launch from `targets`.
+  # The Gateway sends the call to every rank. Each rank the plan names takes its own launch from `targets`.
   - id: launch
     call: deploy.start_rank@2
     with: {targets: "${{steps.compose.out.targets}}"}

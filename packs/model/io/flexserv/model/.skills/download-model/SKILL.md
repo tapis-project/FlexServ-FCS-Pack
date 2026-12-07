@@ -12,9 +12,9 @@ Supply `repo_id` as `organization/repository`, the requested `revision` (default
 token in the `hf_token` secret input. Rank zero resolves the revision to a commit
 and checks free space for that manifest. Save `steps.capacity.out.target_dir`.
 
-FAE calls `hf_hub.download_shard` once on rank zero. Every rank of the run takes
-its share of the pinned manifest and returns a task handle in its entry of the
-result’s `members`. Do not select ranks for it. FAE waits for each transfer
+The Gateway sends `hf_hub.download_shard` to every rank. Each rank takes
+its share of the pinned manifest and returns a task handle in the `output` of its
+row of the result’s `members`. Do not select ranks for it. FAE waits for each transfer
 task’s final, successful report. Rank zero then verifies the whole
 directory. Inspect `steps.verify.out.ok` even when the tool call succeeds. If
 false, report its `missing` and `mismatched` paths. If true, verification has

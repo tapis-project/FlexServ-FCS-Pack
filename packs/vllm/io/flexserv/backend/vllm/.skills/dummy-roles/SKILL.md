@@ -1,6 +1,6 @@
 ---
 name: dummy-roles
-description: Rehearse a distributed launch on CPU. Use it to check that one call to the head reaches every rank of a run and that each rank takes the role you expect, before a real deployment.
+description: Rehearse a distributed launch on CPU. Use it to check that one call reaches every rank of a run and that each rank takes the role you expect, before a real deployment.
 ---
 
 # Rehearse a distributed launch
@@ -10,17 +10,17 @@ description: Rehearse a distributed launch on CPU. Use it to check that one call
 | Role | Which rank | What it reports |
 | --- | --- | --- |
 | `head` | Rank 0 | Its node, its CPU architecture, and the plan it would give the workers |
-| `worker` | Every other rank | Its node, its CPU architecture, and that it would join the head |
+| `worker` | Every other rank | Its node, its CPU architecture, and that it would join rank 0 |
 
 ## Steps
 
-1. Call `deploy.observe_rank` with `{}`. The call goes to the head once. The result's `members` holds one report per rank, ordered by rank, each with `info` and `metrics` under `output`.
+1. Call `deploy.observe_rank` with `{}`. The Gateway sends the call to every rank. The result's `members` holds one row per rank, ordered by rank, each with `info` and `metrics` under `output`.
 2. Call `deploy.dummy_roles` with a `label`. Read `members[].role` and `members[].output.action`.
 
 ## Reading the result
 
-- `status` is `succeeded` when every rank succeeded, and `partial` when some did not. `failed_ranks` lists them.
-- A member's `status` is `succeeded`, `failed`, `skipped`, `unavailable`, `cancelled` or `unknown`.
-- A failed member carries `error`. Its stack names the rank and the node of each frame.
+- `status` is `succeeded` when every rank succeeded, and `failed` when any did not. `summary` holds the counts.
+- A member's `status` is `succeeded`, `skipped`, `failed`, `cancelled`, `unreachable`, `timeout` or `unknown`.
+- Each row holds `rank`, `node` and `role`, then `output` on success or `error` otherwise.
 
-Do not select ranks for these tools. A `distribute: all` tool always covers the run, and each rank decides its own role.
+Do not select ranks for these tools. With no selection the Gateway sends the call to every rank of the run, and each rank decides its own role.

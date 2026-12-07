@@ -51,13 +51,20 @@ For workflow inputs, publish the types and required fields of the consuming
 tool. The deployment workflow’s `allocations` array feeds `plan.resources`,
 which pairs its records in rank order with the `members` of the
 `deploy.observe_rank` result. `deploy.observe_rank` and `deploy.start_rank`
-declare `distribute: all`: one call to rank zero returns
-`{call_id, status, failed_ranks, members}`, with one entry per rank.
+declare `distribute: all`: the Gateway sends the same call to every rank and returns
+`{call_id, status, summary, members}`, with one row per rank holding
+`{rank, node, role, status}` and the member’s `output` or `error`. No rank
+coordinates the others.
+`runtime.completion` says when the call across ranks has succeeded: `all`
+(default, any rank that does not succeed fails the call), `best_effort` (the
+call is `partial` when some ranks succeed and fails when none does) or
+`{quorum: k}` (`partial` when at least `k` succeed). Ranks that match no role
+are `skipped` and not counted. Declare it only when it is not `all`.
 `deploy.start_rank` takes `targets`, a list of `{ranks, input}`, and each rank
 reads its own part with `data.for_rank@1`. Each member’s `output` reuses the
 published output schema of `proc.start`. Its process handle identifies the
-process on that rank. Passing the head’s handle
-to `deploy.wait_ready` starts a separate task. FAE waits for the terminal task
+process on that rank. Passing rank zero’s handle,
+`members[0].output.handle`, to `deploy.wait_ready` starts a separate task. FAE waits for the terminal task
 report before using the readiness output. Log collection through top-level
 `proc.logs` needs a separately authorized FAE call outside this skill’s scope.
 [Workflow and call examples](../user_guide/VLLM.md)

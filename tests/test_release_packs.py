@@ -89,14 +89,14 @@ class ReleasePacks(unittest.TestCase):
         self.assertTrue(all(callee.startswith('io.flexserv.backend.vllm.ops.') for callee in callees),
                         callees)
 
-    def test_no_tool_uses_a_removed_fanout_and_every_rank_tool_is_broadcast(self):
-        broadcast = set()
+    def test_no_tool_uses_a_removed_fanout_and_every_rank_tools_are_known(self):
+        every_rank = set()
         for path in PACKS.rglob('tool.yaml'):
             runtime = yaml.safe_load(path.read_text()).get('runtime') or {}
             self.assertNotIn(runtime.get('fanout'), ('per_rank', 'ranks'), path)
             if runtime.get('distribute') == 'all':
-                broadcast.add(path.parent.name)
-        self.assertEqual(broadcast, {'observe_rank', 'start_rank', 'dummy_roles',
+                every_rank.add(path.parent.name)
+        self.assertEqual(every_rank, {'observe_rank', 'start_rank', 'dummy_roles',
                                      'download_shard', 'download'})
 
     def test_start_rank_gives_each_named_rank_its_own_launch(self):
