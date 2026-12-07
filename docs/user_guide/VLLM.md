@@ -5,8 +5,8 @@ FAE, run `download-model` from the model pack
 for the selected revision, then pass its verified commit directory and the
 allocated ranks to `deploy-vllm`. [Download workflow](../../packs/model/io/flexserv/model/.skills/download-model/workflow.yaml) · [Deployment workflow](../../packs/vllm/io/flexserv/backend/vllm/.skills/deploy-vllm/workflow.yaml)
 
-The namespace wrappers `deploy.observe_rank`, `deploy.start_rank` and `deploy.wait_ready` call the core host and process tools on the authorized ranks. In the deployment workflow, `recipe` and `plan` resolve inside `io.flexserv.backend.vllm`. These native toolsets ship in FCS and remain subject to site policy. FAE passes rank observations and allocations to `plan.resources@1` to assemble the input to strategy selection.
-FAE supplies one allocation for each observed rank, in signed world order. For
+The namespace wrappers `deploy.observe_rank`, `deploy.start_rank` and `deploy.wait_ready` call the core host and process tools. `deploy.observe_rank` and `deploy.start_rank` declare `distribute: all`: FAE calls each once on rank zero, the head runs it on every rank of the run, and the result holds one entry per rank in `members`, ordered by rank. Do not select ranks for them. `deploy.wait_ready` runs on rank zero. In the deployment workflow, `recipe` and `plan` resolve inside `io.flexserv.backend.vllm`. These native toolsets ship in FCS and remain subject to site policy. The workflow passes the observed `members` and the allocations to `plan.resources@1` to assemble the input to strategy selection.
+FAE supplies one allocation for each observed rank, in rank order. For
 example, the following `allocations` value describes two ranks. Each has two
 allocated GPU ordinals and 64 GiB of remaining cgroup memory.
 
@@ -34,9 +34,15 @@ or relay for downloads. Live Vista and LS6 acceptance requires the actual alloca
 infrastructure image and FAE workflow engine.
 
 Review the proposed commands, their option sources and any optional tuning in
-guided mode. FAE launches the head first. For a multi-rank launch it passes
-`ports.master` from that result to the workers as `world_ports.master`, preserving
-the signed world. Save each rank’s process handle for status, logs and stop.
+guided mode. The workflow then calls `deploy.start_rank@2` once on rank zero with
+the plan’s `targets`, a list of `{ranks, input}` where `input` is a launch
+specification. The tool declares `world: fixed`. Each rank the plan names takes
+its own launch and starts it; a rank the plan does not name is `skipped`. A
+multi-rank launch names one master port in `world_ports.master`, the same for
+every rank: the head binds it and the workers connect to it. If a rank fails,
+the head cancels the others and the call fails with one error. Each rank’s entry
+in `members` holds its process handle in `output.handle`. Save the handles for
+status, logs and stop.
 `deploy.wait_ready` takes the head’s process handle and returns a task handle.
 The workflow’s `ready_timeout` defaults to 300 seconds. The effective execution
 budget can expire sooner than the requested probe timeout.

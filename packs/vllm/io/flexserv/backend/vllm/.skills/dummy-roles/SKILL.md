@@ -1,0 +1,26 @@
+---
+name: dummy-roles
+description: Rehearse a distributed launch on CPU. Use it to check that one call to the head reaches every rank of a run and that each rank takes the role you expect, before a real deployment.
+---
+
+# Rehearse a distributed launch
+
+`deploy.dummy_roles` starts nothing. It is a `distribute: all` tool with two roles:
+
+| Role | Which rank | What it reports |
+| --- | --- | --- |
+| `head` | Rank 0 | Its node, its CPU architecture, and the plan it would give the workers |
+| `worker` | Every other rank | Its node, its CPU architecture, and that it would join the head |
+
+## Steps
+
+1. Call `deploy.observe_rank` with `{}`. The call goes to the head once. The result's `members` holds one report per rank, ordered by rank, each with `info` and `metrics` under `output`.
+2. Call `deploy.dummy_roles` with a `label`. Read `members[].role` and `members[].output.action`.
+
+## Reading the result
+
+- `status` is `succeeded` when every rank succeeded, and `partial` when some did not. `failed_ranks` lists them.
+- A member's `status` is `succeeded`, `failed`, `skipped`, `unavailable`, `cancelled` or `unknown`.
+- A failed member carries `error`. Its stack names the rank and the node of each frame.
+
+Do not select ranks for these tools. A `distribute: all` tool always covers the run, and each rank decides its own role.

@@ -81,11 +81,43 @@ class ReleasePacks(unittest.TestCase):
     def test_model_download_runs_on_every_rank(self):
         download = yaml.safe_load(
             (PACKS / 'model/io/flexserv/model/models/download/tool.yaml').read_text())
-        self.assertEqual(download['runtime']['fanout'], 'per_rank')
+        self.assertEqual(download['runtime']['distribute'], 'all')
+        self.assertEqual(download['runtime']['world'], 'fixed')
+        self.assertNotIn('fanout', download['runtime'])
         self.assertEqual(download['runtime']['execution'], 'long_running')
         callees = [step['tool'] for step in download['steps']]
         self.assertTrue(all(callee.startswith('io.flexserv.backend.vllm.ops.') for callee in callees),
                         callees)
+
+    def test_no_tool_uses_a_removed_fanout_and_every_rank_tool_is_broadcast(self):
+        broadcast = set()
+        for path in PACKS.rglob('tool.yaml'):
+            runtime = yaml.safe_load(path.read_text()).get('runtime') or {}
+            self.assertNotIn(runtime.get('fanout'), ('per_rank', 'ranks'), path)
+            if runtime.get('distribute') == 'all':
+                broadcast.add(path.parent.name)
+        self.assertEqual(broadcast, {'observe_rank', 'start_rank', 'dummy_roles',
+                                     'download_shard', 'download'})
+
+    def test_start_rank_gives_each_named_rank_its_own_launch(self):
+        tool = yaml.safe_load(
+            (PACKS / 'vllm' / NAMESPACES['vllm'] / 'deploy/start_rank/tool.yaml').read_text())
+        self.assertEqual(tool['runtime']['world'], 'fixed')
+        self.assertEqual(tool['roles'], {'launch': 'params.targets.exists(t, fcs.rank in t.ranks)'})
+        self.assertEqual([step['tool'] for step in tool['steps']],
+                         ['.data.for_rank@1', '.proc.start@1'])
+        launch = tool['spec']['input']['properties']['targets']['items']['properties']['input']
+        self.assertEqual(launch['properties']['program'], {'const': 'vllm'})
+
+    def test_cpu_dummy_tool_has_two_roles_and_a_workflow(self):
+        directory = PACKS / 'vllm' / NAMESPACES['vllm']
+        tool = yaml.safe_load((directory / 'deploy/dummy_roles/tool.yaml').read_text())
+        self.assertEqual(tool['runtime']['distribute'], 'all')
+        self.assertEqual(list(tool['roles']), ['head', 'worker'])
+        self.assertEqual(set(tool['by_role']), {'head', 'worker'})
+        workflow = yaml.safe_load((directory / '.skills/dummy-roles/workflow.yaml').read_text())
+        self.assertEqual([step['call'] for step in workflow['steps']],
+                         ['deploy.observe_rank@1', 'deploy.dummy_roles@1'])
 
     def test_deployment_workflow_allocation_example_and_invalid_inputs(self):
         workflow = PACKS / 'vllm' / NAMESPACES['vllm'] / '.skills/deploy-vllm/workflow.yaml'

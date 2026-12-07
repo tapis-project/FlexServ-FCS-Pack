@@ -4,7 +4,7 @@ id: io.flexserv.model
 version: 1.0.0
 publisher: TACC
 files:
-  ".skills/download-model/SKILL.md": 81380109e9f10429ec091f2785fd63e1fcd18157432a31a20b586b02001969cb
+  ".skills/download-model/SKILL.md": 4545c0a5037a0425cb9e7925c58a1dec92a98422afe793b152118862ba14f580
   ".skills/download-model/workflow.yaml": e26f5933fe755e5e81aaff4c322f0e1a55aae04d9b8f31a62c0c881471a29ecd
   "catalog/conf/engine_model_index.json": f621e2a0770646973edb09e86a3ee1c696181a443d53efae86b7119f64dfa61c
   "catalog/conf/model_catalog_config.json": af1e1dfc3ed8c8486fee5656d5ccc7c66f43d132c0dc58b1e5d26a0c9bdb21b7
@@ -13,13 +13,13 @@ files:
   "catalog/search/tool.yaml": ea54b2a658eeb85e85a7bf253bef9e46cb69d4dc05e26ccd60c0177731e6eb0f
   "catalog/toolset.yaml": faab320eb4024292d0f6004786aa2ee4bef188fd11950e38a25f9dee048c3186
   "hf_hub/check_space/tool.yaml": a4ff0507633066d4d34fd8177ad6634f29638d80ebb7b3f64593c3555e94ca47
-  "hf_hub/download_shard/tool.yaml": 1455808311ee5ebd5565e397f656eb94452695f063a987552acd20c9941e4669
+  "hf_hub/download_shard/tool.yaml": eece22b19ad63c7ca2f5ab10c1f1fa4a52a83fbc2d3f85899121676ee53afb45
   "hf_hub/list_files/tool.yaml": e4ab604059638be41b0b3b99195f9339d1d4cbf98b5ca673684fcfe23e7bb89f
   "hf_hub/toolset.yaml": 5059f6625323fecfb5af50d3c3f2675bd2edb4f5cc001e67535c0682962499ad
   "hf_hub/verify/tool.yaml": 3c26a5226b81ca8e71a85cb4962804ba1b0091b1dcf74e30a2e6ccfafb6a0a55
   "models/download/schemas/input.json": 65f0c4ff7b84eeb6444d0f68cdd25f0560b67fcf907f6aeb87fb6d557c4da215
   "models/download/schemas/output.json": beb7d527f2c32457eeeec982f6c5157eb27ebef79ff85b652708f14a0aeafec3
-  "models/download/tool.yaml": d43fb926bd3b0e3fcf7e614dbb5dc6d0512d8af63c73a56a0c8de28c862a3c6b
+  "models/download/tool.yaml": 7eda67d448d2d743a487440f5a5b7fb41f2d4c319495948e24875f199b69778b
   "models/toolset.yaml": a2a534e32ec8dfe6af86c32b042fb3a60e261839d1550cff2d4707de393c60c1
   "pools/copy_to_private/tool.yaml": 295ef111d5784f1e9bd159da8d0433358da679b98b147ea23f4fd8cdbb1fbbcf
   "pools/promote/tool.yaml": 89074d9b80085bd02a40e3db590d681323ae47f96f1596c4b16cc1d54519583e

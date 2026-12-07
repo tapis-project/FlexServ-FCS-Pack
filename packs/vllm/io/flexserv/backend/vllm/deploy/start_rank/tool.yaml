@@ -1,30 +1,46 @@
 apiVersion: fcs.flexserv.tacc/v1
 kind: Tool
 metadata:
-  version: 1.0.0
-  description: Start a verified local vLLM serving model on its assigned rank.
+  version: 2.0.0
+  description: Start the planned vLLM process on every rank the plan names, in one call to the head. Each rank takes its own launch from `targets`.
 spec:
   input:
     type: object
     properties:
-      program: {const: vllm}
-      args:
+      targets:
+        description: The plan's launches, as `plan.compose` returns them. A rank appears in at most one.
         type: array
-        prefixItems: [{const: serve}, {type: string, x-fcs-path: "@model_store"}]
-        minItems: 2
-        maxItems: 2
-      options: {type: object}
-      flags: {type: array, items: {type: string}}
-      env: {type: object, additionalProperties: {type: string}}
-      stdin: {type: "null"}
-      ready: {type: [object, "null"]}
-      world_ports: {type: object, properties: {master: {type: integer, minimum: 1, maximum: 65535}}, additionalProperties: false}
-    required: [program, args, options, flags, env]
+        minItems: 1
+        maxItems: 128
+        items:
+          type: object
+          properties:
+            ranks: {type: array, minItems: 1, uniqueItems: true, items: {type: integer, minimum: 0}}
+            input:
+              type: object
+              properties:
+                program: {const: vllm}
+                args: {type: array, prefixItems: [{const: serve}, {type: string, x-fcs-path: "@model_store"}], minItems: 2, maxItems: 2}
+                options: {type: object}
+                flags: {type: array, items: {type: string}}
+                env: {type: object, additionalProperties: {type: string}}
+                stdin: {type: "null"}
+                ready: {type: [object, "null"]}
+                world_ports:
+                  description: The one master port of a multi-node engine, the same on every rank. The head binds it and the workers connect to it.
+                  type: object
+                  properties: {master: {type: integer, minimum: 1, maximum: 65535}}
+                  additionalProperties: false
+              required: [program, args, options, flags, env]
+              additionalProperties: false
+          required: [ranks, input]
+          additionalProperties: false
+    required: [targets]
     additionalProperties: false
   output: {$ref: .proc.start@1#/spec/output}
 runtime:
   visible: true
-  fanout: ranks
+  distribute: all
   world: fixed
   idempotency: at_most_once
   requires:
@@ -34,6 +50,10 @@ runtime:
       "@job_dir": {access: write, optional: true}
       "@scratch": {access: read, optional: true}
       "@system_ro": {access: read, optional: true}
+# A rank the plan does not name takes no role and is skipped.
+roles:
+  launch: "params.targets.exists(t, fcs.rank in t.ranks)"
 steps:
-  - {id: start, kind: call, tool: .proc.start@1, input: "${{params}}"}
+  - {id: mine, kind: call, tool: .data.for_rank@1, input: {targets: "${{params.targets}}"}}
+  - {id: start, kind: call, tool: .proc.start@1, input: "${{steps.mine}}"}
 result: "${{steps.start}}"

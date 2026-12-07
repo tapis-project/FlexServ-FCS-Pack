@@ -1,0 +1,10 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Workflow
+inputs:
+  label: {type: string, default: rehearsal}
+steps:
+  # One call to the head; every rank answers in `members`, ordered by rank.
+  - {id: observe, call: deploy.observe_rank@1, with: {}}
+  - id: rehearse
+    call: deploy.dummy_roles@1
+    with: {label: "${{inputs.label}}"}

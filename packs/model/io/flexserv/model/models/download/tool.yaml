@@ -10,7 +10,7 @@ spec:
     $ref: schemas/output.json
 runtime:
   visible: true
-  fanout: per_rank
+  distribute: all
   world: fixed
   execution: long_running
   limits:

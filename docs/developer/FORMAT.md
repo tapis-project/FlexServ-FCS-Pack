@@ -48,10 +48,15 @@ A pack may define a composite (`steps`), a confined program, an instance of a na
 For BashKit steps, the agreed defaults are 64 MiB total filesystem storage, 16 MiB per file, 10,000 files and 64 MiB memory. Policy may lower those limits. BashKit HTTP uses the admitted HTTP capability. For long-running work and cancellation, call the published MCP controls and preserve `{rank, epoch, id}` handles. Signed terminal WebSocket, log-stream and service-relay transport remain available for their respective streams. [Skills, admission and sandboxing (§§10, 17–20)](../FCS-DESIGN-V2.md)
 
 For workflow inputs, publish the types and required fields of the consuming
-tool. The deployment workflow’s `allocations` array feeds `plan.resources`;
-FAE aligns its records with rank observations before calling the tool. The
-`deploy.start_rank` wrapper reuses the published output schema of `proc.start`.
-Its process handle identifies the process on that rank. Passing the head’s handle
+tool. The deployment workflow’s `allocations` array feeds `plan.resources`,
+which pairs its records in rank order with the `members` of the
+`deploy.observe_rank` result. `deploy.observe_rank` and `deploy.start_rank`
+declare `distribute: all`: one call to rank zero returns
+`{call_id, status, failed_ranks, members}`, with one entry per rank.
+`deploy.start_rank` takes `targets`, a list of `{ranks, input}`, and each rank
+reads its own part with `data.for_rank@1`. Each member’s `output` reuses the
+published output schema of `proc.start`. Its process handle identifies the
+process on that rank. Passing the head’s handle
 to `deploy.wait_ready` starts a separate task. FAE waits for the terminal task
 report before using the readiness output. Log collection through top-level
 `proc.logs` needs a separately authorized FAE call outside this skill’s scope.

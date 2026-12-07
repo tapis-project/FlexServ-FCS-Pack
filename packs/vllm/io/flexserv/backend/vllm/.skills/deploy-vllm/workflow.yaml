@@ -7,7 +7,7 @@ inputs:
   features: {type: array, items: {type: string}, default: []}
   strategy_prefs: {type: array, items: {type: string}, default: []}
   allocations:
-    description: One scheduler allocation per observed rank, in signed world order.
+    description: One scheduler allocation per observed rank, in rank order.
     type: array
     minItems: 1
     items:
@@ -33,7 +33,7 @@ steps:
   - id: cluster
     call: plan.resources@1
     with:
-      observations: "${{steps.detect.out}}"
+      observations: "${{steps.detect.out.members}}"
       allocations: "${{inputs.allocations}}"
   - id: recipe
     call: recipe.fetch@1
@@ -59,10 +59,11 @@ steps:
       features: "${{inputs.features}}"
       model_dir: "${{inputs.model_dir}}"
       draft_models: "${{inputs.draft_models}}"
+  # One call to the head. Each rank the plan names takes its own launch from `targets`.
   - id: launch
-    call: deploy.start_rank@1
-    targets: "${{steps.compose.out.targets}}"
+    call: deploy.start_rank@2
+    with: {targets: "${{steps.compose.out.targets}}"}
   - id: ready
     call: deploy.wait_ready@1
     targets: [{ranks: [0]}]
-    with: {handle: "${{steps.launch.out[0].handle}}", timeout: "${{inputs.ready_timeout}}"}
+    with: {handle: "${{steps.launch.out.members[0].output.handle}}", timeout: "${{inputs.ready_timeout}}"}

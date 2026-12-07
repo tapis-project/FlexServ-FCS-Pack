@@ -2,13 +2,13 @@ apiVersion: fcs.flexserv.tacc/v1
 kind: Tool
 metadata:
   version: 1.0.0
-  description: Observe the hardware inventory and live metrics of one serving rank.
+  description: Observe the hardware inventory and live metrics of every rank of the run, in one call to the head.
 spec:
   input: {type: object, properties: {}, additionalProperties: false}
   output: {type: object, properties: {info: {type: object}, metrics: {type: object}}, required: [info, metrics], additionalProperties: false}
 runtime:
   visible: true
-  fanout: per_rank
+  distribute: all
   requires: {host: read}
 steps:
   - {id: info, kind: call, tool: .host.info@1, input: {}}

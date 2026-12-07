@@ -10,7 +10,7 @@ spec:
     $ref: io.flexserv.model.hf_ops.download_shard@1#/spec/output
 runtime:
   visible: true
-  fanout: per_rank
+  distribute: all
   requires:
     http:
       '@hf':

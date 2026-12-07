@@ -23,9 +23,11 @@ with a public model ID for the reverse copy. The site's `private_models` and
 admitted principal needs read access to the source and write access to the
 target. Follow the signed operation's status until the copy finishes.
 
-The signed target group determines which ranks transfer files. Use `assign: modulo`
+`hf_hub.download_shard` declares `distribute: all`. FAE calls it once on rank
+zero, and every rank of the run transfers its share of the files. Use `assign: modulo`
 (default) or `assign: size_balanced`. Each rank can resume partial transfers.
-FAE waits for the final successful task report from each selected rank before
+Each rank's entry in the result's `members` holds its task handle in `output`.
+FAE waits for the final successful task report from each rank before
 verifying all files on rank zero. A mid-run disable takes effect at the next file
 boundary. [Download contract (§21)](../FCS-DESIGN-V2.md)
 
@@ -37,8 +39,8 @@ as needed. Pass the saved directory as the deployment’s `model_dir` only after
 
 ## Reviewed model download tool
 
-`model-pack.zip` also publishes `io.flexserv.model.models.download`. Pass its returned rank-qualified `handle` to `task.status`, `task.result` or `task.cancel`. This background collective uses the host deployment profile. Its
-selected workers inspect the approved HF runtime, resolve one immutable manifest,
+`model-pack.zip` also publishes `io.flexserv.model.models.download`. Pass its returned rank-qualified `handle` to `task.status`, `task.result` or `task.cancel`. This background tool declares `distribute: all` with `world: fixed` and uses the host deployment profile. Its
+members inspect the approved HF runtime, resolve one immutable manifest,
 preflight shared storage, transfer assigned files and verify the selected checkpoint.
 It does not start inference or install the Hugging Face SDK.
 
@@ -90,7 +92,7 @@ and actual file-byte verification remain runtime checks. See
 
 ## Prepare and submit the reviewed collective
 
-Every selected FCS needs the reviewed `shared_hf` deployment profile, an approved
+Every FCS of the run needs the reviewed `shared_hf` deployment profile, an approved
 interpreter with `huggingface_hub==1.3.1`, shared private model storage, a separate
 private shared coordination root, explicit download authority and sufficient disk
 space. Configure credentials in each member's approved vault/process binding;
@@ -100,13 +102,18 @@ An authorized Gateway call uses the ordinary routing envelope:
 
 ```json
 {
-  "target": {"selector": {"role": "worker"}},
+  "target": {"selector": {"all": true}},
   "arguments": {"model_id": "HF:organization/model"}
 }
 ```
 
+The tool is published in `broadcast` mode. The selector is `{"all": true}` or
+omitted, and the Gateway sends the call to rank zero only. Not built yet: the
+tool's collective download steps do not run through the head, so this call does
+not complete a download.
+
 Direct FCS calls supply only the inner business arguments. Membership and physical
-ranks come from authenticated dispatch. Use the returned Gateway operation ID
+ranks come from the run. Use the returned Gateway operation ID
 with `gateway.operations.status`, `gateway.operations.result` or
 `gateway.operations.cancel`. Observer disconnect does not cancel a transfer.
 

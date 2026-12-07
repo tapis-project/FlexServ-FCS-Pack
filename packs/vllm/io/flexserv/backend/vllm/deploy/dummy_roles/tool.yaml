@@ -1,0 +1,62 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: A CPU-only rehearsal of a distributed launch. One call to the head gives rank 0 the head role and every other rank the worker role; each reports what it would do, and nothing is started.
+spec:
+  input:
+    type: object
+    properties:
+      label: {type: string, minLength: 1, maxLength: 64, default: rehearsal}
+      min_workers: {type: integer, minimum: 0, maximum: 127, default: 0}
+    additionalProperties: false
+  output:
+    type: object
+    properties:
+      label: {type: string}
+      role: {type: string}
+      rank: {type: integer}
+      size: {type: integer}
+      node: {type: [string, "null"]}
+      architecture: {type: [string, "null"]}
+      action: {type: string}
+      plan: {type: [object, "null"]}
+    required: [label, role, rank, size, action]
+    additionalProperties: false
+runtime:
+  visible: true
+  distribute: all
+  requires: {host: read}
+roles:
+  head: fcs.is_head
+  worker: "!fcs.is_head"
+by_role:
+  head:
+    steps:
+      - {id: info, kind: call, tool: .host.info@1, input: {}}
+      # Only the head draws up the plan the workers would follow.
+      - id: plan
+        kind: call
+        tool: .data.echo@1
+        input: {engine: cpu-dummy, members: "${{fcs.size}}", workers_expected: "${{default(params.min_workers, 0)}}"}
+    result:
+      label: '${{default(params.label, "rehearsal")}}'
+      role: "${{fcs.role}}"
+      rank: "${{fcs.rank}}"
+      size: "${{fcs.size}}"
+      node: "${{steps.info.hostname}}"
+      architecture: "${{steps.info.architecture}}"
+      action: serve the API and coordinate the workers
+      plan: "${{steps.plan}}"
+  worker:
+    steps:
+      - {id: info, kind: call, tool: .host.info@1, input: {}}
+    result:
+      label: '${{default(params.label, "rehearsal")}}'
+      role: "${{fcs.role}}"
+      rank: "${{fcs.rank}}"
+      size: "${{fcs.size}}"
+      node: "${{steps.info.hostname}}"
+      architecture: "${{steps.info.architecture}}"
+      action: join the head as a headless worker
+      plan: null

@@ -8,8 +8,9 @@ metadata:
 ---
 
 Supply the recipe's `model_id` and the commit-specific `model_dir` from a successful
-download verification. FAE pairs each rank’s hardware observation with its scheduler
-allocation in signed world order. Each allocation lists `gpu_ids` as strings in launch
+download verification. `deploy.observe_rank` is called once on rank zero and returns
+one hardware observation per rank. `plan.resources` pairs each with its scheduler
+allocation in rank order. Each allocation lists `gpu_ids` as strings in launch
 order and `free_host_memory_bytes` as remaining cgroup bytes. FCS uses the site’s
 installed vLLM parser snapshot for the version and option types.
 
@@ -19,9 +20,12 @@ optional features. In automated mode, leave `features` empty and supply
 `strategy_prefs` in preference order. If none matches, report the feasible list
 and stop. Both modes honor policy approval before launching.
 
-FAE starts rank zero first. For a multi-rank launch, it copies the head result’s
-`ports.master` into each worker’s `world_ports.master` and dispatches the workers
-in the same signed world. Retain the process `handle` from each launch. FAE sends
+FAE calls `deploy.start_rank@2` once on rank zero with the plan’s `targets`. Do not
+select ranks for it. Each rank the plan names takes its own launch, and a rank the
+plan does not name is skipped. A multi-rank launch names one master port in
+`world_ports.master`, the same for every rank; the head binds it and the workers
+connect to it. If a rank fails, the call fails as a whole. Retain the process
+`handle` from each entry of the result’s `members`, under `output`. FAE sends
 the head’s process handle to `deploy.wait_ready@1` and awaits its background task.
 Report the service ready only when the final report succeeds with `ready: true`.
 On failure, FAE can use the saved process handles to collect log tails from

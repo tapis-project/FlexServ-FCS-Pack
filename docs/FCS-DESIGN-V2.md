@@ -6,7 +6,7 @@ Nov 23, 2026 · @Wei Zhang
 
 ## 1. What FCS is
 
-FCS is one Rust binary per node of a FlexServ HPC job that runs a small, schema-checked set of MCP tools for the FlexServ Agent Engine (FAE) under its own policy. Only FAE's deterministic workflow engine can call it, every call is signed, and the LLM can only choose among options that engine offers. FAE runs in the FlexServ gateway on the job's head node and fans one logical call out to the ranks it names.
+FCS is one Rust binary per node of a FlexServ HPC job that runs a small, schema-checked set of MCP tools for the FlexServ Agent Engine (FAE) under its own policy. Only FAE's deterministic workflow engine can call it, every call is signed, and the LLM can only choose among options that engine offers. FAE runs in the FlexServ gateway on the job's head node and sends each call to one rank. A tool that must run on several ranks is called once on rank 0, which runs it on every rank of the run.
 
 This revision keeps the v1 design's layering, signed-call protocol, policy layers and FCS-Pack layout, and settles how they land on the current implementation (v0.13, pack format v1alpha3). The main changes from v1 of this document:
 
@@ -25,7 +25,7 @@ vLLM model download and deployment remains the worked example.
 - FCS is the policy enforcement point. It never trusts FAE's judgment, only FAE's signature.
 - Primitives are Rust-only and invisible. Only tools are exposed over MCP, each with its own `visible` and `enabled` state.
 - Native tools are defined once, in Rust. Composite and program tools are defined once, in YAML.
-- Rank-aware fan-out is a tool property, so a distributed download or a multi-node launch is one call from the agent's side.
+- Running on every rank is a tool property (`distribute: all`), so a distributed download or a multi-node launch is one call from the agent's side.
 - Deterministic planning: the LLM chooses among options; Rust code computes them.
 - Defaults that work: a pack or job states only what it narrows.
 
@@ -616,8 +616,8 @@ spec:                              # the contract callers see
 runtime:                           # how FCS runs it
   visible: true
   enabled: true
-  fanout: single                   # single | rank0 | per_rank | ranks
-  world: any                       # any | fixed (ranks act as one unit)
+  fanout: single                   # single | rank0
+  world: any                       # any | fixed (with distribute: all, the ranks act as one unit)
   execution: sync                  # sync | long_running (returns a handle)
   idempotency: at_most_once        # idempotent | at_most_once
   requires:
@@ -643,7 +643,7 @@ A tool file has four parts, each read by a different consumer:
 | --- | --- | --- |
 | `metadata` | `version`, `description`, `labels` | People and the generated reference. FCS never acts on it, so editing it never needs a version bump |
 | `spec` | `input`, `output`, `errors` | FAE and every caller: this is the contract, and the MCP tool schema comes straight from it |
-| `runtime` | `visible`, `enabled`, `fanout`, `world`, `execution`, `idempotency`, `requires`, `limits`, optional `policy` | The registry, the execution loop and the policy engine |
+| `runtime` | `visible`, `enabled`, `fanout`, `distribute`, `world`, `execution`, `idempotency`, `requires`, `limits`, optional `policy` | The registry, the execution loop and the policy engine |
 | body | `steps` and `result`, or `program` and its launch keys, or neither for a native tool | The executor |
 
 Any change outside `metadata` changes the manifest hash. A YAML overlay for a native tool may set only `runtime.visible`, `runtime.enabled` and `runtime.policy`.
@@ -658,7 +658,7 @@ Every field except `input` has a default, set by the toolset's `runtime` block (
 | --- | --- | --- | --- |
 | `visible` | `true`, `false` | toolset default, else `true` | Registry, FAE dispatcher |
 | `enabled` | `true`, `false` | `true` (starting value; changed at run time by the admin API) | Execution loop |
-| `fanout` | `single`, `rank0`, `per_rank`, `ranks`<br>• `single`: runs once, on exactly one rank that FAE picks; rank 0 if FAE names none.<br>• `rank0`: runs once, always on rank 0, the head node.<br>• `per_rank`: runs on every rank (or a subset FAE names) with the same input; each rank gets `shard_index` and `shard_count` to take its share.<br>• `ranks`: runs on the rank groups FAE names, each group with its own input; refused without explicit targets. | `single` | FAE dispatcher (Section 11, Rank targeting) |
+| `fanout` | `single`, `rank0`<br>• `single`: runs once, on exactly one rank that FAE picks; rank 0 if FAE names none.<br>• `rank0`: runs once, always on rank 0, the head node. | `single` | FAE dispatcher (Section 11, Rank targeting) |
 | `distribute` | `single`, `all`<br>• `single`: the call runs on the FCS that received it.<br>• `all`: FCS-0 broadcasts the call to every FCS of the run, itself included. Each FCS picks its own role from the tool's top-level `roles` and runs that role's steps. | `single` | FCS-0 (Section 11, Head-coordinated calls and roles) |
 | `execution` | `sync`, `long_running` | `sync` | FAE, tool runtime |
 | `idempotency` | `idempotent`, `at_most_once`<br>• `idempotent`: running the same call twice with the same input leaves the same result as running it once, so it is safe to retry after a timeout or a lost reply. Examples: reading a file, a download that skips finished files, writing a file to a fixed path.<br>• `at_most_once`: each run creates or changes something new, so a retry could do it twice. Examples: submitting a Tapis job, creating an app, starting a process. FCS never retries these. A repeat of the same `call_id` returns the stored result instead of running again, and policy asks for approval by default. | `idempotent` | Tool runtime (repeated `call_id` returns the stored result); policy (at\_most\_once asks by default) |
@@ -703,7 +703,7 @@ Two independent switches replace v1's exposed / internal / hidden:
 | **invisible** | Usable only as a step of another tool on the same rank. Test and diagnostic tools live here under a debug policy | Not callable at all, not even as a step |
 
 - `visible` is part of the definition and counted in the manifest hash.
-- `enabled` is run-time state. The YAML gives its starting value; the admin API changes it with a signed `admin` call, fanned out to every rank and audited. It is left out of the manifest hash and reported in status.
+- `enabled` is run-time state. The YAML gives its starting value; the admin API changes it with a signed `admin` call, sent to every rank and audited. It is left out of the manifest hash and reported in status.
 - Disabling blocks new work only. Running processes and in-flight steps finish; `proc.status`, `proc.logs` and `proc.stop` stay callable on processes a disabled tool started, so an admin can clean up.
 - A composite tool whose steps reach a disabled tool shows `blocked_by: [<tool ids>]` in the tool list; Section 12 explains why it is not marked disabled itself.
 
@@ -1387,25 +1387,26 @@ inputs:
   strategy_prefs: { type: array, items: { type: string } }   # automated mode only
 steps:
   - id: detect
-    call: host.info@1                       # no targets: the tool's default, every rank
+    call: deploy.observe_rank@1             # distribute: all: one call to rank 0, every rank answers
   - id: recipe
     call: recipe.fetch@1
     with: { model_id: "${{inputs.model_id}}" }
   - id: plan
     call: plan.strategies@1
-    with: { recipe: "${{steps.recipe.out}}", hosts: "${{steps.detect.out}}" }
+    with: { recipe: "${{steps.recipe.out}}", hosts: "${{steps.detect.out.members}}" }
   - id: choose
     guided:    { ask_user: { choose_one: "${{steps.plan.out.feasible}}" } }
     automated: { first_match: { prefs: "${{inputs.strategy_prefs}}", in: "${{steps.plan.out.feasible}}" } }
   - id: compose
     call: plan.compose@1
-    with: { recipe: "${{steps.recipe.out}}", strategy: "${{steps.choose.out}}", hosts: "${{steps.detect.out}}" }
+    with: { recipe: "${{steps.recipe.out}}", strategy: "${{steps.choose.out}}", hosts: "${{steps.detect.out.members}}" }
   - id: launch
-    call: proc.start@1
-    targets: "${{steps.compose.out.targets}}"     # rank lists, each with its launch spec
+    call: deploy.start_rank@2               # distribute: all: each rank takes its own launch spec
+    with: { targets: "${{steps.compose.out.targets}}" }
   - id: ready
     call: proc.wait_ready@1
-    targets: [{ ranks: [0] }]
+    targets: [{ ranks: [0] }]               # one rank for a single or rank0 tool
+    with: { handle: "${{steps.launch.out.members[0].output.handle}}" }
 ```
 
 The two files have different readers. The engine runs `workflow.yaml` after validating it and checking its digest. The LLM sees only `SKILL.md`, tagged as untrusted text.
@@ -1436,8 +1437,8 @@ The LLM can only ask the workflow engine for one of three things; the engine bui
 
 | Component | Responsibility |
 | --- | --- |
-| Dispatcher | Expands one logical call into per-rank calls and gathers results |
-| FAE-Guard | Holds the job's Ed25519 call-signing key and signs each per-rank call. It runs no policy: every rank decides. Not reachable from any LLM-callable code |
+| Dispatcher | Sends each call to the one rank it is for: the rank the step names, or rank 0 for a `distribute: all` tool, whose aggregate it reads |
+| FAE-Guard | Holds the job's Ed25519 call-signing key and signs each call. It runs no policy: every rank decides. Not reachable from any LLM-callable code |
 | Rank registry | Per rank: certificate fingerprint, epoch, address, manifest hash, enabled-state summary |
 | Workflow engine | Runs skills as guided (user confirms) or automated (preference list) workflows |
 | Approval broker | Turns an `ask` decision into a prompt in the FlexServ UI and signs the user's answer with the approval key |
@@ -1453,55 +1454,56 @@ When a tool returns text, the LLM may read and summarize it, but the engine neve
 
 ### Rank targeting
 
-FAE names the ranks for every call. One logical call carries one or more target groups, each a rank list with its own input:
+FAE sends every call to exactly one rank. A tool's `fanout` says which rank that may be:
+
+| fanout | Rank a call may name | With no target | Use it for | Examples |
+| --- | --- | --- | --- | --- |
+| `single` (default) | Any one rank | Rank 0 | Work that happens once, but may need to happen on a particular node | `fs.read_text` on a worker's file, `proc.logs` for one rank, `host.info` for one node |
+| `rank0` | Only rank 0 | Rank 0 | Work that only makes sense on the head node: outbound fetches, planning, the API server | `hf_hub.list_files`, `recipe.fetch`, `proc.wait_ready` |
+
+A workflow step names the rank with `targets`:
 
 ```yaml
-call: proc.start
-targets:
-  - ranks: [0]
-    input: { ...head launch spec }
-  - ranks: [1, 2, 3]
-    input: { ...worker launch spec }
-on_error: fail_fast        # fail_fast | continue
+call: proc.logs
+targets: [{ ranks: [2] }]
 ```
 
-- With `targets` omitted, the dispatcher uses the tool's `fanout` default and the same input for each rank.
-- Rank lists must be non-empty, disjoint and registered. Which lists a tool accepts depends on its `fanout`, as the table below shows.
-- Each rank receives its own signed call. A rank not named receives nothing.
-- Each call's context carries `shard_index` and `shard_count`, the rank's position in the flattened target list, so a subset of ranks still covers all the work.
-- The current `collective` mode becomes a `ranks` call whose tool declares `world: fixed` (below).
-- Results come back as a map keyed by rank, each a result or an error.
+- `targets` names one registered rank. With `targets` omitted, the call goes to rank 0.
+- A `rank0` tool accepts only `[0]`.
+- The call is signed for that rank and its epoch. A rank not named receives nothing.
 
-A tool's `fanout` says where it may run and where it runs when FAE gives no targets:
-
-| fanout | Ranks a call may name | With no targets | Input | Use it for | Examples |
-| --- | --- | --- | --- | --- | --- |
-| `single` | Exactly one rank, any rank | Rank 0 | One input | Work that happens once, but may need to happen on a particular node | `fs.read_text` on a worker's file, `proc.logs` for one rank |
-| `rank0` | Only `[0]` | Rank 0 | One input | Work that only makes sense on the head node: outbound fetches, planning, the API server | `hf_hub.list_files`, `recipe.fetch`, `proc.wait_ready` |
-| `per_rank` | Any non-empty list | Every registered rank | The same input to each; `shard_index` and `shard_count` let each rank take its share | The same job on every node, each doing its part | `hf_hub.download_shard`, `host.info`, `host.metrics` |
-| `ranks` | Explicit target groups only | Refused: FAE must name the ranks | A different input per group | Coordinated multi-node work where ranks play different roles | `proc.start` with a head group and a worker group |
-
-A tool's `world` says whether the ranks one call reaches act as a single unit. The term comes from torch.distributed and vLLM, where the *world* is the set of processes that join one process group (`world_size`, ranks 0 to N−1). In FCS, a call's world is the ranks it names, each paired with the epoch it registered with (Section 19). FAE records that snapshot once, when it dispatches the call. `world` has two values:
-
-| `world` | What it means | At dispatch | If a rank fails or restarts mid-call | Retry | Allowed with |
-| --- | --- | --- | --- | --- | --- |
-| `any` (default) | Each rank's call stands alone; the ranks are only called together | Every registered rank named gets its call; an unregistered one shows as an error in the result map | That rank's entry is an error; the other ranks carry on | FAE may resend to the failed ranks only | Any `fanout` |
-| `fixed` | The ranks form one unit and must stay exactly as snapshotted until the call ends | All or nothing: if any named rank is unregistered or has a newer epoch, the call is refused before any rank starts | FAE cancels the call on every other rank, and the call fails as a whole | Only as a new call over the whole world, with a new snapshot | `per_rank` or `ranks`; a load error with `single` or `rank0` |
-
-With `world: fixed`, every rank's signed call carries the snapshot: `world_size`, the list of `(rank, epoch)` pairs and their digest. Each FCS refuses the call unless its own rank and current epoch are on the list, and the tool reads the snapshot through `ctx.world()`. The snapshot sits inside the signature, so every rank sees the same world, and a rank that restarted between dispatch and launch cannot join a process group it was not counted in. Use `fixed` for anything that builds one process group, such as `proc.start` for multi-node vLLM; leave `any` for independent work on each node, such as `hf_hub.download_shard`. Worlds that grow or shrink during a call (elastic training) are not supported.
-
-The difference between `per_rank` and `ranks` is the input. `per_rank` sends one input everywhere and lets each rank pick its share; `ranks` needs FAE to decide which rank gets which input. `single` and `rank0` differ only in which rank: `rank0` is fixed to the head, while `single` lets FAE pick the rank.
+`single` and `rank0` differ only in which rank: `rank0` is fixed to the head, while `single` lets FAE pick the rank. A tool that must run on more than one rank declares `runtime.distribute: all`, described next.
 
 #### Head-coordinated calls and roles
 
-A tool that declares `runtime.distribute: all` does not use `fanout`. FAE sends one call to FCS-0, which is always the head. FCS-0 broadcasts it to every FCS of the run, itself included, and returns one aggregate.
+A tool that declares `runtime.distribute: all` does not use `fanout`. FAE sends one call to FCS-0, which is always the head, and names no ranks: the call covers the run. FCS-0 broadcasts it to every FCS of the run, itself included, and returns one aggregate.
 
 - **Roles.** The tool's top-level `roles` is an ordered map from a role name to a CEL predicate over facts an FCS knows about itself: `fcs.rank`, `fcs.size`, `fcs.is_head`, `fcs.local_rank`, `node.*` and the call's `params`. Each FCS takes the first role whose predicate holds. With no match its role is `none`: it runs nothing and reports `skipped`.
 - **Steps per role.** A step's `only` lists the roles that run it. A step's `roles` map replaces the step's body for one role, or skips it. `by_role` gives each role its own steps and result.
 - **Counts.** `expect` maps a role to `N`, `"N+"` or `"N-M"`. FCS-0 checks the counts before any step runs.
-- **`world`.** `world: fixed` is allowed with `distribute: all`. `distribute: all` together with `fanout` is a load error.
+- **Shard.** Each FCS's shard is `(fcs.rank, fcs.size)`, so the members' shares add up to the whole run. Nothing about the shard travels in the call.
+- **Result.** The aggregate is `{call_id, status, failed_ranks, members}`. `status` is `succeeded` or `partial`. `members` is ordered by rank; each entry holds `rank`, `epoch`, `node_id`, `hostname`, `role`, `phase`, `status`, and the member's `output` or `error`. A call that fails as a whole returns one error that names the primary member and carries every entry in `detail.members`.
 
-Pack load compiles every predicate and rejects an undeclared role name, a predicate that names something other than a fact, and a predicate that does not return a boolean.
+**Inputs that differ by rank.** Every FCS receives the same input. When ranks need different inputs, the caller passes `targets`, a list of `{ranks, input}`, as ordinary tool input. The tool declares a role that holds only on the ranks some part names, and a step calls `data.for_rank@1`, which returns the `input` of the part that names this FCS's rank. It fails with `InvalidArgument` when no part names the rank, or more than one does.
+
+```yaml
+roles: { launch: "params.targets.exists(t, fcs.rank in t.ranks)" }
+steps:
+  - { id: mine,  kind: call, tool: .data.for_rank@1, input: { targets: "${{params.targets}}" } }
+  - { id: start, kind: call, tool: .proc.start@1,    input: "${{steps.mine}}" }
+result: "${{steps.start}}"
+```
+
+**`world`.** A tool's `world` says whether the FCSs one broadcast reaches act as a single unit. The term comes from torch.distributed and vLLM, where the *world* is the set of processes that join one process group (`world_size`, ranks 0 to N−1). In FCS, the world is the run: every rank the run manifest lists. `world` has two values:
+
+| `world` | What it means | Before any step runs | If a rank does not succeed | Result |
+| --- | --- | --- | --- | --- |
+| `any` (default) | Each rank's branch stands alone | FCS-0 checks `expect`, when the tool declares it | The other ranks finish | `status: partial` with `failed_ranks`; the call fails only when every rank fails |
+| `fixed` | The ranks form one unit | FCS-0 asks every rank for its role and checks `expect` | FCS-0 cancels the ranks still running | The call fails as a whole, with one error |
+
+A fixed world's size and the head's node come from the run manifest, and a launch spec reads them as `fcs.world.size`, `fcs.world.rank` and `fcs.world.master_addr`. Use `fixed` for anything that builds one process group, such as a multi-node vLLM launch; leave `any` for independent work on each node, such as `hf_hub.download_shard`. Worlds that grow or shrink during a call (elastic training) are not supported.
+
+`world: fixed` without `distribute: all` is a load error, and so is `distribute: all` together with `fanout`. Pack load compiles every predicate and rejects an undeclared role name, a predicate that names something other than a fact, and a predicate that does not return a boolean.
 
 ### FCS components (every node)
 
@@ -1521,9 +1523,9 @@ Pack load compiles every predicate and rejects an undeclared role name, a predic
 
 ### Request lifecycle
 
-1. A workflow step calls a tool, such as `proc.start` with one launch spec per rank.
-2. The dispatcher expands it into per-rank calls. FAE-Guard signs each one.
-3. Each FCS verifies the signature, rank, epoch, sequence number and expiry (Section 17).
+1. A workflow step calls a tool, such as `proc.status` on one rank or `deploy.start_rank` with one launch spec per rank.
+2. The dispatcher picks the rank: the one the step names, or rank 0 for a `distribute: all` tool. FAE-Guard signs the call.
+3. That FCS verifies the signature, rank, epoch, sequence number and expiry (Section 17). For a `distribute: all` tool, FCS-0 forwards the signed call to every rank of the run, and each rank runs steps 4 to 6 for its own branch.
 4. The enforcement point checks `visible` and `enabled`, validates the arguments, and asks the policy engine for allow, ask or deny (Section 16).
 5. On ask, FCS returns `approval_required`. The approval broker asks the user and FAE retries with a signed approval.
 6. On allow, the enforcement point creates a `Grant` scoped to this call and the execution loop runs the tool. Primitives check the grant again at the OS boundary.
@@ -1888,7 +1890,7 @@ Native tools are Rust-first, so the macros generate the definition from Rust ins
 | Macro | Applied to | Generates and checks |
 | --- | --- | --- |
 | `#[fcs_toolset(...)]` | A unit struct in the toolset's module | The toolset's namespace, version, default `visible`, sets and ceiling; registers it in the `TOOLSET_SEEDS` slice (Section 23) |
-| `#[fcs_tool(...)]` | A unit struct that implements `ToolExecution` | The tool's definition (name, version, `visible`, `enabled`, `fanout`, `execution`, `idempotency`, `requires`, `limits`, skills, dependencies) and schemas from its `Input` / `Output` types; registers its seed in the `SEEDS` slice and its runner in `RUNNERS` (Section 23) |
+| `#[fcs_tool(...)]` | A unit struct that implements `ToolExecution` | The tool's definition (name, version, `visible`, `enabled`, `fanout`, `distribute`, `execution`, `idempotency`, `requires`, `limits`, skills, dependencies) and schemas from its `Input` / `Output` types; registers its seed in the `SEEDS` slice and its runner in `RUNNERS` (Section 23) |
 | `#[fcs_tool_input]` | The input struct | Adds `Serialize`, `Deserialize`, `JsonSchema` and `deny_unknown_fields`; reads field markers and adds the `x-fcs-*` extensions |
 | `#[fcs_tool_output]` | The output struct | Adds `Serialize`, `Deserialize`, `JsonSchema`; refuses secret fields |
 
@@ -1926,7 +1928,7 @@ pub struct DownloadReport {
     name = "download_shard",
     version = "1.0.0",
     runtime(
-        fanout = "per_rank",
+        distribute = all,
         execution = "long_running",
         requires(files("@model_store" = "write"), http("@hf" = "read")),
         limits(wall_clock = "6h", memory = "1GiB", output = "64KiB"),
@@ -2073,7 +2075,7 @@ Loading a pack adds tools, so it is a security decision made outside the agent:
 | 4 | Schemas | `input` and `output` are valid JSON Schema 2020-12; every `$ref` resolves inside the pack; `x-fcs-*` extensions are known and on the right types; no output field is a secret; each template instance validates against its `config_schema` and is expanded | Refuse to start |
 | 5 | References | Every `@name` is declared in `uses_sets` or `sets`, has a description and is the right kind for its key; every `uses_sets` source holds the name on this host; each `program` in a tool body is a file in the pack's inventory or an entry of a declared programs set | Refuse to start. A connection missing from this host's `connections.yaml`, or from the tool's `requires.http`, makes the tool unavailable |
 | 6 | Dependency graph | Every call resolves at its pinned major version; no cycle; nesting at most 8; static step inputs fit the callee's schema; native `dependencies` exist; a skill's workflow calls only tools in its scope | Refuse to start |
-| 7 | `requires` and runtime | Only known keys, access levels and long-form fields; tool ⊆ toolset ceiling ⊆ pack ceiling (from the site's approved entry, Section 14); in the graph's topological order, a composite's `requires` is computed as the union of its steps, or its written one covers that union; `world: fixed` only with `fanout: per_rank` or `ranks`; `execution` agrees with the tool's output type | Refuse to start |
+| 7 | `requires` and runtime | Only known keys, access levels and long-form fields; tool ⊆ toolset ceiling ⊆ pack ceiling (from the site's approved entry, Section 14); in the graph's topological order, a composite's `requires` is computed as the union of its steps, or its written one covers that union; `world: fixed` only with `distribute: all`; `execution` agrees with the tool's output type | Refuse to start |
 | 8 | Templating | Every `${{ }}` parses; roots and functions are known; `secret.*` appears only in auth slots; `params.<field>` exists in the input schema; `steps.<id>` names an earlier step and a field of its output; no object or array is embedded in text; connection names, program names and tool ids are literal | Refuse to start |
 | 9 | Policy | Compile the layers in order (Section 16); a line that widens the layer before it is rejected with its file and line; intersect each tool's `requires` with the result | Widening: refuse to start. A conflict: the tool is unavailable and composites list it in `blocked_by`. In audit mode, a warning |
 | 10 | Manifest | Build the canonical manifest and its hash (Section 4); the rank reports the hash at registration | FAE refuses a job whose ranks disagree |
@@ -2299,7 +2301,7 @@ The signed bytes use a fixed-width layout, so FCS's verifier, FAE-Guard's signer
 | body | SHA-256 of the exact HTTP body bytes; of no bytes when there is no body | 32 |
 | route | SHA-256 of the method, a space, and the path with its query, such as POST /mcp or GET /fcs/v1/terminals/7/stream | 32 |
 
-The body hash covers the JSON-RPC request, so the tool name, the arguments and `params._meta.fcs` (the `call_id`, dispatch targets, shard, world snapshot and any approval token) are signed too.
+The body hash covers the JSON-RPC request, so the tool name, the arguments and `params._meta.fcs` (the `call_id` and any approval token) are signed too.
 
 **FCS checks on every call, in order:** the TLS peer passed the pinned check; the header parses; the signature verifies against `fae_sign_pub` over this request's route and body; job, rank and epoch are this process's; `seq` has not been accepted before and is no more than 64 below the highest accepted; `exp` has not passed and is at most 60 s ahead; the agent has a binding. `seq` advances only on success. Then the policy pipeline runs (Section 18).
 
@@ -2455,7 +2457,7 @@ Policy rules (`exec.<program>`) are keyed by the entry's name, so `program: /hom
 - **`--key=value` by default.** In space style (`--key value`) a value can inject a flag: `{"--served-model-name": "--trust-remote-code"}` would become two tokens. Programs that need space style set `option_style: space` in policy, and FCS then rejects any option value or positional arg that starts with `-`.
 - **Deterministic order:** `program`, `args` as given, options sorted by key, flags sorted. Every rank's audit hash for the same spec is identical.
 - **Never through a shell.** FCS passes the argument vector directly to `exec`, so no value needs quoting.
-- **Port placeholders.** $`{{fcs.port.api}}` and $`{{fcs.port.master}}` are filled at launch by the FCS on that node, from the policy's port range, after a bind test, and returned in the `proc.start` result. Every rank must use the same master port, so rank 0's FCS picks `fcs.port.master`, `proc.start` starts rank 0 first, and the other ranks get that number in their `proc.start` input (`world_ports`), which each FCS checks against its own port range. The master address is rank 0's node from the call's world snapshot, `fcs.world.master_addr`.
+- **Port placeholders.** $`{{fcs.port.api}}` and $`{{fcs.port.master}}` are filled at launch by the FCS on that node, from the policy's port range, after a bind test, and returned in the `proc.start` result. Every rank must use the same master port, so the launch input names it once, in `world_ports.master`, and every rank of the world receives that number. Each FCS checks it against its own port range; rank 0's FCS binds it, and the other ranks connect to it. The master address is rank 0's node from the run manifest, `fcs.world.master_addr`.
 - **Limits.** Each JSON value is at most 64 KiB, and the rendered argument vector plus environment must fit the OS limit (`ARG_MAX`); FCS checks before exec and fails with `InvalidArgument`.
 
 ### JSON-valued options
@@ -2600,7 +2602,7 @@ The user supplies a Hugging Face token and a model id. One workflow downloads th
 
 1. **List.** `hf_hub.list_files` (rank 0) resolves the revision to a commit SHA and returns every file with its size and, for LFS files, its SHA-256, plus the total.
 2. **Check space.** `fs.stat` on the target filesystem returns free bytes; FAE stops if the model does not fit with a margin.
-3. **Download.** `hf_hub.download_shard` runs on the ranks FAE names (all by default) with the full file list and target `${SCRATCH}/flexserv/models/<org>/<repo>/<commit>`. Each rank sorts the list by path in byte order, keeps file *i* if *i* mod `shard_count` = `shard_index`, and downloads one file per loop step: write to `<file>.partial`, resume with range requests, verify size and SHA-256, rename into place, skip files already present and correct.
+3. **Download.** `hf_hub.download_shard` declares `distribute: all`. FAE calls it once on rank 0 with the full file list and target `${SCRATCH}/flexserv/models/<org>/<repo>/<commit>`, and every rank of the run takes its share. Each rank sorts the list by path in byte order, keeps file *i* if *i* mod `fcs.size` = `fcs.rank`, and downloads one file per loop step: write to `<file>.partial`, resume with range requests, verify size and SHA-256, rename into place, skip files already present and correct.
 4. **Verify.** `hf_hub.verify` (rank 0) checks every file and writes `.flexserv-complete` with the commit SHA. The deploy workflow refuses a model directory without it.
 
 `$SCRATCH` is shared, so the ranks' disjoint shares add up to one complete copy. `assign: size_balanced` (largest file first, to the rank with the fewest bytes so far) evens out wall-clock time when shard sizes vary. The token travels only in the `hf_token` secret field: never on disk, never in a process environment, only a hash prefix in logs and audit.
@@ -2609,7 +2611,7 @@ If an admin disables `hf_hub.download_shard` mid-run, each rank finishes the fil
 
 ### B. Deploy, guided
 
-**Step 1, detect hardware.** `host.info` and `host.metrics` run per rank. FAE folds them into one `ClusterResources`: nodes, GPUs per node, GPU kind and compute architecture, free VRAM per GPU, host memory within the cgroup limit, interconnect, and rank 0's address on the high-speed network.
+**Step 1, detect hardware.** `deploy.observe_rank` declares `distribute: all`: one call to rank 0 runs `host.info` and `host.metrics` on every rank and returns one aggregate. `plan.resources` folds its `members` into one `ClusterResources`: nodes, GPUs per node, GPU kind and compute architecture, free VRAM per GPU, host memory within the cgroup limit, interconnect, and rank 0's address on the high-speed network.
 
 FCS matches hardware by compute architecture, not by GPU model. The recipes toolset ships `conf/arch-map.yaml`, which maps architectures to recipe keys and models; an architecture not in the table is an error, not a guess.
 
@@ -2649,7 +2651,7 @@ Per-rank environment: `CUDA_VISIBLE_DEVICES` from the job's GPUs, `NCCL_SOCKET_I
 
 The guided UI shows each rank's full command and the source of each flag before launch. On a GPU model the recipe does not list, the plan is marked unverified, and a failed readiness check returns the logs from every rank.
 
-**Step 5, launch.** `proc.start` runs with `fanout: ranks`: rank 0 first, then all workers in parallel. Policy checks each spec's options and flags, mounts the model directory (and any draft model named inside `--speculative-config`) read-only, and the first `proc.start` of the job asks the user. `proc.wait_ready` polls rank 0's `/health` until it answers or times out; on timeout FAE returns the last log lines from every rank.
+**Step 5, launch.** `deploy.start_rank` declares `distribute: all` and `world: fixed`. FAE calls it once on rank 0 with the `targets` from `plan.compose`. Each rank the plan names takes its own launch spec with `data.for_rank` and runs `proc.start`; a rank the plan does not name is skipped. On each rank, policy checks the spec's options and flags, mounts the model directory (and any draft model named inside `--speculative-config`) read-only, and the first `proc.start` of the job asks the user. `proc.wait_ready` polls rank 0's `/health` until it answers or times out; on timeout FAE returns the last log lines from every rank.
 
 ### C. Deploy, automated
 
@@ -2657,16 +2659,16 @@ The user or the gateway gives an ordered preference list such as `[multi_node_te
 
 ## 22. Tool catalog for the vLLM workflow
 
-Nine toolsets cover the workflow. Each tool is a thin typed wrapper over an L1 component, which holds the logic and is unit-testable without MCP. All are native; all start enabled.
+Eleven toolsets cover the workflow. Each tool is a thin typed wrapper over an L1 component, which holds the logic and is unit-testable without MCP. All are native except the two `deploy` tools, which are YAML tools in the pack; all start enabled.
 
 **Namespaces.** FCS ships tools in exactly three places. The built-in toolsets `host`, `fs`, `proc`, `script`, `task` (the `core` row below) and `fcs.admin` are top-level, in the empty namespace: they wrap primitives and serve every workflow. Everything specific to vLLM lives in the namespace `io.flexserv.backend.vllm`, the directory that holds its `pack.yaml` (Section 4). Every vLLM tool sits in a toolset inside that namespace, never directly in the namespace directory. The `hf_hub`, `recipe` and `plan` toolsets below are `io.flexserv.backend.vllm.hf_hub`, `io.flexserv.backend.vllm.recipe` and `io.flexserv.backend.vllm.plan`, and the table uses their short names (calls between tools resolve a short name within the caller's namespace). Tapis REST callers and the workflows built on them live in the namespace `io.tapis`. No other namespace ships; demo and tutorial tools exist only as test fixtures.
 
 **Until these toolsets are built**, the workflow runs on the reviewed deployment engine, the invisible native toolset `io.flexserv.backend.vllm.ops`, and on three pack toolsets in the same namespace: `deploy` (the visible wrappers over `ops`: `environment_inspect`, `recipe_resolve`, `prepare`, `plan`, `execute`, `monitor`, `cancel`), `models` (`models.download`) and `tasks` (`tasks.status`, `tasks.result` and `tasks.cancel`, serving both long-running tools until results come back through a `Handle`). FlexServ-FCS-Pack ships the two namespaces as two pack roots, `packs/vllm` and `packs/tapis`, each with its own `pack.yaml`. The Tapis helpers are `io.tapis.ops`. `task` has `task.status`, plus `task.result` and `task.cancel` for long-running calls, and `task.operation_status`, `task.operation_events` and `task.operation_cancel` for detached REST and MCP calls. Until the launch spec lands (phase 5), `proc.status`, `proc.output`, `proc.logs` and `proc.stop` take today's process id, a `process` step runs a command to exit, and `proc.start` arrives with the launch spec. Tapis uploads read byte artifacts made by `io.tapis.ops.artifact_put` until `fs.read_bytes` streams (phase 3).
 
-| Tool | Toolset | Built on | Visible | Fan-out | Input → output |
+| Tool | Toolset | Built on | Visible | Runs on | Input → output |
 | --- | --- | --- | --- | --- | --- |
-| `host.info` | host | host | yes | per\_rank | `{}` → `HostInfo` (including sandbox probes) |
-| `host.metrics` | host | host | yes | per\_rank | `{}` → `HostMetrics` |
+| `host.info` | host | host | yes | single | `{}` → `HostInfo` (including sandbox probes) |
+| `host.metrics` | host | host | yes | single | `{}` → `HostMetrics` |
 | `fs.list` | fs | fs | yes | single | `{path, depth, glob}` → `[Entry]` |
 | `fs.stat` | fs | fs | yes | single | `{path}` → `Meta` (size, mtime, mode, free bytes) |
 | `fs.find` | fs | fs | yes | single | `{root, name_glob, max_results}` → `[path]` |
@@ -2676,21 +2678,27 @@ Nine toolsets cover the workflow. Each tool is a thin typed wrapper over an L1 c
 | `fs.write_bytes` | fs | fs | no | single | `{path, mode}` + stream → `{bytes, sha256}` |
 | `fs.mkdir_all` | fs | fs | no | single | `{path}` → `{created}` |
 | `hf_hub.list_files` | hf\_hub | http | yes | rank0 | `{repo_id, revision, hf_token}` → `{commit, files, total_bytes}` |
-| `hf_hub.download_shard` | hf\_hub | http, fs | yes | per\_rank | Section 13 schema → `DownloadReport` (long-running) |
+| `hf_hub.download_shard` | hf\_hub | http, fs | yes | all | Section 13 schema → `DownloadReport` (long-running) |
 | `hf_hub.verify` | hf\_hub | fs | yes | rank0 | `{dir, commit, files}` → `{ok, missing, mismatched}` |
 | `recipe.fetch` | recipe | http | yes | rank0 | `{model_id}` → `{recipe, strategies, taxonomy, source_sha}` |
 | `recipe.index` | recipe | http | no | rank0 | `{refresh}` → `{models}` |
+| `plan.resources` | plan | none | yes | single | `{observations, allocations}` → `ClusterResources` |
 | `plan.strategies` | plan | none | yes | single | `{recipe, variant, features, cluster}` → `[FeasibleStrategy]` |
 | `plan.compose` | plan | none | yes | single | `{recipe, variant, features, strategy, cluster, model_dir}` → `{targets: [{ranks, input: LaunchSpec}], provenance}` |
-| `proc.start` | proc | exec | yes | ranks | `LaunchSpec` → `Handle` |
-| `proc.status` | proc | exec | yes | ranks | `{handle}` → `{state, pid, exit, uptime}` |
+| `proc.start` | proc | exec | yes | single | `LaunchSpec` → `Handle` |
+| `proc.status` | proc | exec | yes | single | `{handle}` → `{state, pid, exit, uptime}` |
 | `proc.wait_ready` | proc | exec, http (loopback) | yes | rank0 | `{handle, probe, timeout}` → `{ready, after_s}` (long-running) |
-| `proc.logs` | proc | fs | yes | ranks | `{handle, tail_bytes}` → `{text}` (redacted) |
-| `proc.stop` | proc | exec | yes | ranks | `{handle, grace_s}` → `ExitInfo` |
+| `proc.logs` | proc | fs | yes | single | `{handle, tail_bytes}` → `{text}` (redacted) |
+| `proc.stop` | proc | exec | yes | single | `{handle, grace_s}` → `ExitInfo` |
+| `data.for_rank` | data | none | no | single | `{targets: [{ranks, input}]}` → the `input` of the part that names this rank |
+| `deploy.observe_rank` | deploy | `host.info`, `host.metrics` | yes | all | `{}` → per rank `{info, metrics}` |
+| `deploy.start_rank` | deploy | `data.for_rank`, `proc.start` | yes | all, `world: fixed` | `{targets: [{ranks, input: LaunchSpec}]}` → per rank `Handle` |
 | `task.status` | core | none | yes | single | `{handle}` → progress, partial or final result |
 | `script.run` | script | bashkit | no | single | `{script, mounts}` → `{stdout, stderr, exit}` |
-| `fcs.admin.set_enabled` | admin | none | admin only | per\_rank | `{tool, enabled}` → `{tool, enabled, blocked_by}` |
-| `fcs.shutdown` | admin | exec | admin only | per\_rank | `{grace_s}` → `{stopped}` |
+| `fcs.admin.set_enabled` | admin | none | admin only | single | `{tool, enabled}` → `{tool, enabled, blocked_by}` |
+| `fcs.shutdown` | admin | exec | admin only | single | `{grace_s}` → `{stopped}` |
+
+The **Runs on** column is the tool's `fanout` (`single` or `rank0`), or `all` for a `distribute: all` tool. An `all` tool returns the aggregate of Section 11, with each rank's output in `members`.
 
 **Key contracts**
 
@@ -2839,8 +2847,7 @@ pub struct Rank(u32);
 pub struct JobId(u64);                             // the Slurm job id; u64 on the wire (Section 17)
 pub struct Handle { pub rank: Rank, pub epoch: Epoch, pub id: Uuid }
 // Here, not in M6, so ctx.world() hands tools a core type:
-pub struct Dispatch { pub shard_index: u32, pub shard_count: u32, pub world: Option<WorldSnapshot> }
-pub struct WorldSnapshot { pub size: u32, pub members: Vec<WorldMember>, pub digest: Digest }   // Section 11, world: fixed
+pub struct WorldSnapshot { pub size: u32, pub members: Vec<WorldMember>, pub digest: Digest }   // Section 11, world: fixed: the ranks of the run
 pub struct WorldMember { pub rank: Rank, pub epoch: Epoch, pub node: String, pub endpoint: String }
 // Rendered as fcs.world.size, fcs.world.rank and fcs.world.master_addr (rank 0's node), which
 // replace today's VllmClusterTopology (framework/distributed.rs:21).
@@ -3040,7 +3047,7 @@ pub struct ToolSpec {                               // JSON Schema 2020-12; $ref
 pub struct ErrorDecl { pub code: ErrorCode, pub description: String }
 pub struct ToolRuntime {
     pub visible: Option<bool>, pub enabled: Option<bool>,
-    #[serde(default)] pub fanout: Fanout,           // Single | Rank0 | PerRank | Ranks
+    #[serde(default)] pub fanout: Fanout,           // Single | Rank0
     #[serde(default)] pub world: World,             // Any | Fixed
     #[serde(default)] pub execution: Execution,     // Sync | LongRunning
     #[serde(default)] pub idempotency: Idempotency, // Idempotent | AtMostOnce
@@ -3208,7 +3215,7 @@ pub struct Bootstrap {
 pub struct PinnedPack { pub id: Namespace, pub version: semver::Version, pub sha256: Digest, pub publisher_pub: Base64Key }
 ```
 
-- **Change.** Every v1alpha3 type in `fcs_pack/model.rs` is replaced: `schema_version` becomes `apiVersion`; `Metadata.name` goes, since ids come from paths; `contract.parameters_schema` and `output_schema` become `spec.input` and `spec.output`; `secret_refs` becomes `requires.secrets`; `exposure` becomes `runtime.visible`; `distribution` becomes `fanout` and `world`. Today's flat `Step` (one struct with optional fields for every kind) becomes the `StepKind` enum, so a field that does not belong to the step's kind is an error.
+- **Change.** Every v1alpha3 type in `fcs_pack/model.rs` is replaced: `schema_version` becomes `apiVersion`; `Metadata.name` goes, since ids come from paths; `contract.parameters_schema` and `output_schema` become `spec.input` and `spec.output`; `secret_refs` becomes `requires.secrets`; `exposure` becomes `runtime.visible`; `distribution` becomes `fanout`, `distribute` and `world`. Today's flat `Step` (one struct with optional fields for every kind) becomes the `StepKind` enum, so a field that does not belong to the step's kind is an error.
 - **Keep.** `Save`, `Selection`, `Poll`, `Condition`, `Test` and `Exhaustion` keep their fields; `Poll`'s seconds become `Span`. `ContextDefinition`, `HttpConfig` and the connection subtypes (`SecretSource`, `CredentialSpec`, `SigningSpec`, `OAuthSpec`, `DelegationGrant`) move into `schema` unchanged. They are serde types, and leaving them in `services` would make M2 import M4; `services/context` and `services/net` use them from here.
 - **Removed.** `spec.extends` has no v1 type, so a v1alpha3 file fails to parse and the loader names the field (Section 24). `patch.rs` is not removed: it moves to `core::merge_patch` for `plan.compose`.
 - **Serde features.** `http::Method` has no serde support, hence the `Method` newtype. `semver::Version` and `url::Url` in `JsonSchema` need schemars's `semver1` and `url2` features, listed with the dependencies.
@@ -3615,7 +3622,7 @@ pub struct Registry {
 }
 pub struct ToolEntry {
     pub id: ToolId, pub version: semver::Version,
-    pub runtime: ResolvedRuntime,                              // fanout, world, execution, idempotency, limits
+    pub runtime: ResolvedRuntime,                              // fanout, distribute, world, execution, idempotency, limits
     pub requires: Requires,                                    // written, or computed for composites
     pub input: Arc<jsonschema::Validator>, pub output: Arc<jsonschema::Validator>,
     pub input_schema: Value, pub output_schema: Value,
@@ -3711,17 +3718,13 @@ pub struct VerifiedRequest {                         // any route; JSON-RPC is p
     pub agent: Box<str>, pub profile: Segment, pub seq: u64,
     pub method: http::Method, pub path: Box<str>,
     pub body: Bytes,                                 // the exact signed bytes; empty for a GET or an upgrade
-    pub dispatch: Option<Dispatch>,                  // from params._meta.fcs of a tools/call body; M6 parses only
-                                                     // that object, and surface::mcp parses the rest
 }
-// Dispatch, WorldSnapshot and WorldMember live in core::call (M1).
 impl CallVerifier {
     /// In order: peer pinned (SPIFFE gateway URI), header parses, signature over the route and body
-    /// hashes, job/rank/epoch are this process's, seq unseen and within the window, exp in range, the
-    /// agent has a binding, and for world: fixed, (this rank, current epoch) is in the snapshot. seq is
-    /// marked seen only on success, under the window's lock, so each seq passes once even when requests
-    /// arrive out of order. The dispatcher, which knows the tool, refuses a world: fixed tool whose
-    /// Dispatch.world is None. Every request signs SHA-256(method SP path?query) and SHA-256(body).
+    /// hashes, job/rank/epoch are this process's, seq unseen and within the window, exp in range, and
+    /// the agent has a binding. seq is marked seen only on success, under the window's lock, so each
+    /// seq passes once even when requests arrive out of order. Every request signs
+    /// SHA-256(method SP path?query) and SHA-256(body).
     pub fn verify(&self, peer: &AuthenticatedPeer, parts: &http::request::Parts, header: &str, body: Bytes) -> Result<VerifiedRequest, ToolError>;
 }
 /// What VerifyLayer holds: CallVerifier in job mode, StandaloneIdentities in standalone mode.
@@ -3842,7 +3845,7 @@ impl AuditLog {
 
 - **Change.** `runtime/ingress.rs` captures delegated headers, and `authenticate_job` checks the gateway's SPIFFE URI. The SPIFFE check stays, inside `verify`; header delegation (`x-fcs-delegated-*`) is deleted.
 - **Change.** `framework/authorization/` holds `GrantStore` and stored grant records (`Grant { subject, actor, audience, rules, expires_at }`). Those records become `DelegationRecord` (Section 12) and are consulted only by `bind`. The `Action` and `Resource` enums are replaced by `Requires` and the policy rules.
-- **Change (vendor).** Today `vendor/flexserv-core`'s `Distribution` and `DistributionMode { Targeted, Fanout, Collective }` carry rank targeting, and they are shared with the gateway. They are changed, together with FAE, to v2's `fanout` values plus `world`, and the signed body carries `Dispatch`. The vendor crate is therefore a coordinated change, not a keep.
+- **Change (vendor).** `vendor/flexserv-core`'s `Distribution` and `DistributionMode { Targeted, Broadcast }` carry rank targeting, and they are shared with the gateway. `Targeted` selects exactly one rank, for a `single` or `rank0` tool. `Broadcast` is a `distribute: all` tool: the selector is `all` or absent, and the gateway sends the call to rank 0 only. The vendor crate changes together with FAE, so it is a coordinated change, not a keep.
 - **New.** The signature test vectors (`tests/vectors/call-v1.json`) are generated here and checked by FAE-Guard, the Rust signer in the FlexServ gateway, as well, as phase 3's exit criterion requires.
 - **Order.** `admit` is async because it awaits the audit append. It writes the audit entry before it returns `Run`; if the append fails, `admit` returns `Internal` and nothing runs. Refusals by the verifier (bad signature, wrong epoch) are audited too, with `tool` and `agent` left empty when unknown.
 
@@ -3908,7 +3911,7 @@ impl<'a> ToolCtx<'a> {
     pub async fn parallel(&self, limit: usize, on_error: OnError, jobs: impl IntoIterator<Item = Job>) -> ToolResult<Group>;
     pub async fn map(&self, limit: usize, on_error: OnError, dep: Dep, inputs: Vec<Value>) -> ToolResult<Group>;
     pub fn world(&self) -> Option<&WorldSnapshot>;    // Some only for world: fixed
-    pub fn shard(&self) -> (u32, u32);                // (shard_index, shard_count)
+    pub fn shard(&self) -> (u32, u32);                // (fcs.rank, fcs.size) in a distribute: all tool; (0, 1) otherwise
     pub fn rank(&self) -> Rank;
     pub fn progress(&self, stage: &str, data: Value);
     pub fn deadline(&self) -> Instant;
@@ -3957,7 +3960,7 @@ pub struct ShutdownHooks { pub supervisor: Arc<ProcessSupervisor>, pub audit: Au
 pub struct CallFrame {
     pub call_id: CallId, pub root: CallId, pub parent: Option<CallId>,
     pub entry: Arc<ToolEntry>, pub grant: Arc<Grant>,
-    pub agent: Box<str>, pub profile: Segment, pub dispatch: Dispatch,
+    pub agent: Box<str>, pub profile: Segment,
     pub stack: Vec<ToolId>,                          // recursion refused; depth at most 8
     pub budget: Arc<AtomicU32>,                      // limits.calls, shared by the whole tree
     pub cancel: CancellationToken,
@@ -4021,7 +4024,7 @@ impl TraceSink { pub fn span(&self, f: &CallFrame) -> tracing::Span; pub fn reco
 
 - **Change.** Every native tool is ported from `execute(ctx, input)` to `init` / `step` / `finish`. A tool that does one thing ports mechanically: `init` keeps the input, one `step` does the work and returns `Done`.
 - **Change.** `ExecutionContext::call(reference, json)` (`execution_context.rs:62`) becomes `ToolCtx::call(dep, json)`. The scheduler in `tools/commons/workflow/parallel.rs` moves here. Its executor today is a `'static` closure over an owned `Invocation` (`parallel.rs:39`); v2 runs jobs as borrowed futures, so they can use the parent's grant without cloning it.
-- **Change.** `Invocation` (`framework/invocation.rs`) carries identity, budget, cancellation and audit together. In v2 these split: identity goes to `VerifiedRequest`, dispatch to `ToolCall`, budget, cancellation and the grant to `CallFrame`, audit to M6.
+- **Change.** `Invocation` (`framework/invocation.rs`) carries identity, budget, cancellation and audit together. In v2 these split: identity goes to `VerifiedRequest`, budget, cancellation and the grant to `CallFrame`, audit to M6.
 - **Keep.** The poll logic (today `tool_dispatcher.rs:1030`, on `fcs_pack::model::Poll`) is kept as the `poll` step, with the same fields, and backs the `until` hook too, so both run on one implementation as Section 12 requires.
 - **Names.** Section 9 writes `ctx.call::<O>` and `ctx.call_native::<T>`. v2 uses `ctx.call_as::<O>` and `ctx.call(native(T), …)` as above, and Section 9 is updated to match.
 
@@ -4035,7 +4038,7 @@ The macros tool authors write, the HTTP stack FAE talks to, and the `fcs` binary
 //   namespace, version, visible, enabled, sets, requires (ceiling), limits
 //   emits: a ToolsetSeed into exec::native::__private::TOOLSET_SEEDS
 #[proc_macro_attribute] pub fn fcs_tool(args: TokenStream, item: TokenStream) -> TokenStream;
-//   toolset, name, version, runtime(fanout, world, execution, idempotency, requires(..), limits(..)),
+//   toolset, name, version, runtime(fanout, distribute, world, execution, idempotency, requires(..), limits(..)),
 //   dependencies = [native(T), DEP_CONST, ..], skill = ".."
 //   emits: impl NativeTool; a NativeSeed into __private::SEEDS; a NativeRunner into
 //   __private::RUNNERS whose run() calls __private::run_loop::<Self> (in phase 1, a LegacyRunner
@@ -4169,7 +4172,7 @@ The execution engine, integrity checks, outbound access, transport and macros ar
 | Integrity | Checksum inventory of every file, pinned pack digest, `effective_digest` |
 | Outbound access | Connections, secret vault, Tapis token delegation, RFC 9421 signing |
 | Transport | rmcp streamable HTTP; per-run CA mTLS pinned by role, SPIFFE identity and fingerprint; hard run expiry |
-| Distribution | Gateway-side fan-out; frozen-membership dispatch for vLLM topology |
+| Distribution | Gateway-side selection of the one rank a call is for |
 | Processes | BashKit runtime, process supervisor, bwrap backend with mounts passed as descriptors |
 | Macros | `#[fcs_toolset]`, `#[fcs_tool]`, `#[fcs_tool_input]`, `#[fcs_tool_output]`; `linkme` registration |
 | Templates | Tool templates with `config_schema` |
@@ -4181,7 +4184,7 @@ The execution engine, integrity checks, outbound access, transport and macros ar
 | Area | From | To |
 | --- | --- | --- |
 | Definition format | `flexserv.tool.v1alpha3`, explicit `name` / `version` / `path` | `fcs.flexserv.tacc/v1`, ids from paths |
-| Tool fields | `contract`, `distribution`, `spec.policy`, `execution.timeout_*`, `processes`, `visibility: bool` | `input` / `output`, `fanout`, `requires`, `limits`, launch spec, `visible` + `enabled`, `idempotency` |
+| Tool fields | `contract`, `distribution`, `spec.policy`, `execution.timeout_*`, `processes`, `visibility: bool` | `input` / `output`, `fanout`, `distribute`, `requires`, `limits`, launch spec, `visible` + `enabled`, `idempotency` |
 | Native tool YAML | `contract: {from_native}` | Overlay of `visible`, `enabled`, narrowing `policy`; other fields ignored with a warning |
 | Execution | One `execute()` per native tool; separate `poll` logic | One loop (`init` / `step` / `finish`) with boundary checks, shared by `poll` |
 | Pack layout | `payload/manifest.json`, `checksums.sha256`, `fcs_tools/<ns>/` | `pack.yaml` (digests + Ed25519 signature), namespace directories, per-tool `bin/`, `lib/`, `conf/`, `scripts/` |
@@ -4189,7 +4192,7 @@ The execution engine, integrity checks, outbound access, transport and macros ar
 | Inbound auth | `x-fcs-delegated-*` headers on the pinned connection | `FlexServ-Auth` signed calls, epochs, sequence numbers, manifest-hash agreement, signed approvals |
 | Key files | Certificate keys left in the run directory | Deleted at load; job-private run directory |
 | Skills | `skill://<ns>/<version>/<path>`, plain resources | SEP-2640 `skill://<ns>/<toolset>/<tool>/<skill>/SKILL.md`, `skills/list`, `skills/get` |
-| Fan-out | `targeted` / `fanout` / `collective` | `single` / `rank0` / `per_rank` / `ranks`, target groups, `shard_index` / `shard_count` |
+| Fan-out | `targeted` / `fanout` / `collective` | `fanout: single` / `rank0` for one rank; `distribute: all` with roles for every rank, called once on rank 0; gateway modes `targeted` / `broadcast` |
 | Isolation | `Native` (unconfined) default; bwrap only | Base layer always; bwrap or Apptainer by program; Landlock and seccomp where available |
 | Process inputs | `program` alias + `argv` template | Launch spec: `program`, `args`, `options` (incl. JSON), `flags`, `env`, `ready` |
 | Field markers | none | `#[fcs(path)]`, `#[fcs(secret)]`, `#[fcs(enum_from)]` |
@@ -4252,12 +4255,12 @@ The items marked *recommended* are written into this document as proposed; each 
   The question is how a policy limits the *value* of an option, not just whether the option may appear. Typed rules cover most cases in one word each: `--tensor-parallel-size: { min: 1, max: "${{host.gpus}}" }`, `--dtype: { enum: [bfloat16, float16] }`, `--download-dir: deny`. They are easy to read and FCS checks them exactly. A few vLLM options take a whole JSON object, such as `--speculative-config '{"method": "eagle", "model": "/models/draft", "num_speculative_tokens": 5}'`. For those, a JSON pointer reaches one field inside the object (`paths: { /model: "@model_store" }`), and a CEL `where` expresses anything the typed rules cannot (`where: 'value.num_speculative_tokens <= 8'`). Proposal: write typed rules wherever they fit, and use pointers and `where` only for the rare cases they cannot express (Section 20, JSON-valued options).
 - [x] Port placeholders ($`{{fcs.port.api}}`) filled by the FCS on each node, rather than ports chosen up front by `plan.compose` (*decided*).
 
-  The question is who picks the TCP port numbers a launch needs: vLLM's API port, and the master (rendezvous) port that every rank of a multi-node run connects to. `plan.compose` runs before anything starts, so if it wrote numbers such as 8000 and 29500, they could already be taken on a shared node by the time `proc.start` runs, and the launch would fail. The proposal is that `plan.compose` writes a placeholder instead, such as `${{fcs.port.api}}`. At launch, the FCS on that node picks a free port from the policy's port range, checks it by binding it, puts the number into the command, and returns it in the `proc.start` result, so FAE learns the real endpoint. The master port is shared by all ranks, so only rank 0's FCS picks it: `proc.start` starts rank 0 first, then gives that number to the other ranks' specs.
+  The question is who picks the TCP port numbers a launch needs: vLLM's API port, and the master (rendezvous) port that every rank of a multi-node run connects to. `plan.compose` runs before anything starts, so if it wrote numbers such as 8000 and 29500, they could already be taken on a shared node by the time `proc.start` runs, and the launch would fail. The proposal is that `plan.compose` writes a placeholder instead, such as `${{fcs.port.api}}`. At launch, the FCS on that node picks a free port from the policy's port range, checks it by binding it, puts the number into the command, and returns it in the `proc.start` result, so FAE learns the real endpoint. The master port is shared by all ranks, so the launch input names one number in `world_ports.master` for every rank: rank 0's FCS binds it, and the other ranks connect to it.
 - [x] `@system_ro` and default symlinks from FlexServ's site configuration, with probing only as a check (*recommended*).
 - [x] A fixed in-sandbox path for a tool's own files, `/fcs/tool` (*decided*).
 - [x] BashKit settings in a separate `bashkit:` block rather than as a sandbox backend (*decided*).
 - [x] Registration relies on the per-rank certificate instead of v1's one-time HMAC enrollment secret. FAE reads the rank from the certificate (SAN URI, then the manifest instance and its pin); one certificate per rank is required, and each rank pushes its registration to FAE with it (Section 17). HMAC enrollment is removed (*decided*).
-- [x] The property that replaces `collective` is `world: fixed`, defined next to the `fanout` table (*decided*).
+- [x] A tool that runs on several ranks declares `distribute: all`, and `world: fixed` makes those ranks one unit (Section 11) (*decided*).
 - [ ] BashKit filesystem and memory limits for the `bashkit:` defaults (drafted as 64 MiB total, 16 MiB per file, 10,000 files, 64 MiB memory). Not yet confirmed: Section 20 still lists them as proposals, and FCS applies neither the library defaults nor these values; it hard-codes its own (2,000 commands).
 - [x] Native tools and components (`src/tools`) stay in the main crate. A tool cannot make a grant: `GrantIssuer::claim` hands out the issuer once, at startup, the enforcement point keeps it with no getter, and `cargo xtask layers` rejects any call to `claim` outside `surface::server` (Section 23, M3). A separate crate would only turn that lint into a compile error, which is not worth splitting the crate for (*decided*).
 
@@ -4265,7 +4268,7 @@ The items marked *recommended* are written into this document as proposed; each 
 
 - [x] Should `plan.*` run inside FAE instead of on FCS rank 0, since they touch no primitives? They need the installed vLLM's argument spec and the local `config.json`, which argues for staying on FCS.
 
-  **Decided: `plan.*` runs on FCS.** Planning belongs with the native tools that feed it: `recipe.fetch` gets the model's vLLM recipe, `plan.strategies` filters out the deployment layouts this allocation cannot run, and `plan.compose` applies the recipe's arguments to build each rank's launch spec. They need the installed vLLM's argument spec, the local `config.json` and `host.info`, all of which live on the node. FAE only chooses among the feasible strategies and calls `proc.start` with the result.
+  **Decided: `plan.*` runs on FCS.** Planning belongs with the native tools that feed it: `recipe.fetch` gets the model's vLLM recipe, `plan.strategies` filters out the deployment layouts this allocation cannot run, and `plan.compose` applies the recipe's arguments to build each rank's launch spec. They need the installed vLLM's argument spec, the local `config.json` and `host.info`, all of which live on the node. FAE only chooses among the feasible strategies and calls `deploy.start_rank` with the result.
 - [x] Does Horizon allow unprivileged user namespaces on compute nodes? If so, a FlexServ bwrap build in a shared directory works there.
 
   **Answered: yes.** Horizon compute nodes allow unprivileged user namespaces, so the FlexServ bwrap build from the shared directory is a valid backend there. The startup probe still runs it once to confirm on each node.

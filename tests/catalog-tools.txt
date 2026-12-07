@@ -1,6 +1,7 @@
 io.flexserv.backend.sglang.recipes.get
 io.flexserv.backend.sglang.recipes.list
 io.flexserv.backend.vllm.deploy.cancel
+io.flexserv.backend.vllm.deploy.dummy_roles
 io.flexserv.backend.vllm.deploy.environment_inspect
 io.flexserv.backend.vllm.deploy.execute
 io.flexserv.backend.vllm.deploy.monitor
