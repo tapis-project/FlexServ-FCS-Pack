@@ -4,7 +4,7 @@ id: io.flexserv.backend.sglang
 version: 1.0.0
 publisher: TACC
 files:
-  "recipes/conf/recipes.json": 131358f1e78358709d9d60e82578a2aee534ca0fd2585687096a938792e53633
+  "recipes/conf/recipes.json": 9413a36344cd9fee9857d881c168fe9682facb4d7e9c866ae260b0d73f44abdb
   "recipes/get/tool.yaml": 9b05b8b8cf93e0c5c688cc66fed6a027c0d413cf636291f8da8da75e3e255a2d
   "recipes/list/tool.yaml": 12232e0686e2205e32d26d065a580079fff83d0f5b05236c0790bc57dcbc673a
   "recipes/toolset.yaml": 6fcb03408b5e613733bffb4c938d85bedbc81001fb212e02aff1aced0d8a94c4

@@ -2,7 +2,7 @@ apiVersion: fcs.flexserv.tacc/v1
 kind: Tool
 metadata:
   version: 1.0.0
-  description: Record a verified checkpoint's pipeline tag and task in its directory, as the last download step.
+  description: Record a verified checkpoint's pipeline tag and task, or its role as a recipe's draft model or LoRA adapter, in its directory, as the last download step.
 spec:
   input:
     type: object
@@ -15,6 +15,10 @@ spec:
       dir:
         type: string
         x-fcs-path: '@model_store'
+      role:
+        type: string
+        enum: [model, draft_model, lora_adapter]
+        description: What the repository is to the recipe that named it. `model` tags it by its Hugging Face pipeline tag; the other two tag it by the role.
       hf_token:
         type: string
         x-fcs-secret: true
@@ -22,6 +26,7 @@ spec:
     - repo_id
     - commit
     - dir
+    - role
   output:
     $ref: io.flexserv.model.hf_ops.tag@1#/spec/output
 runtime:
@@ -46,5 +51,6 @@ steps:
     repo_id: ${{params.repo_id}}
     commit: ${{params.commit}}
     dir: ${{params.dir}}
+    role: ${{params.role}}
     task_types: ${{steps.catalog.config.task_types}}
 result: ${{steps.result}}

@@ -88,8 +88,8 @@ Read-only data:
 - The model pack's catalog config and generated discovery index live under
   `packs/model/io/flexserv/model/catalog/conf/`.
 - Parsed vLLM and SGLang records live under their respective engine
-  namespace's `recipes/conf/recipes.json`. Each record contains recipe evidence,
-  source paths, and parsed options from the pinned upstream.
+  namespace's `recipes/conf/recipes.json`. Both files have one format, described
+  under [Recipe file format](#recipe-file-format).
 - The vLLM recipe catalog: `packs/vllm/io/flexserv/backend/vllm/deploy/recipe_resolve/conf/`
   (`catalog.json`, `recipe.schema.json`).
 - The generated vLLM recipe index: `packs/vllm/io/flexserv/backend/vllm/deploy/recipe_index/conf/`
@@ -138,3 +138,58 @@ sidecar. Tag releases also include a raw 64-byte Ed25519 signature over the inve
 
 See [maintenance](MAINTENANCE.md) for changes and
 [loading and trust](../user_guide/LOADING.md) for approved deployment pins.
+
+## Recipe file format
+
+`recipes/conf/recipes.json` of the vLLM and the SGLang pack share one format
+(`schema_version` 2), so one reader handles both. A field an upstream does not
+state is left out; no value is invented to fill it.
+
+```json
+{
+  "schema_version": 2,
+  "engine": "vllm",
+  "source": { "commit": "<40 hex>" },
+  "models": { "<owner/model>": { "recipes": [ { "...": "a recipe" } ] } }
+}
+```
+
+`source` always has `commit`. Its other fields describe how that engine's
+upstream was read and differ between the two.
+
+A recipe:
+
+| Field | Always | Meaning |
+| --- | --- | --- |
+| `source` | yes | File in the upstream repository that defines the recipe |
+| `pages` | yes | Documentation pages that present it; empty when there are none |
+| `variants` | yes | The model repositories the recipe serves |
+| `auxiliary` | no | Models the recipe needs besides a variant: `{ "model_id", "role" }` with role `draft_model` (speculative decoding) or `lora_adapter`. Collected from the options |
+| `options` | yes | The reviewed launch flags it states |
+| `label` | no | Display name |
+| `tasks` | no | Task names the upstream assigns |
+| `default_model_id` | no | The repository the recipe serves when no variant is chosen |
+| `supplementary` | no | `true` when the source only adds to another recipe |
+
+A variant:
+
+| Field | Always | Meaning |
+| --- | --- | --- |
+| `model_id` | yes | Hugging Face repository |
+| `id` | no | The key or selector value the upstream uses for this variant |
+| `label` | no | Display name |
+| `precision` | no | Weight precision such as `fp8` |
+| `supported_hardware` | no | Hardware the upstream limits it to |
+| `min_engine_version` | no | Oldest engine release that runs it |
+| `evidence` | no | Where the upstream names it: `source`, `line`, `derived`, `reviewed_template` |
+
+An option:
+
+| Field | Always | Meaning |
+| --- | --- | --- |
+| `features` | yes | Flags by kind: `tool_calling`, `reasoning`, `speculative_decoding`, `lora`. Each entry is `{ "flag", "values" }` |
+| `conditions` | no | When it applies: `variants`, `hardware` and similar upstream fields, or `expression` for a condition the upstream writes as code |
+| `evidence` | no | Where the upstream states it: `field` (a path inside `source`), or `lines` with an optional `source` file |
+| `effect` | no | `remove` when the flags are taken away rather than added |
+| `draft_model_ids` | no | Draft model repositories the flags name |
+| `lora_adapters` | no | Adapter repositories the flags name |

@@ -15,7 +15,7 @@ files:
   "hf_hub/check_space/tool.yaml": a4ff0507633066d4d34fd8177ad6634f29638d80ebb7b3f64593c3555e94ca47
   "hf_hub/download_shard/tool.yaml": eece22b19ad63c7ca2f5ab10c1f1fa4a52a83fbc2d3f85899121676ee53afb45
   "hf_hub/list_files/tool.yaml": e4ab604059638be41b0b3b99195f9339d1d4cbf98b5ca673684fcfe23e7bb89f
-  "hf_hub/tag/tool.yaml": 63185e7d69879853a60f81125a15bbff64f85f8aa7e4ec880f6992a54e9da9a2
+  "hf_hub/tag/tool.yaml": 81e48bad420a43627082ec33cd2b5d5fba1b7b760d9751a41eadf63a61e0b870
   "hf_hub/toolset.yaml": 5059f6625323fecfb5af50d3c3f2675bd2edb4f5cc001e67535c0682962499ad
   "hf_hub/verify/tool.yaml": 3c26a5226b81ca8e71a85cb4962804ba1b0091b1dcf74e30a2e6ccfafb6a0a55
   "models/download/schemas/input.json": 65f0c4ff7b84eeb6444d0f68cdd25f0560b67fcf907f6aeb87fb6d557c4da215

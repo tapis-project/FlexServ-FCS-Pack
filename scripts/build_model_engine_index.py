@@ -20,6 +20,12 @@ ENGINE_ASSETS = {
     for engine in ("vllm", "sglang")
 }
 DISCOVERY_SCHEMA = 2
+# The format of both engines' recipes.json; see docs/developer/FORMAT.md.
+RECIPE_SCHEMA = 2
+VLLM_VARIANT_FIELDS = {
+    "label": "label", "precision": "precision", "supported_hardware": "supported_hardware",
+    "min_vllm_version": "min_engine_version",
+}
 SGLANG_REVISION = "297e54fd105e974cdf401e5b4d20253a22c16f90"
 REPO_ID = re.compile(r"\w(?:[\w.-]*\w)?/\w(?:[\w.-]*\w)?", re.ASCII)
 HF_LINK = re.compile(r"https://huggingface\.co/([\w.-]+/[\w.-]+)(?=[/#?\s)\"'<]|$)", re.ASCII)
@@ -128,16 +134,23 @@ def referenced_checkpoints(options):
     return sorted(drafts), unique(adapters)
 
 
-def add_options(target, flags, **source):
-    options = review_options(flags)
-    if not options:
-        return
-    drafts, adapters = referenced_checkpoints(options)
-    target.append({
-        **source, **options,
+def option_record(features, conditions=None, evidence=None, effect=None):
+    """One group of reviewed flags in the format both engines share."""
+    drafts, adapters = referenced_checkpoints(features)
+    return {
+        "features": features,
+        **({"conditions": conditions} if conditions else {}),
+        **({"evidence": evidence} if evidence else {}),
+        **({"effect": effect} if effect else {}),
         **({"draft_model_ids": drafts} if drafts else {}),
         **({"lora_adapters": adapters} if adapters else {}),
-    })
+    }
+
+
+def add_options(target, flags, conditions=None, evidence=None, effect=None):
+    features = review_options(flags)
+    if features:
+        target.append(option_record(features, conditions, evidence, effect))
 
 
 def yaml_options(value, path=()):
@@ -187,17 +200,16 @@ def load_vllm(pack, repo):
                 if variants[model_id].get(key) != checkpoint.casefold():
                     raise ValueError(f"vLLM variant differs from published index: {model_id}:{key}")
                 choices.append({"id": key, "model_id": checkpoint, **{
-                    field: item[field] for field in ("label", "precision", "supported_hardware", "min_vllm_version") if field in item
+                    name: item[field] for field, name in VLLM_VARIANT_FIELDS.items() if field in item
                 }})
             if {entry["id"] for entry in choices} != set(row["variant_keys"]):
                 raise ValueError(f"vLLM variant set differs from published index: {model_id}")
             options = []
             for group, scope, conditions in yaml_options(recipe):
-                add_options(options, group, scope=scope,
-                            **({"conditions": conditions} if conditions else {}),
-                            **({"effect": "remove"} if scope.endswith(".remove_args") else {}))
+                add_options(options, group, conditions, {"field": scope},
+                            "remove" if scope.endswith(".remove_args") else None)
             models[model_id.casefold()] = (model_id, {
-                "source": row["recipe"], "label": row["display_name"], "tasks": row["tasks"],
+                "source": row["recipe"], "pages": [], "label": row["display_name"], "tasks": row["tasks"],
                 "default_model_id": primary, "variants": choices, "options": options,
             })
     if len(models) != index["counts"]["recipes"]:
@@ -229,13 +241,15 @@ def snippet_options(snippet):
                     model_id = values[0]
                     literal = model_id in tokens or f"{flag}={model_id}" in tokens
                     model_flags.append({"model_id": model_id, "line": row["line"], **({} if literal else {"derived": True})})
-            add_options(options, flags, line=row["line"], **({"when": row["when"]} if "when" in row else {}))
+            add_options(options, flags, {"expression": row["when"]} if "when" in row else None, {"lines": [row["line"]]})
+    # The same flags under the same condition are one option stated on several lines.
     by_options = {}
     for item in options:
-        line = item.pop("line")
+        line = item.pop("evidence")["lines"][0]
         digest = json.dumps(item, sort_keys=True)
-        by_options.setdefault(digest, {**item, "lines": set()})["lines"].add(line)
-    return [{**item, "lines": sorted(item["lines"])} for item in by_options.values()], model_flags
+        by_options.setdefault(digest, (item, set()))[1].add(line)
+    return [option_record(item["features"], item.get("conditions"), {"lines": sorted(lines)})
+            for item, lines in by_options.values()], model_flags
 
 
 def page_models(text, page, use_late_links=False):
@@ -264,7 +278,7 @@ def cookbook_examples(text, page):
         flags = read_flags(shell_words(" ".join(pending)))
         pending.clear()
         options = []
-        add_options(options, flags, lines=[start])
+        add_options(options, flags, evidence={"lines": [start]})
         for flag, values in flags:
             if flag in MODEL_FLAGS and values and valid_repo(values[0]):
                 rows.append(({"model_id": values[0], "source": page, "line": start}, options))
@@ -287,7 +301,7 @@ def cookbook_reference_options(text, page):
             if not model_flag and lora_section and "lora" in model_id.lower() and page.startswith("docs/cookbook/diffusion/"):
                 model_flag = "--lora-path"
             if model_flag:
-                add_options(options, [(model_flag, [model_id])], source=page, lines=[line])
+                add_options(options, [(model_flag, [model_id])], evidence={"source": page, "lines": [line]})
     return options
 
 
@@ -312,6 +326,16 @@ def model_group(model_id, candidates, models, aliases):
         if len(parents) == 1:
             return model_group(parents[0], candidates, models, aliases)
     return key
+
+
+def sglang_variant(row):
+    """A cookbook model reference as a variant: its selector is its id, the rest is evidence."""
+    evidence = {field: row[field] for field in ("source", "line", "derived", "reviewed_template") if field in row}
+    return {
+        "model_id": row["model_id"],
+        **({"id": row["selector"]} if row.get("selector") else {}),
+        **({"evidence": evidence} if evidence else {}),
+    }
 
 
 def load_sglang(repo, revision, models, aliases):
@@ -359,9 +383,9 @@ def load_sglang(repo, revision, models, aliases):
             groups[group].append(row)
         for key, variants in groups.items():
             indexed[key].append({
-                "source": snippet["path"], "cookbook_pages": snippet["pages"],
+                "source": snippet["path"], "pages": snippet["pages"],
                 **({"supplementary": True} if snippet["supplementary"] else {}),
-                "variants": variants, "options": options,
+                "variants": [sglang_variant(row) for row in variants], "options": options,
             })
         if not groups and not snippet["supplementary"]:
             unresolved.append(snippet["path"])
@@ -376,12 +400,24 @@ def load_sglang(repo, revision, models, aliases):
             groups[model_group(row["model_id"], ids, models, aliases)].append((row, options))
         for key, selected in groups.items():
             variants = {row["model_id"].casefold(): row for row, _ in selected}
-            indexed[key].append({"source": page, "variants": list(variants.values()),
+            indexed[key].append({"source": page, "pages": [],
+                                 "variants": [sglang_variant(row) for row in variants.values()],
                                  "options": unique([option for _, opts in selected for option in opts] + page_options[page])})
     return indexed, {"commit": revision, "snippet_root": "docs/src/snippets",
                       "snippet_files": raw["snippet_files"], "recipe_sources_scanned": len(raw["rows"]),
                       "cookbook_pages_scanned": len(pages),
                       "unresolved_model_sources": unresolved}
+
+
+def with_auxiliary(recipe):
+    """List once, after the variants, every draft model and LoRA adapter the options name."""
+    named = [(value, "draft_model") for option in recipe["options"] for value in option.get("draft_model_ids", [])]
+    named += [(row["model_id"], "lora_adapter") for option in recipe["options"] for row in option.get("lora_adapters", [])]
+    auxiliary = [{"model_id": model_id, "role": role} for model_id, role in dict.fromkeys(named)]
+    if not auxiliary:
+        return recipe
+    options = recipe.pop("options")
+    return {**recipe, "auxiliary": auxiliary, "options": options}
 
 
 def build(pack, vllm_source, sglang_source, sglang_rev):
@@ -390,7 +426,7 @@ def build(pack, vllm_source, sglang_source, sglang_rev):
     models, publisher_candidates = {}, set()
     sources = {"vllm": vllm_provenance, "sglang": sglang_provenance}
     engines = {
-        engine: {"schema_version": 1, "engine": engine, "source": source, "models": {}}
+        engine: {"schema_version": RECIPE_SCHEMA, "engine": engine, "source": source, "models": {}}
         for engine, source in sources.items()
     }
     for key in sorted(vllm.keys() | sglang.keys()):
@@ -406,7 +442,7 @@ def build(pack, vllm_source, sglang_source, sglang_rev):
         }
         for engine, rows in recipes.items():
             if rows:
-                engines[engine]["models"][canonical] = {"recipes": rows}
+                engines[engine]["models"][canonical] = {"recipes": [with_auxiliary(dict(row)) for row in rows]}
         if key in vllm or any(not recipe.get("supplementary") for recipe in sgl):
             publisher_candidates.add(canonical.split("/", 1)[0].casefold())
     catalog = {
