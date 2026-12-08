@@ -881,7 +881,10 @@ connections:
       - https://huggingface.co/
       - { url: "https://*.hf.co/", recursive: true }   # the file CDN hosts
     redirects: allowed
+    limits: { response_bytes: 256MiB, total_seconds: 3600 }
 ```
+
+A model download streams each file to disk in ranges of the connection's `response_bytes`, so memory stays flat whatever the file size. Each range must finish within `total_seconds`. Larger ranges are faster, because every range request pays for a redirect to the CDN; 256 MiB is the largest `response_bytes` a connection may set.
 
 `redirects` has three values. `none` returns a redirect to the caller. `same_origin` follows it only to the origin of the first request. `allowed` follows it to any URL in `allow`; Hugging Face needs this, because it redirects a weight file from `huggingface.co` to a CDN host such as `us.aws.cdn.hf.co`. In every mode each hop is checked again against `allow` and the call's grant, only GET and HEAD are followed, at most three hops are followed, and a credential is attached again only if its scopes cover the new URL.
 
