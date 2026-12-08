@@ -867,7 +867,7 @@ connections:
     base_url: { from_token: iss }         # scheme + host of the JWT's iss; see Tapis base URL
     allow: ["https://*.tapis.io/v3/"]   # URL prefixes reachable through this connection
     methods: [GET, POST, PUT, DELETE]
-    redirects: none                      # none | same_origin
+    redirects: none                      # none | same_origin | allowed
     limits: { total_seconds: 60, response_bytes: 16MiB }
     delegation:
       headers: [x-tapis-token]
@@ -877,9 +877,13 @@ connections:
   hf:
     protocol: rest
     base_url: https://huggingface.co
-    allow: [https://huggingface.co/, https://cdn-lfs.huggingface.co/]
-    redirects: same_origin
+    allow:
+      - https://huggingface.co/
+      - { url: "https://*.hf.co/", recursive: true }   # the file CDN hosts
+    redirects: allowed
 ```
+
+`redirects` has three values. `none` returns a redirect to the caller. `same_origin` follows it only to the origin of the first request. `allowed` follows it to any URL in `allow`; Hugging Face needs this, because it redirects a weight file from `huggingface.co` to a CDN host such as `us.aws.cdn.hf.co`. In every mode each hop is checked again against `allow` and the call's grant, only GET and HEAD are followed, at most three hops are followed, and a credential is attached again only if its scopes cover the new URL.
 
 Each key under `connections:` (`tapis`, `hf`) is a connection name. The site administrator writes this file per system. A pack never defines a connection; it can only use one by name.
 

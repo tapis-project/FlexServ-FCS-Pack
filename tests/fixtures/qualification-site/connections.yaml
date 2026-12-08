@@ -15,9 +15,11 @@ connections:
   hf:
     protocol: rest
     base_url: https://huggingface.co
-    allow: [https://huggingface.co/]
+    allow:
+      - https://huggingface.co/
+      - {url: "https://*.hf.co/", recursive: true}
     methods: [GET]
-    redirects: same_origin
+    redirects: allowed
   deployment_health:
     protocol: rest
     base_url: https://qualification.example
