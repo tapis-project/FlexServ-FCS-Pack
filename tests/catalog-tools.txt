@@ -23,6 +23,7 @@ io.flexserv.model.catalog.search
 io.flexserv.model.hf_hub.check_space
 io.flexserv.model.hf_hub.download_shard
 io.flexserv.model.hf_hub.list_files
+io.flexserv.model.hf_hub.tag
 io.flexserv.model.hf_hub.verify
 io.flexserv.model.models.download
 io.flexserv.model.pools.copy_to_private

@@ -1,0 +1,50 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Record a verified checkpoint's pipeline tag and task in its directory, as the last download step.
+spec:
+  input:
+    type: object
+    additionalProperties: false
+    properties:
+      repo_id:
+        type: string
+      commit:
+        type: string
+      dir:
+        type: string
+        x-fcs-path: '@model_store'
+      hf_token:
+        type: string
+        x-fcs-secret: true
+    required:
+    - repo_id
+    - commit
+    - dir
+  output:
+    $ref: io.flexserv.model.hf_ops.tag@1#/spec/output
+runtime:
+  visible: true
+  fanout: rank0
+  requires:
+    http:
+      '@hf':
+        access: read
+        credential: hf_token
+    files:
+      '@model_store': write
+steps:
+- id: catalog
+  kind: call
+  tool: io.flexserv.model.catalog.config@1
+  input: {}
+- id: result
+  kind: call
+  tool: io.flexserv.model.hf_ops.tag@1
+  input:
+    repo_id: ${{params.repo_id}}
+    commit: ${{params.commit}}
+    dir: ${{params.dir}}
+    task_types: ${{steps.catalog.config.task_types}}
+result: ${{steps.result}}
