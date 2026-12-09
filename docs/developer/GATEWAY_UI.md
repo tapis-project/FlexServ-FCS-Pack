@@ -15,7 +15,7 @@ description: Open the addition tutorial in the gateway workspace.
 See the [workbench description](workbench.json).
 ```
 
-This description adds an activity to the left rail. Its button opens a calculation in the central editor. The tool action runs only when the user selects **Add 10 and 20**.
+This description adds an activity to the left rail. Its button opens a calculation in the central editor. The two numeric inputs start at 10 and 20. The tool runs when the user submits **Run four additions**.
 
 ```json
 {
@@ -40,18 +40,43 @@ This description adds an activity to the left rail. Its button opens a calculati
       "open": "reuse",
       "body": [
         { "type": "text", "text": "Compute the same addition four ways." },
-        { "type": "tool", "label": "Add 10 and 20", "tool": "io.flexserv.tutorial.sum.sum_all", "arguments": { "a": 10, "b": 20 } }
+        {
+          "type": "tool",
+          "label": "Run four additions",
+          "tool": "io.flexserv.tutorial.sum.sum_all",
+          "fields": [
+            { "name": "a", "label": "First operand", "type": "number", "required": true, "default": 10 },
+            { "name": "b", "label": "Second operand", "type": "number", "required": true, "default": 20 }
+          ]
+        }
       ]
     }
   ]
 }
 ```
 
-Use a distinct lowercase local ID for each view. The gateway scopes document IDs to the owning namespace. An `open` action addresses a local ID in that manifest. Use the exact published tool name, in your pack's namespace, for a `tool` action. Existing MCP authorization and execution policy apply. Keep credentials in the gateway or site bindings.
+Use a distinct lowercase local ID for each view. The gateway scopes document IDs to the owning namespace. An `open` action addresses a local ID in that manifest. Use the exact published tool name, in your pack's namespace, for a `tool` action. Each field name becomes a top-level tool input. The gateway supports string, number and boolean fields. Use `arguments` for fixed inputs and distinct `fields` names for editable inputs. Existing MCP authorization and execution policy apply. Keep credentials in the gateway or site bindings.
 
 Set `region` to `left`, `center`, `right` or `bottom`. For editor navigation, `reuse` focuses an existing instance, `new` opens another instance and `replace` requests replacement. An action may override its target's default `open` policy. The complete four-additions example includes all four regions, a new-instance button and navigation back to the calculation. [Runnable example manifest](../../examples/arithmetic/four-additions/io/flexserv/tutorial/.skills/gateway-ui/workbench.json)
 
 For a new pack, use the gateway's `document` renderer and its text, navigation and tool-action blocks. The model, vLLM, arithmetic and Tapis upload packs also bind specific reviewed host widgets to their owning namespaces. Those widgets retain the gateway's existing specialized forms, topology-aware interactions and result views. [Model views](../../packs/model/io/flexserv/model/.skills/gateway-ui/workbench.json) · [vLLM views](../../packs/vllm/io/flexserv/backend/vllm/.skills/gateway-ui/workbench.json)
+
+## Validate in your editor
+
+Open this repository in VS Code and add the following association to your workspace settings. It applies completion and validation to pack workbench files while keeping the signed document in its required two-field format. [Version 1 JSON Schema](../schemas/gateway-ui-v1.schema.json)
+
+```json
+{
+  "json.schemas": [
+    {
+      "fileMatch": ["**/.skills/gateway-ui/workbench.json"],
+      "url": "./docs/schemas/gateway-ui-v1.schema.json"
+    }
+  ]
+}
+```
+
+The schema checks required fields, icons, regions, action shapes and supported widget names. The gateway also checks uniqueness of view IDs, local navigation targets, uniqueness of input names across fields and fixed arguments, the pack namespace of tool actions, and each specialized widget’s owner, ID and region. Its string limits count UTF-16 code units, and tool arguments have an additional 8192-unit limit after JSON serialization. The MCP server applies the caller’s grants when the user runs a tool.
 
 ## Package and check discovery
 

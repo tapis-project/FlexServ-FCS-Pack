@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:flexserv:gateway-ui:v1",
+  "title": "FlexServ gateway workbench description v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "views"],
+  "properties": {
+    "version": { "const": 1 },
+    "views": {
+      "type": "array",
+      "description": "View IDs must be unique within this pack.",
+      "maxItems": 64,
+      "items": { "$ref": "#/$defs/view" }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "\\S",
+      "not": { "pattern": "[\\u0000-\\u001f\\u007f]" }
+    },
+    "openPolicy": {
+      "type": "string",
+      "enum": ["reuse", "new", "replace"]
+    },
+    "view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "icon", "region", "component"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "$ref": "#/$defs/label" },
+        "icon": {
+          "type": "string",
+          "enum": [
+            "cluster", "server", "cpu", "gpu", "layers", "play", "plus", "search",
+            "settings", "monitor", "panel", "panelBottom", "panelRight", "refresh",
+            "upload", "download", "spark", "info", "link", "ai", "message", "flash",
+            "globe", "package", "code", "tools", "terminal", "lock", "key"
+          ]
+        },
+        "region": { "enum": ["left", "center", "right", "bottom"] },
+        "component": {
+          "description": "Use document for new pack views. The other renderers are reserved for their authorized pack, view ID and region.",
+          "enum": [
+            "document", "model-navigator", "models", "recipes", "launcher",
+            "arithmetic-result", "tapis-result"
+          ]
+        },
+        "order": { "type": "integer", "minimum": 0, "maximum": 9999 },
+        "open": { "$ref": "#/$defs/openPolicy", "default": "reuse" },
+        "body": {
+          "description": "Blocks render in array order.",
+          "type": "array",
+          "maxItems": 64,
+          "items": { "oneOf": [
+            { "$ref": "#/$defs/textBlock" },
+            { "$ref": "#/$defs/openBlock" },
+            { "$ref": "#/$defs/toolBlock" }
+          ] }
+        }
+      },
+      "if": { "properties": { "component": { "const": "document" } } },
+      "else": { "not": { "required": ["body"] } }
+    },
+    "textBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "text"],
+      "properties": {
+        "type": { "const": "text" },
+        "text": { "type": "string", "maxLength": 8192 }
+      }
+    },
+    "openBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label", "target"],
+      "properties": {
+        "type": { "const": "open" },
+        "label": { "$ref": "#/$defs/label" },
+        "target": { "$ref": "#/$defs/id", "description": "Local view ID in this manifest." },
+        "open": { "$ref": "#/$defs/openPolicy", "description": "Defaults to the target view’s policy." }
+      }
+    },
+    "toolBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "label", "tool"],
+      "properties": {
+        "type": { "const": "tool" },
+        "label": { "$ref": "#/$defs/label" },
+        "tool": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-z0-9_-]+(\\.[a-z0-9_-]+)+$",
+          "description": "Published tool name under the owning pack namespace."
+        },
+        "arguments": {
+          "$ref": "#/$defs/argumentObject",
+          "default": {},
+          "description": "Fixed inputs sent on submission. The serialized JSON may contain up to 8192 UTF-16 code units."
+        },
+        "fields": {
+          "type": "array",
+          "maxItems": 16,
+          "description": "Editable inputs. Each name must be unique and distinct from all top-level fixed argument keys.",
+          "items": { "$ref": "#/$defs/field" }
+        }
+      }
+    },
+    "safeKey": {
+      "not": { "enum": ["__proto__", "constructor", "prototype"] }
+    },
+    "argumentObject": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/safeKey" },
+      "additionalProperties": { "$ref": "#/$defs/argumentValue" }
+    },
+    "argumentValue": {
+      "oneOf": [
+        { "type": ["string", "number", "boolean", "null"] },
+        { "type": "array", "items": { "$ref": "#/$defs/argumentValue" } },
+        { "$ref": "#/$defs/argumentObject" }
+      ]
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "label", "type"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_]{0,63}$",
+          "$ref": "#/$defs/safeKey"
+        },
+        "label": { "$ref": "#/$defs/label" },
+        "type": { "enum": ["string", "number", "boolean"] },
+        "required": { "type": "boolean", "default": false },
+        "default": { "description": "Initial value matching the field type." }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "string" } } },
+          "then": { "properties": { "default": { "type": "string", "maxLength": 2048 } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "number" } } },
+          "then": { "properties": { "default": { "type": "number" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "boolean" } } },
+          "then": { "properties": { "default": { "type": "boolean" } } }
+        }
+      ]
+    }
+  }
+}

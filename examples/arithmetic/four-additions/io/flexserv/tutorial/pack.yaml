@@ -5,7 +5,7 @@ version: 1.0.0
 publisher: FlexServ tutorial
 files:
   ".skills/gateway-ui/SKILL.md": 8e8c731635c10aaa2d719b43bc3845a2790bb90bbf5ab002b2564d4a14488487
-  ".skills/gateway-ui/workbench.json": 81fa8060e7adbeb7a10b09f7894d2ded225d316b5bb094b295f75eb8679c759b
+  ".skills/gateway-ui/workbench.json": f885622ac7029741c0ef0804b6e11bdc737f70be92766267a32e6d29e61c33bd
   "sum/add_mathjs/tool.yaml": c5d07bccda41b93922f2a7ffa80e4d01201221bd0cabde9dc79066fd8288b1dd
   "sum/add_remote/tool.yaml": 3838026a52443a37f60cd96c93a1006eab91d7d45590e47bc40dbdcbcf99e163
   "sum/schemas/operands.json": dacee7083af20716382a313f4b9e020729e5943d0d0d9f8b92c189f0c12bfde0

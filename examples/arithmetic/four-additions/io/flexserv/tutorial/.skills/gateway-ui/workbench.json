@@ -37,16 +37,28 @@
       "body": [
         {
           "type": "text",
-          "text": "Each implementation adds 10 and 20. If all four succeed, the combined total is 120."
+          "text": "Set the two operands, then run the four implementations. Each returns the sum of the same two numbers."
         },
         {
           "type": "tool",
           "label": "Run four additions",
           "tool": "io.flexserv.tutorial.sum.sum_all",
-          "arguments": {
-            "a": 10,
-            "b": 20
-          }
+          "fields": [
+            {
+              "name": "a",
+              "label": "First operand",
+              "type": "number",
+              "required": true,
+              "default": 10
+            },
+            {
+              "name": "b",
+              "label": "Second operand",
+              "type": "number",
+              "required": true,
+              "default": 20
+            }
+          ]
         },
         {
           "type": "open",
@@ -70,7 +82,7 @@
       "body": [
         {
           "type": "text",
-          "text": "The calculation uses a = 10 and b = 20. The arguments are numbers in the tool input."
+          "text": "The two numeric inputs start at 10 and 20. Edit either field in the calculation before running the tool."
         },
         {
           "type": "open",
@@ -90,7 +102,7 @@
       "body": [
         {
           "type": "text",
-          "text": "Check the returned parts for the script, bc, mathjs and remote results. Each should be 30 and total should be 120."
+          "text": "For inputs a and b, each of the script, bc, mathjs and remote results should be a + b. The total should be four times that sum. With the default inputs, the four results are 30 and the total is 120."
         }
       ]
     }
