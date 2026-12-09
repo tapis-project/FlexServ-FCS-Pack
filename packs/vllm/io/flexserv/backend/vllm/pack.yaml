@@ -8,6 +8,8 @@ files:
   ".skills/deploy-vllm/workflow.yaml": 53770854378ef5de61b126ff6c4d5e20e3ad9b7d651ec78b6d65ebe4187aa8b1
   ".skills/dummy-roles/SKILL.md": 4d90932109a17d4a8ba473c9b78b0e503ca10a48e81dd78f573b2007a8273e97
   ".skills/dummy-roles/workflow.yaml": 18c71c16b779589b952baeea8cc323fe95a8bb403a6bc208876511e8464dbb0e
+  ".skills/gateway-ui/SKILL.md": f78f845ca39b4727ffb46839a4ae3cb551250236a81acaef405c51747964490e
+  ".skills/gateway-ui/workbench.json": ce1fee1cf675e098d075cee94b7664c5290e31b1e95dc2667f856e0b9131652f
   "deploy/cancel/skills/deployment-cancel/SKILL.md": 612f5adfc1ceaf7633f946404e57efebb262a384a8f675772ba8846fe83e5aae
   "deploy/cancel/tool.yaml": b4b9290cef7beae3dc53f51a71066b3f07ddac6e064a8e270e24c7b46886323d
   "deploy/dummy_roles/tool.yaml": 96f2cf95dded9c7aeb5084e54eb778fc14d0718319467ca0089fe73cc49f4cfa

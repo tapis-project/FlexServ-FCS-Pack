@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "views": [
+    {
+      "id": "arithmetic-result",
+      "label": "Arithmetic result",
+      "icon": "code",
+      "region": "center",
+      "component": "arithmetic-result",
+      "open": "reuse"
+    }
+  ]
+}

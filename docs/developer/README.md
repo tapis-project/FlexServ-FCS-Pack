@@ -6,6 +6,7 @@ Commands run from the FlexServ-FCS-Pack repository root unless stated otherwise.
 
 | Guide | Purpose |
 | --- | --- |
+| [Declarative gateway views](GATEWAY_UI.md) | Publish a signed four-panel workbench description with navigation and tool actions. |
 | [Catalog format](FORMAT.md) | Layout, ids, the two namespaces and their native dependencies. |
 | [Arithmetic tutorial](../../examples/arithmetic/README.md) | Build example packs with ordered and parallel calls, templates, skills and narrowing policy. |
 | [Tapis upload tutorial](../../examples/tapis-upload/README.md) | Pass structured output between BashKit, native filesystem tools and an existing Tapis upload tool. |

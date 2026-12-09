@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "views": [
+    {
+      "id": "tutorial",
+      "label": "Four additions",
+      "icon": "layers",
+      "region": "left",
+      "component": "document",
+      "order": 70,
+      "body": [
+        {
+          "type": "text",
+          "text": "Run four implementations of the same addition and inspect their combined result."
+        },
+        {
+          "type": "open",
+          "label": "Open calculation",
+          "target": "calculation"
+        },
+        {
+          "type": "open",
+          "label": "Open another calculation",
+          "target": "calculation",
+          "open": "new"
+        }
+      ]
+    },
+    {
+      "id": "calculation",
+      "label": "Addition",
+      "icon": "code",
+      "region": "center",
+      "component": "document",
+      "order": 70,
+      "open": "reuse",
+      "body": [
+        {
+          "type": "text",
+          "text": "Each implementation adds 10 and 20. If all four succeed, the combined total is 120."
+        },
+        {
+          "type": "tool",
+          "label": "Run four additions",
+          "tool": "io.flexserv.tutorial.sum.sum_all",
+          "arguments": {
+            "a": 10,
+            "b": 20
+          }
+        },
+        {
+          "type": "open",
+          "label": "View operands",
+          "target": "operands"
+        },
+        {
+          "type": "open",
+          "label": "View expected result",
+          "target": "expected"
+        }
+      ]
+    },
+    {
+      "id": "operands",
+      "label": "Operands",
+      "icon": "layers",
+      "region": "right",
+      "component": "document",
+      "order": 70,
+      "body": [
+        {
+          "type": "text",
+          "text": "The calculation uses a = 10 and b = 20. The arguments are numbers in the tool input."
+        },
+        {
+          "type": "open",
+          "label": "Return to calculation",
+          "target": "calculation",
+          "open": "replace"
+        }
+      ]
+    },
+    {
+      "id": "expected",
+      "label": "Expected result",
+      "icon": "code",
+      "region": "bottom",
+      "component": "document",
+      "order": 70,
+      "body": [
+        {
+          "type": "text",
+          "text": "Check the returned parts for the script, bc, mathjs and remote results. Each should be 30 and total should be 120."
+        }
+      ]
+    }
+  ]
+}

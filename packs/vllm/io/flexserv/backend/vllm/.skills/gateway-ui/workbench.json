@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "views": [
+    {
+      "id": "recipes",
+      "label": "Recipe Browser",
+      "icon": "globe",
+      "region": "center",
+      "component": "recipes",
+      "order": 20
+    },
+    {
+      "id": "launcher",
+      "label": "vLLM Launcher",
+      "icon": "flash",
+      "region": "center",
+      "component": "launcher",
+      "order": 30
+    }
+  ]
+}

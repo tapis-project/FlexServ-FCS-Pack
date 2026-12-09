@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "views": [
+    {
+      "id": "tapis-result",
+      "label": "Tapis Upload result",
+      "icon": "code",
+      "region": "center",
+      "component": "tapis-result",
+      "open": "reuse"
+    }
+  ]
+}

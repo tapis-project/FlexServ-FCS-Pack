@@ -4,6 +4,8 @@ id: io.flexserv.example.tapis_upload
 version: 1.0.0
 publisher: FlexServ tutorial
 files:
+  ".skills/gateway-ui/SKILL.md": de34a060ed862591e561f7ae1ab5fcb983cf6694c2bcf7c2e624ce08b4b96419
+  ".skills/gateway-ui/workbench.json": 4655b000735f2dd682b4bcf122d85e2de7d51df3b7a0e0e1a3c0c0cccbc45121
   "reports/toolset.yaml": 665a422e58c171419cddde748d934ce29e9e792c4074a0eb59c648e357f88562
   "reports/upload_via_tapis/scripts/grep_markdown.sh": 6337239d3c13c73499af12d4bdf34fe83c31063194904b34299775c3a8378944
   "reports/upload_via_tapis/scripts/number_lines.sh": fb00ff09d69217e94e1ec19b38892649ac542b478ab47afea7c1c6400afd7c94

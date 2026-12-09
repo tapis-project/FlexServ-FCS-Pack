@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "views": [
+    {
+      "id": "model-navigator",
+      "label": "Models",
+      "icon": "layers",
+      "region": "left",
+      "component": "model-navigator",
+      "order": 20
+    },
+    {
+      "id": "models",
+      "label": "Downloaded Models",
+      "icon": "layers",
+      "region": "center",
+      "component": "models",
+      "order": 10
+    }
+  ]
+}

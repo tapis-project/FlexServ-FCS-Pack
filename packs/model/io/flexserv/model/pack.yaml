@@ -6,6 +6,8 @@ publisher: TACC
 files:
   ".skills/download-model/SKILL.md": 4807c81e93184f8a9da54845b0b63955500beb621cee3c5bde29bcc52082dbda
   ".skills/download-model/workflow.yaml": e26f5933fe755e5e81aaff4c322f0e1a55aae04d9b8f31a62c0c881471a29ecd
+  ".skills/gateway-ui/SKILL.md": 4a093a988fbd7932e207109e673f990118a3cc7cf04187404530937177c33faa
+  ".skills/gateway-ui/workbench.json": 82c4debb0cc489f79e4a7dc07fdcd31a36d38cd3d346cf098503fb7d79998e83
   "catalog/conf/engine_model_index.json": f621e2a0770646973edb09e86a3ee1c696181a443d53efae86b7119f64dfa61c
   "catalog/conf/model_catalog_config.json": af1e1dfc3ed8c8486fee5656d5ccc7c66f43d132c0dc58b1e5d26a0c9bdb21b7
   "catalog/config/tool.yaml": 4b7d8f297bda8f23dbbbc14962edbbb29f5a4545810b6477dc7a64e0dbfd24a5

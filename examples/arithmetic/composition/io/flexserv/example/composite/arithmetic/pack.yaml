@@ -6,6 +6,8 @@ publisher: FlexServ tutorial
 files:
   ".skills/arithmetic/SKILL.md": c9b42126e8529e0072b1f95be4b5364644fce712df5e45cf3f279e1cd9a9072d
   ".skills/arithmetic/workflow.yaml": ebcef8e12ff4b1bb0b719c71a4ee316f36ad8f1e70222a83a2098d38014056be
+  ".skills/gateway-ui/SKILL.md": e2cce81acdc03b83682640b4ca614240b65cf5531537c30bbd7651f296575445
+  ".skills/gateway-ui/workbench.json": cf663a2a708af7f15d469e7cb834c2703b8632ce2e4b2e7690880312735645e0
   "native/multiply/tool.yaml": 934e98b805bc5689065c66cdfa0f015dd21f5f29e42ae44e178d59610869bf0d
   "ops/add/skills/add/SKILL.md": e24423a202bdbdb993338c4fba7ffdd2292c7fc7ef763b41dfe08544b5c2987c
   "ops/add/tool.yaml": dc9fefa2f24aa63e485cf8a7581d35b430a5f987e020592a016e38ad5124951d
