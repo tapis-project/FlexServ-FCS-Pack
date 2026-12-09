@@ -5,12 +5,12 @@ version: 2.0.0
 publisher: TACC
 files:
   ".skills/deploy-vllm/SKILL.md": 4c27098a31279598fc92bd13bc41d2dd00ff3e3e6849fd6d48d8224811aea78e
-  ".skills/deploy-vllm/workflow.yaml": f92a440e0f700c8c2167d848a4d102554e9f66f444ffb7cd6e896e2a84054a95
-  ".skills/dummy-roles/SKILL.md": 945b6b2313a550c524cbc0c62b5e2c2a528cf86f1def18f9361c8c5417a20c06
+  ".skills/deploy-vllm/workflow.yaml": 53770854378ef5de61b126ff6c4d5e20e3ad9b7d651ec78b6d65ebe4187aa8b1
+  ".skills/dummy-roles/SKILL.md": 4d90932109a17d4a8ba473c9b78b0e503ca10a48e81dd78f573b2007a8273e97
   ".skills/dummy-roles/workflow.yaml": 18c71c16b779589b952baeea8cc323fe95a8bb403a6bc208876511e8464dbb0e
   "deploy/cancel/skills/deployment-cancel/SKILL.md": 612f5adfc1ceaf7633f946404e57efebb262a384a8f675772ba8846fe83e5aae
   "deploy/cancel/tool.yaml": b4b9290cef7beae3dc53f51a71066b3f07ddac6e064a8e270e24c7b46886323d
-  "deploy/dummy_roles/tool.yaml": a82a46644b3b322c7ffc0425b293017d57233aad30e5e9fa8d308730450ef686
+  "deploy/dummy_roles/tool.yaml": 96f2cf95dded9c7aeb5084e54eb778fc14d0718319467ca0089fe73cc49f4cfa
   "deploy/environment_inspect/schemas/input.json": 0b0233b9173dd5430fe61f6db7b2a702ed800c970468bf5ccf303e47055f597d
   "deploy/environment_inspect/schemas/output.json": 28033d12bf54c3170df49912d226c9123130340dc3fc9c70e55e4c446cea0ac7
   "deploy/environment_inspect/skills/deployment-environment-inspect/SKILL.md": 7138f344e65b81c95437b79196f9164c600733eb6bfc94050c08dfd259ca05da
@@ -261,13 +261,3 @@ files:
   "recipes/get/tool.yaml": e73a8c0e722dd52767809d203961ad73c6f8b0f3ed327a911431771a7a9383a4
   "recipes/list/tool.yaml": 6dba64a10c329d74c894381dba3810202d6f0d4ad792cf6536a59601788bdb3b
   "recipes/toolset.yaml": b78c0af56eea71484962346b2a4daa3e01e7de22669fa209b5ec670476cf102d
-  "tasks/cancel/schemas/input.json": e92e90155abb5afb24e1191cdd8f200563d47c00cd7b49d778d9bd02277647bc
-  "tasks/cancel/schemas/output.json": 5e312c039c87e0904386a7df2d20daca5065a0f3bb5992afd38ddeb8c8adfd7c
-  "tasks/cancel/tool.yaml": b332556076baa573cf3e2db476db61dc64ff5f8eb811a1df970e2ae6921739aa
-  "tasks/result/schemas/input.json": e92e90155abb5afb24e1191cdd8f200563d47c00cd7b49d778d9bd02277647bc
-  "tasks/result/schemas/output.json": 5e312c039c87e0904386a7df2d20daca5065a0f3bb5992afd38ddeb8c8adfd7c
-  "tasks/result/tool.yaml": 5837f428a62d279500fa93b8c0b11cbdea7874d32216e56e67e2ebf9c0495b99
-  "tasks/status/schemas/input.json": e92e90155abb5afb24e1191cdd8f200563d47c00cd7b49d778d9bd02277647bc
-  "tasks/status/schemas/output.json": 5e312c039c87e0904386a7df2d20daca5065a0f3bb5992afd38ddeb8c8adfd7c
-  "tasks/status/tool.yaml": e8df969d0dec237796c52c9f9c304d98c22eefc845e51effb016e0cbb15d23e0
-  "tasks/toolset.yaml": ef19aff7703984fb7555e0ef144f32b5252b6b593f2f1126bd6df96e4ac9bc62

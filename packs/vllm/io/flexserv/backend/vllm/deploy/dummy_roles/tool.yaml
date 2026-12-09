@@ -2,7 +2,7 @@ apiVersion: fcs.flexserv.tacc/v1
 kind: Tool
 metadata:
   version: 1.0.0
-  description: A CPU-only rehearsal of a distributed launch. Every rank receives the call. Rank 0 takes the head role and every other rank the worker role; each reports what it would do, and nothing is started.
+  description: A CPU-only rehearsal of a distributed launch. Every rank receives the call. Rank 0 takes the api role (it would serve the vLLM API) and every other rank the worker role; each reports what it would do, and nothing is started.
 spec:
   input:
     type: object
@@ -28,13 +28,13 @@ runtime:
   distribute: all
   requires: {host: read}
 roles:
-  head: fcs.is_head
-  worker: "!fcs.is_head"
+  api: fcs.rank == 0
+  worker: fcs.rank != 0
 by_role:
-  head:
+  api:
     steps:
       - {id: info, kind: call, tool: .host.info@1, input: {}}
-      # Only the head role draws up the plan the workers would follow.
+      # Only the api rank draws up the vLLM launch plan; no FCS coordinates another.
       - id: plan
         kind: call
         tool: .data.echo@1
@@ -46,7 +46,7 @@ by_role:
       size: "${{fcs.size}}"
       node: "${{steps.info.hostname}}"
       architecture: "${{steps.info.architecture}}"
-      action: serve the API and coordinate the workers
+      action: serve the vLLM API
       plan: "${{steps.plan}}"
   worker:
     steps:
@@ -58,5 +58,5 @@ by_role:
       size: "${{fcs.size}}"
       node: "${{steps.info.hostname}}"
       architecture: "${{steps.info.architecture}}"
-      action: join the head as a headless worker
+      action: run as a headless vLLM worker
       plan: null

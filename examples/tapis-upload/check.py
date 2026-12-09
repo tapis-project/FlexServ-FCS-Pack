@@ -31,7 +31,6 @@ from qualify_runtime import ToolFailure, mcp_call, mcp_request
 TOOL = "io.flexserv.example.tapis_upload.reports.upload_via_tapis"
 PACKS = (EXAMPLE / "pack", ROOT / "packs/tapis")
 ROUTE = "/v3/files/ops/demo-system/tutorial-uploads"
-TENANT = "https://tacc.tapis.io"
 KEYWORD = "333"
 EXISTING_LINES = ("[FlexServ] 333 first", "[FlexServ] 333 café")
 STEPS = ("generate_source", "grep_markdown", "number_lines", "save", "stream", "upload")
@@ -149,7 +148,7 @@ def verify(address, bearer, fixture, source, output, outside):
     vault_token, inbound_token = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
     headers = {"X-Tapis-Token": inbound_token}
     arguments = {"keyword": KEYWORD, "mount_at": "/source", "source_dir": str(source),
-                 "tapis_base_url": TENANT, "system_id": "demo-system",
+                 "system_id": "demo-system",
                  "tapis_path": "tutorial-uploads/matches.txt"}
 
     def call(tool, args):
@@ -258,7 +257,7 @@ async def qualify(fcs, base, fixture):
         await asyncio.to_thread(
             refused, lambda name, args: mcp_call(address, bearer, name, args),
             {"keyword": "[FlexServ]", "mount_at": "/source", "source_dir": str(source),
-             "output_file": str(output / "shell-only.txt"), "tapis_base_url": TENANT,
+             "output_file": str(output / "shell-only.txt"),
              "system_id": "demo-system", "tapis_path": "tutorial-uploads/matches.txt"},
             DENIED, OUT_OF_SCOPE,
         )

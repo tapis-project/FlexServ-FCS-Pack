@@ -14,9 +14,6 @@ io.flexserv.backend.vllm.deploy.start_rank
 io.flexserv.backend.vllm.deploy.wait_ready
 io.flexserv.backend.vllm.recipes.get
 io.flexserv.backend.vllm.recipes.list
-io.flexserv.backend.vllm.tasks.cancel
-io.flexserv.backend.vllm.tasks.result
-io.flexserv.backend.vllm.tasks.status
 io.flexserv.model.catalog.config
 io.flexserv.model.catalog.get
 io.flexserv.model.catalog.search
@@ -36,6 +33,7 @@ io.tapis.apps.search
 io.tapis.artifacts.delete
 io.tapis.artifacts.put
 io.tapis.artifacts.read
+io.tapis.context.base_url
 io.tapis.context.get
 io.tapis.files.capture_prefix
 io.tapis.files.list
@@ -84,8 +82,5 @@ io.tapis.systems.get
 io.tapis.systems.search
 io.tapis.systems_credentials.register
 io.tapis.systems_credentials.setup
-io.tapis.workflows.cancel
 io.tapis.workflows.provision_and_run
-io.tapis.workflows.result
-io.tapis.workflows.status
 io.tapis.workflows.validate_inputs

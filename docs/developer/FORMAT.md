@@ -77,7 +77,7 @@ The catalog test compares the four release trees against [`tests/catalog-tools.t
 | --- | --- | --- |
 | `io.flexserv.model` | `catalog`, `hf_hub`, `models`, `pools` | `model-pack.zip` |
 | `io.tapis` | `access`, `access_credentials`, `apps`, `artifacts`, `context`, `files`, `flexserv`, `jobs`, `jobs_outputs`, `paths`, `pods`, `responses`, `ssh_authorized_keys`, `ssh_keypair`, `ssh_target`, `systems`, `systems_credentials`, `workflows` | `tapis-pack.zip` |
-| `io.flexserv.backend.vllm` | `deploy`, `tasks`, `recipes` | `vllm-pack.zip` |
+| `io.flexserv.backend.vllm` | `deploy`, `recipes` | `vllm-pack.zip` |
 | `io.flexserv.backend.sglang` | `recipes` | `sglang-pack.zip` |
 
 The model catalog serves engine references from its own pack. Each engine pack
@@ -103,12 +103,11 @@ duplicated as pack scripts.
 
 | Native | Used by |
 | --- | --- |
-| `io.tapis.ops.*` (invisible) | Credential scanning, pack JSON reads, SSH key and target handling, workspaces, relative paths, upload artifacts (`io.tapis.artifacts.*`) |
+| `io.tapis.ops.*` (invisible) | Credential scanning, pack JSON reads, SSH key and target handling, workspaces, relative paths, upload artifacts (`io.tapis.artifacts.*`), the tenant base URL (`io.tapis.context.base_url`) |
 | `io.flexserv.model.assets.query` (invisible) | Catalog and engine recipe reads bound to the immediate caller's verified pack |
 | `io.flexserv.model.hf_ops.*`, `io.flexserv.model.pool_ops.*` (invisible) | Scoped artifact download, verification and pool copies |
 | `io.flexserv.backend.vllm.ops.*` (invisible) | Reviewed deployment tools and the profile-based model transfer |
 | `host.info`, `host.metrics`, `proc.start`, `proc.wait_ready` | The vLLM namespace wrappers for rank observation, launch and readiness |
-| `task.{status, result, cancel}` | The Tapis `workflows` and the vLLM `tasks` status, result and cancel tools |
 
 The Tapis credential wrapper is the hidden
 `io.tapis.access_credentials.scan_to_secret`, backed by `io.tapis.ops.scan_to_secret`.

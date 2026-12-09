@@ -93,7 +93,7 @@ below call the hidden `ops` toolset. Each ID begins with
 | `monitor` | Poll by deployment and generation. Use `stream: true` to create an owner-bound event subscription, then call `monitor` over MCP with its `subscription_id` and the preceding page’s `next_cursor` as `after`. |
 | `cancel` | Cancel a pending start or stop a ready deployment. |
 
-`prepare` runs in the background. Pass its returned `handle` or local `workflow_id` to `tasks.status`, `tasks.result` or `tasks.cancel` in the vLLM namespace. The reviewed executor supports single-node tensor and pipeline parallelism. Each of its seven tool-level prose skills is scoped to its owning `deploy.<tool>`. For a workflow across multiple tools and ranks, use the namespace-level `deploy-vllm` skill. [Prepare model files](MODELS.md)
+`prepare` runs in the background. Pass its returned `handle` or local `workflow_id` to the built-in `task.status`, `task.result` or `task.cancel`. The reviewed executor supports single-node tensor and pipeline parallelism. Each of its seven tool-level prose skills is scoped to its owning `deploy.<tool>`. For a workflow across multiple tools and ranks, use the namespace-level `deploy-vllm` skill. [Prepare model files](MODELS.md)
 
 Public deployment arguments cannot choose the execution directory, catalog path,
 an arbitrary executable or a backend secret. Keep the owner-bound references that

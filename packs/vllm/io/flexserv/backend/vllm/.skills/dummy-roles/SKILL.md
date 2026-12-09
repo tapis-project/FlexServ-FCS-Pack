@@ -1,6 +1,10 @@
 ---
 name: dummy-roles
 description: Rehearse a distributed launch on CPU. Use it to check that one call reaches every rank of a run and that each rank takes the role you expect, before a real deployment.
+metadata:
+  fcs.version: "1.0.0"
+  fcs.modes: "guided automated"
+  fcs.workflow: "workflow.yaml"
 ---
 
 # Rehearse a distributed launch
@@ -9,8 +13,8 @@ description: Rehearse a distributed launch on CPU. Use it to check that one call
 
 | Role | Which rank | What it reports |
 | --- | --- | --- |
-| `head` | Rank 0 | Its node, its CPU architecture, and the plan it would give the workers |
-| `worker` | Every other rank | Its node, its CPU architecture, and that it would join rank 0 |
+| `api` | Rank 0 | Its node, its CPU architecture, and the launch plan it would serve the vLLM API from |
+| `worker` | Every other rank | Its node, its CPU architecture, and that it would run as a headless vLLM worker |
 
 ## Steps
 

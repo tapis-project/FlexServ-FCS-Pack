@@ -80,11 +80,8 @@ def refresh(root, version=None, publisher=None):
 
 
 def check(root):
-    """Refuse a pack FCS would refuse: stale inventory, stray files, nesting, v1alpha3."""
+    """Refuse a pack FCS would refuse: stale inventory, stray files, nesting, another apiVersion."""
     root = Path(root)
-    for stale in ("manifest.json", "fcs_tools", "checksums.sha256"):
-        if (root / stale).exists():
-            raise ValueError(f"{stale} belongs to a superseded format; v1 packs have pack.yaml")
     namespace, document = identity(root)
     stray = [path for path in root.rglob("*")
              if (path.is_symlink() or not path.is_dir()) and namespace not in path.relative_to(root).parents]

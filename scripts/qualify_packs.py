@@ -320,14 +320,6 @@ def qualify_signed(fcs, roots, archives, publisher_key, temp, export_contracts=N
         tool = by_name[f"io.flexserv.backend.vllm.plan.{planner}"]
         if tool["requires"]:
             raise ValueError(f"{tool['id']} requires primitive authority: {tool['requires']}")
-    # The server verifies transparent wrappers structurally before assigning the
-    # reserved task-control admission lane. Check the generated wire contracts.
-    for group in ("io.tapis.workflows", "io.flexserv.backend.vllm.tasks"):
-        for operation in ("status", "result", "cancel"):
-            wrapper = by_name[f"{group}.{operation}"]
-            native = by_name[f"task.{operation}"]
-            if any(wrapper[key] != native[key] for key in ("input", "output")):
-                raise ValueError(f"{wrapper['id']} differs from the registered {native['id']} contract")
     if export_contracts:
         export_contracts.write_text(json.dumps(tools, indent=2, sort_keys=True) + "\n")
 

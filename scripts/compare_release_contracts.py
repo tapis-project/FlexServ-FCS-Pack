@@ -11,40 +11,6 @@ import subprocess
 import tempfile
 
 
-MODEL_TOOL_MOVES = {
-    "edu.utexas.tacc.deployment.vllm.models.download": "io.flexserv.model.models.download",
-    **{
-        f"edu.utexas.tacc.deployment.vllm.hf_hub.{tool}": f"io.flexserv.model.hf_hub.{tool}"
-        for tool in ("list_files", "check_space", "download_shard", "verify")
-    },
-}
-ENGINE_NAMESPACE_MOVES = {
-    "edu.utexas.tacc.deployment.vllm.": "io.flexserv.backend.vllm.",
-    "edu.utexas.tacc.deployment.sglang.": "io.flexserv.backend.sglang.",
-}
-
-
-def moved_tool_id(tool_id):
-    """Resolve release-history identities for comparison with the current schema."""
-    if tool_id in MODEL_TOOL_MOVES:
-        return MODEL_TOOL_MOVES[tool_id]
-    for previous, current in ENGINE_NAMESPACE_MOVES.items():
-        if tool_id.startswith(previous):
-            return current + tool_id.removeprefix(previous)
-    return tool_id
-
-
-def align_moved_tools(previous, current):
-    """Compare schemas across reviewed namespace and ownership moves."""
-    old_ids, new_ids = ({contract["id"] for contract in release} for release in (previous, current))
-    added = new_ids - old_ids
-    moved = {
-        old: new for old in sorted(old_ids - new_ids)
-        if (new := moved_tool_id(old)) in added
-    }
-    return [dict(contract, id=moved.get(contract["id"], contract["id"])) for contract in previous], moved
-
-
 def prior_release(releases, current, published_at=None):
     """Choose the newest earlier contract release, including prereleases and excluding drafts."""
     prior = [r for r in releases if not r["draft"] and r["tag_name"].startswith("pack-v")
@@ -91,16 +57,11 @@ def main():
         with tempfile.TemporaryDirectory() as tmp:
             earlier = Path(tmp)
             contract = baseline(args.repo, prev, "tool-contracts.json", earlier)
-            aligned, moved = align_moved_tools(json.loads(contract.read_bytes()), contracts)
-            aligned_contract = earlier / "aligned-tool-contracts.json"
-            aligned_contract.write_text(json.dumps(aligned))
-            subprocess.run([str(args.fcs), "schema", "diff", str(aligned_contract), str(current_contracts)], check=True)
-            if moved:
-                report["tool_moves"] = moved
+            subprocess.run([str(args.fcs), "schema", "diff", str(contract), str(current_contracts)], check=True)
             prior_spec = json.loads(baseline(args.repo, prev, "vllm-args.json", earlier).read_bytes())
             if prior_spec["version"] == spec["version"] and prior_spec != spec:
                 raise ValueError("vLLM argument spec changed for the same installed version")
-    (args.assets / "compatibility.json").write_text(json.dumps(report, indent=2) + "\n")
+    (args.assets / "contract-diff.json").write_text(json.dumps(report, indent=2) + "\n")
 
 
 if __name__ == "__main__":

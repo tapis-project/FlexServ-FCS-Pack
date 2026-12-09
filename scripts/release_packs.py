@@ -31,7 +31,7 @@ def build(source, output, commit, signing_key=None):
         versions[name] = {"id": document["id"], "version": str(document["version"])}
     (output / "pack-source.json").write_text(
         json.dumps(
-            dict(repository="tapis-project/FlexServ-FCS-Pack", commit=commit, schema_version=2,
+            dict(repository="tapis-project/FlexServ-FCS-Pack", commit=commit,
                  packs=versions),
             indent=2,
         )

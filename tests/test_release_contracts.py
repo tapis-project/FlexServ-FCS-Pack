@@ -37,26 +37,3 @@ class ReleaseContracts(unittest.TestCase):
         self.assertIsNone(gate.prior_release(releases[:1], "pack-v2"))
         self.assertEqual(gate.prior_release(releases, "pack-v4", "4")["id"], 2)
         self.assertEqual(gate.prior_release(releases, "pack-v5")["id"], 4)
-
-    def test_only_explicit_model_replacements_align_release_contracts(self):
-        gate = module("compare_release_contracts")
-        old = "edu.utexas.tacc.deployment.vllm.models.download"
-        new = "io.flexserv.model.models.download"
-        previous = [{"id": old, "output": {"type": "object"}}, {"id": "removed.unrelated.tool"}]
-        aligned, moved = gate.align_moved_tools(previous, [{"id": new}])
-        self.assertEqual(moved, {old: new})
-        self.assertEqual(aligned, [dict(previous[0], id=new), previous[1]])
-        self.assertEqual(gate.align_moved_tools(previous, []), (previous, {}))
-
-    def test_engine_renames_align_only_surviving_tool_ids(self):
-        gate = module("compare_release_contracts")
-        moves = {
-            "edu.utexas.tacc.deployment.vllm.deploy.plan": "io.flexserv.backend.vllm.deploy.plan",
-            "edu.utexas.tacc.deployment.sglang.recipes.get": "io.flexserv.backend.sglang.recipes.get",
-        }
-        removed = {"id": "edu.utexas.tacc.deployment.vllm.deploy.retired"}
-        previous = [{"id": name, "input": {"type": "object"}} for name in moves] + [removed]
-        current = [{"id": name} for name in moves.values()]
-        aligned, actual = gate.align_moved_tools(previous, current)
-        self.assertEqual(moves, actual)
-        self.assertEqual(aligned, [dict(row, id=moves[row["id"]]) for row in previous[:-1]] + [removed])

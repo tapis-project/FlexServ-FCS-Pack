@@ -51,14 +51,9 @@ Offline checks install that reference into their fixture site. The authenticated
 
 The release job exports `tool-contracts.json` from site-approved signed ZIPs. It verifies
 the preceding contract release's asset digests against GitHub, runs `fcs schema diff`,
-and compares the parser output on an unchanged vLLM version. `compatibility.json`
+and compares the parser output on an unchanged vLLM version. `contract-diff.json`
 records the preceding release. A null predecessor identifies the first release carrying
-these contracts, including the transition from earlier alpha tags.
-The model-pack migration compares the former vLLM download contracts against their
-explicit replacements in `io.flexserv.model` and records any moves in that report.
-The vLLM pack advances to version 2.0.0 for the namespace move. Its YAML API
-identifier remains `fcs.flexserv.tacc/v1`. The other tool IDs retain their normal
-compatibility checks.
+these contracts.
 
 The [combined registry reference](../../../FlexServ-FCS/docs/developer/TOOL_REFERENCE.md)
 is generated from the native registry and the release pack roots. Update the reference

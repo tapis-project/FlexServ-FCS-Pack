@@ -113,8 +113,8 @@ class ReleasePacks(unittest.TestCase):
         directory = PACKS / 'vllm' / NAMESPACES['vllm']
         tool = yaml.safe_load((directory / 'deploy/dummy_roles/tool.yaml').read_text())
         self.assertEqual(tool['runtime']['distribute'], 'all')
-        self.assertEqual(list(tool['roles']), ['head', 'worker'])
-        self.assertEqual(set(tool['by_role']), {'head', 'worker'})
+        self.assertEqual(list(tool['roles']), ['api', 'worker'])
+        self.assertEqual(set(tool['by_role']), {'api', 'worker'})
         workflow = yaml.safe_load((directory / '.skills/dummy-roles/workflow.yaml').read_text())
         self.assertEqual([step['call'] for step in workflow['steps']],
                          ['deploy.observe_rank@1', 'deploy.dummy_roles@1'])

@@ -1,8 +1,0 @@
-apiVersion: fcs.flexserv.tacc/v1
-kind: Toolset
-metadata:
-  version: 1.0.0
-  description: Status, result and cancel for long-running vLLM calls.
-runtime:
-  visible: true
-  requires: {}

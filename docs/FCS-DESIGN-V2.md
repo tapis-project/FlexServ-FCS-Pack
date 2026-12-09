@@ -1,12 +1,14 @@
 # FlexServ Capability Server (FCS) Design Document v2
 
+> Canonical copy: `FlexServ_harness/spec/FCS-DESIGN-V2.md`. The copies in FlexServ-FCS and FlexServ-FCS-Pack are kept byte-identical to it.
+
 Nov 23, 2026 · @Wei Zhang
 
 # Part I. What FCS is
 
 ## 1. What FCS is
 
-FCS is one Rust binary per node of a FlexServ HPC job that runs a small, schema-checked set of MCP tools for the FlexServ Agent Engine (FAE) under its own policy. Only FAE's deterministic workflow engine can call it, every call is signed, and the LLM can only choose among options that engine offers. FAE runs in the FlexServ gateway on the job's head node and sends each call to one rank. A tool that must run on several ranks is called once on rank 0, which runs it on every rank of the run.
+FCS is one Rust binary per node of a FlexServ HPC job that runs a small, schema-checked set of MCP tools for the FlexServ Agent Engine (FAE) under its own policy. Only FAE's deterministic workflow engine can call it, every call is signed, and the LLM can only choose among options that engine offers. FAE runs in the FlexServ gateway on the job's head node. It is the only coordinator: it sends each call to every FCS it selects (every FCS of the run by default) and merges their results. No FCS is a head and no FCS calls another FCS to run a tool.
 
 This revision keeps the v1 design's layering, signed-call protocol, policy layers and FCS-Pack layout, and settles how they land on the current implementation (v0.13, pack format v1alpha3). The main changes from v1 of this document:
 
@@ -1146,11 +1148,7 @@ stdin: "(${{params.a}})+(${{params.b}})\n"
 output_parse: { from: stdout, format: number, into: value }
 ```
 
-Three things in this example are new to v1 and should be added to Sections 4 and 12:
-
-- a `stdin` field on the launch spec (the v0.13 process step has one; the v1 launch spec does not);
-- `output_parse` for how a program tool's stdout becomes its result, with `number` as a format next to `json`. The program tool example in Section 6 calls this `output`, which collides with the output schema key;
-- `limits.calls`, today's `execution.max_calls`: the call budget shared by the whole tree.
+The example uses `stdin` on the launch spec, `output_parse` (with `number` as a format next to `json`) and `limits.calls`, the call budget shared by the whole tree (Sections 6 and 20).
 
 YAML steps have no loops or concurrency beyond `poll` and `select`. Sequential is the right default; when two independent leaves should overlap, or the task needs a loop or a branch on data, use Way 2.
 
@@ -1351,7 +1349,7 @@ FCS serves skills through MCP's Skills Extension, SEP-2640 (extension id `io.mod
 | Last path segment equals the skill's name | The prefix before it carries namespace, toolset and tool |
 | Skill content is untrusted; `allowed-tools` grants nothing | Policy alone decides what a skill's steps may call |
 
-This replaces the current `skill://<ns>/<version>/<path>` URIs and the HTTP mirrors under `/skill_directory/` and `/fcs/v1/skills`. The version segment is not needed: skill digests are part of the manifest hash, so every rank serves identical skills and FAE reads them from rank 0.
+There is no version segment and no HTTP mirror: skill digests are part of the manifest hash, so every rank serves identical skills and FAE reads them from rank 0.
 
 ### URI routing rule
 
@@ -1466,7 +1464,7 @@ FAE sends a call to each rank it selects, signed for that rank. A tool's `fanout
 
 | fanout | Rank a call may name | With no target | Use it for | Examples |
 | --- | --- | --- | --- | --- |
-| `single` (default) | Any one rank | Rank 0 | Work that happens once, but may need to happen on a particular node | `fs.read_text` on a worker's file, `proc.logs` for one rank, `host.info` for one node |
+| `single` (default) | Any ranks | Every rank | Work each selected node does for itself, or that the caller narrows to one node | `fs.read_text` on a worker's file, `proc.logs` for one rank, `host.info` for one node |
 | `rank0` | Only rank 0 | Rank 0 | Work that only makes sense on rank 0: outbound fetches, planning, the API server | `hf_hub.list_files`, `recipe.fetch`, `proc.wait_ready` |
 
 A workflow step names the rank with `targets`:
@@ -1476,17 +1474,17 @@ call: proc.logs
 targets: [{ ranks: [2] }]
 ```
 
-- `targets` names one registered rank. With `targets` omitted, the call goes to rank 0.
+- `targets` names registered ranks. With `targets` omitted, the call goes to every rank (rank 0 for a `rank0` tool).
 - A `rank0` tool accepts only `[0]`.
 - The call is signed for that rank and its epoch. A rank not named receives nothing.
 
-`single` and `rank0` differ only in which rank: `rank0` is fixed to rank 0, while `single` lets FAE pick the ranks. A tool that must run on more than one rank declares `runtime.distribute: all`, described next.
+`single` and `rank0` differ only in which ranks: `rank0` is fixed to rank 0, while `single` lets FAE pick the ranks. A tool that must run on more than one rank declares `runtime.distribute: all`, described next.
 
 #### Calls across members and roles
 
 A tool that declares `runtime.distribute: all` does not use `fanout`. No FCS is a head: FAE sends the same standard MCP call to every FCS of the run, each FCS runs its own branch and returns its own result, and FAE builds one result from them. An FCS never calls another FCS to run a tool; the peer wire between ranks is kept for the data plane.
 
-- **Roles.** The tool's top-level `roles` is an ordered map from a role name to a CEL predicate over facts an FCS knows about itself: `fcs.rank`, `fcs.size`, `fcs.is_head`, `fcs.local_rank`, `node.*` and the call's `params`. Each FCS takes the first role whose predicate holds. With no match its role is `none`: it runs nothing and returns a successful result with a null output.
+- **Roles.** The tool's top-level `roles` is an ordered map from a role name to a CEL predicate over facts an FCS knows about itself: `fcs.rank`, `fcs.size`, `fcs.local_rank`, `node.*` and the call's `params`. Each FCS takes the first role whose predicate holds. With no match its role is `none`: it runs nothing and returns a successful result with a null output.
 - **Steps per role.** A step's `only` lists the roles that run it. A step's `roles` map replaces the step's body for one role, or skips it. `by_role` gives each role its own steps and result.
 - **Counts.** `expect` maps a role to `N`, `"N+"` or `"N-M"`. FCS publishes the counts and FAE checks them: it first sends the call to every member with `_meta.fcs.resolve: true`, and each member validates the arguments, returns its role and runs nothing.
 - **Shard.** Each FCS's shard is `(fcs.rank, fcs.size)`, so the members' shares add up to the whole run. Nothing about the shard travels in the call.
@@ -1933,7 +1931,7 @@ pub struct DownloadReport {
 
 /// Download this rank's share of a model repo's files into a target directory.
 #[fcs_tool(
-    toolset = crate::tools::edu::utexas::tacc::flexserv::hf_hub::ToolSet,
+    toolset = crate::tools::io::flexserv::model::hf_hub::ToolSet,
     name = "download_shard",
     version = "1.0.0",
     runtime(
@@ -2051,7 +2049,7 @@ Before committing, the administrator runs `fcs pack lint <archive> --site <site-
 
 ### 4. Pin
 
-At job start, FAE copies the chosen entries from the site's `packs.yaml` into each rank's bootstrap (`id`, `version`, `sha256`, `publisher_pub`; Section 17) and stages the archives on the nodes, as `--prepare-packs` does today. A job may select a subset of the approved packs and narrow their ceilings in job policy. It can never add a pack the site has not approved, or change a digest. Every rank verifies the same digests, and the manifest hash (Section 4) confirms they loaded the same packs.
+At job start, FAE copies the chosen entries from the site's `packs.yaml` into each rank's bootstrap (`id`, `version`, `sha256`, `publisher_pub`; Section 17) and stages the archives on the nodes, with `fcs pack prepare`. A job may select a subset of the approved packs and narrow their ceilings in job policy. It can never add a pack the site has not approved, or change a digest. Every rank verifies the same digests, and the manifest hash (Section 4) confirms they loaded the same packs.
 
 For development only, `--allow-unsigned` loads a local directory in standalone mode. It is refused in job mode.
 
@@ -2374,7 +2372,7 @@ An in-memory store, scoped to each caller identity and lost on restart.
 - Values arrive through `/fcs/v1/secrets` (create, replace by revision, revoke) or from environment variables named in the host file.
 - No route returns a value; listing shows key names, revisions, times and expiry only.
 - Limits: 1 MiB per value, 64 keys per batch, 1,024 keys and 8 MiB per identity, 32 MiB in all.
-- Tools refer to secrets by alias (`secret_refs: { tapis_token: tapis.access_token }`). A value is filled in only after the call is authorized, and only into a declared slot such as a header. It never appears in tool parameters, process arguments or process environments.
+- Tools declare the secrets they use in `runtime.requires.secrets` and refer to them by alias. A value is filled in only after the call is authorized, and only into a declared slot such as a header. It never appears in tool parameters, process arguments or process environments.
 - Writing to the vault needs its own policy permission; holding a tool grant does not imply it.
 
 ### Token delegation (Tapis)
@@ -2650,7 +2648,7 @@ Plain options and flags combine last-one-wins per key; `--no-x` removes `--x`. *
 
 Role arguments per rank come from a FlexServ `roles.yaml` keyed by strategy, so no flags are hard-coded in Rust:
 
-| Strategy family | Rank 0 (head) | Ranks 1 to N−1 (workers) |
+| Strategy family | Rank 0 (vLLM API rank) | Ranks 1 to N−1 (workers) |
 | --- | --- | --- |
 | `multi_node_tp`, `multi_node_tep`, `multi_node_tp_pp` | `--nnodes N --node-rank 0 --master-addr <head> --master-port ${{fcs.port.master}}` | The same with `--node-rank r` and `--headless` |
 | `multi_node_dep` | `--data-parallel-size D --data-parallel-size-local L --data-parallel-address <head> --data-parallel-rpc-port ${{fcs.port.master}}` | The same plus `--headless --data-parallel-start-rank r·L` |
@@ -2670,9 +2668,9 @@ The user or the gateway gives an ordered preference list such as `[multi_node_te
 
 Eleven toolsets cover the workflow. Each tool is a thin typed wrapper over an L1 component, which holds the logic and is unit-testable without MCP. All are native except the two `deploy` tools, which are YAML tools in the pack; all start enabled.
 
-**Namespaces.** FCS ships tools in exactly three places. The built-in toolsets `host`, `fs`, `proc`, `script`, `task` (the `core` row below) and `fcs.admin` are top-level, in the empty namespace: they wrap primitives and serve every workflow. Everything specific to vLLM lives in the namespace `io.flexserv.backend.vllm`, the directory that holds its `pack.yaml` (Section 4). Every vLLM tool sits in a toolset inside that namespace, never directly in the namespace directory. The `hf_hub`, `recipe` and `plan` toolsets below are `io.flexserv.backend.vllm.hf_hub`, `io.flexserv.backend.vllm.recipe` and `io.flexserv.backend.vllm.plan`, and the table uses their short names (calls between tools resolve a short name within the caller's namespace). Tapis REST callers and the workflows built on them live in the namespace `io.tapis`. No other namespace ships; demo and tutorial tools exist only as test fixtures.
+**Namespaces.** The built-in tools ship in FCS and the rest in packs. The built-in toolsets `host`, `fs`, `proc`, `script`, `task` (the `core` row below) and `fcs.admin` are top-level, in the empty namespace: they wrap primitives and serve every workflow. Everything specific to vLLM lives in the namespace `io.flexserv.backend.vllm`, the directory that holds its `pack.yaml` (Section 4). Every vLLM tool sits in a toolset inside that namespace, never directly in the namespace directory. The `recipe`, `plan` and `deploy` toolsets below are `io.flexserv.backend.vllm.recipe`, `io.flexserv.backend.vllm.plan` and `io.flexserv.backend.vllm.deploy`, the `hf_hub` toolset is `io.flexserv.model.hf_hub`, and the table uses their short names (calls between tools resolve a short name within the caller's namespace). Tapis REST callers and the workflows built on them live in the namespace `io.tapis`. Model download (`hf_hub`) lives in `io.flexserv.model` and SGLang in `io.flexserv.backend.sglang`; demo and tutorial tools ship only as examples.
 
-**Until these toolsets are built**, the workflow runs on the reviewed deployment engine, the invisible native toolset `io.flexserv.backend.vllm.ops`, and on three pack toolsets in the same namespace: `deploy` (the visible wrappers over `ops`: `environment_inspect`, `recipe_resolve`, `prepare`, `plan`, `execute`, `monitor`, `cancel`), `models` (`models.download`) and `tasks` (`tasks.status`, `tasks.result` and `tasks.cancel`, serving both long-running tools until results come back through a `Handle`). FlexServ-FCS-Pack ships the two namespaces as two pack roots, `packs/vllm` and `packs/tapis`, each with its own `pack.yaml`. The Tapis helpers are `io.tapis.ops`. `task` has `task.status`, plus `task.result` and `task.cancel` for long-running calls, and `task.operation_status`, `task.operation_events` and `task.operation_cancel` for detached REST and MCP calls. Until the launch spec lands (phase 5), `proc.status`, `proc.output`, `proc.logs` and `proc.stop` take today's process id, a `process` step runs a command to exit, and `proc.start` arrives with the launch spec. Tapis uploads read byte artifacts made by `io.tapis.ops.artifact_put` until `fs.read_bytes` streams (phase 3).
+FlexServ-FCS-Pack ships each namespace as its own pack root with its own `pack.yaml`: `packs/vllm`, `packs/sglang`, `packs/model` and `packs/tapis`. The Tapis helpers are `io.tapis.ops`. `task` has `task.status`, plus `task.result` and `task.cancel` for long-running calls, which return a `Handle`, and `task.operation_status`, `task.operation_events` and `task.operation_cancel` for detached REST and MCP calls. No namespace ships its own status, result or cancel tools.
 
 | Tool | Toolset | Built on | Visible | Runs on | Input → output |
 | --- | --- | --- | --- | --- | --- |
@@ -2801,11 +2799,11 @@ Which layers each phase of the table above touches:
 
 Each phase uses only what earlier phases delivered, and each ships a binary that runs on ranks:
 
-- Phase 1 lands the M7 types the macro emits into (`ToolExecution`, `ToolCtx`, the runner table), with a `LegacyRunner` over today's `execute`, so every tool keeps running while its registration is rewritten. The manifest is built with no policy hash (`build_manifest` takes `Option<&CompiledPolicy>`; phase 4 adds it).
+- Phase 1 lands the M7 types the macro emits into (`ToolExecution`, `ToolCtx`, the runner table). The manifest is built with no policy hash (`build_manifest` takes `Option<&CompiledPolicy>`; phase 4 adds it).
 - Phase 2 switches each runner to `run_loop` as its tool is ported. It also lands the fs, http, host and bashkit primitives with their M4 backends and the BashKit 0.21 upgrade, and `startup::resolve_baseline`, which turns the site's sets and the built-in baseline profiles into a `CompiledPolicy` without layers or CEL. The dispatcher holds an `Arc<dyn Admit>`; phase 2 ships `BaselineAdmit`, a real (not test-only) admitter that enforces the baseline policy, until phase 4 supplies the enforcement point. Root calls come from `StandaloneIdentities`, so phase 2 needs nothing from phase 3.
 - Phase 5 lands the exec primitive and the sandbox, and the `tools/` allowlist reaches zero there.
 
-Each layer below lists its types and functions, marks each one keep, change or new, and names the live code it comes from. Signatures are the contract to build to; private helpers are left to the implementation. Some small types appear only in signatures. `JsonPointer` and `VaultKey` live in core. `McpAction` (call or list) and `Inject` (headers and query, each a template) live in schema. `GrantSummary` (set and program names, never values), `ScriptGrantSpec` (the resolved `bashkit:` block), `CelVars`, `OutboundRequest`, `InboundResponse`, `ByteBudget`, `ByteStream` (a boxed `Stream` of `Bytes`), `PortLease` (bound sockets, released just before exec), `FsOp` and `FsReply` live in prim. `Provenance` (pack and path, or native module), `ResolvedRuntime` (`ToolRuntime` with defaults applied), `Skill`, `LoadOptions` (`upto`, `allow_unsigned`) and `FragmentScope` (toolset or tool) live in startup. `BashkitCall`, `ToolState` and `LegacyRunner` (phase 1's adapter over today's `execute`) live in exec, and `ServiceHandles` (vault, logs, terminals, archive) in surface.
+Each layer below lists its types and functions, marks each one keep, change or new, and names the live code it comes from. Signatures are the contract to build to; private helpers are left to the implementation. Some small types appear only in signatures. `JsonPointer` and `VaultKey` live in core. `McpAction` (call or list) and `Inject` (headers and query, each a template) live in schema. `GrantSummary` (set and program names, never values), `ScriptGrantSpec` (the resolved `bashkit:` block), `CelVars`, `OutboundRequest`, `InboundResponse`, `ByteBudget`, `ByteStream` (a boxed `Stream` of `Bytes`), `PortLease` (bound sockets, released just before exec), `FsOp` and `FsReply` live in prim. `Provenance` (pack and path, or native module), `ResolvedRuntime` (`ToolRuntime` with defaults applied), `Skill`, `LoadOptions` (`upto`, `allow_unsigned`) and `FragmentScope` (toolset or tool) live in startup. `BashkitCall` and `ToolState` live in exec, and `ServiceHandles` (vault, logs, terminals, archive) in surface.
 
 ### M1. core
 
@@ -3062,8 +3060,6 @@ pub struct ToolRuntime {
     #[serde(default)] pub idempotency: Idempotency, // Idempotent | AtMostOnce
     pub requires: Option<Requires>,                 // None: computed for composites
     #[serde(default)] pub limits: Limits,
-    pub legacy_permissions: Option<Value>,          // phase 1 only: today's spec.policy, enforced by today's
-                                                    // authorization; deleted in phase 2 with it
     pub policy: Option<ToolPolicy>,                 // may only narrow; parsed from phase 4
 }
 pub enum ToolBody {
@@ -3081,8 +3077,7 @@ pub enum StepKind {
     Call { tool: ToolRef, input: TemplateValue, select: Option<Selection> },
     Rest { caller: RestCaller, request: StepRequest<RestRequest>, auth: Option<AuthSlot> },   // caller: http | tapis
     Mcp { action: McpAction, request: StepRequest<McpRequest>, auth: Option<AuthSlot> },   // request: { connection, tool, arguments }
-    Process { launch: LaunchSpecTemplate, legacy: Option<Value> },   // YAML: launch: { program, args, ... };
-                                                     // legacy: phase 1 only, today's service fields until phase 5
+    Process { launch: LaunchSpecTemplate },          // YAML: launch: { program, args, ... }
     Bashkit { script: RelPath, input: Option<TemplateValue>, uses: BTreeMap<Segment, ToolRef>,
               workspace: Option<Template>, export_env: Vec<String>, mounts: Vec<Mount> },
     Poll { step: Box<StepKind>, poll: Poll },
@@ -3854,7 +3849,7 @@ impl AuditLog {
 
 - **Change.** `runtime/ingress.rs` captures delegated headers, and `authenticate_job` checks the gateway's SPIFFE URI. The SPIFFE check stays, inside `verify`; header delegation (`x-fcs-delegated-*`) is deleted.
 - **Change.** `framework/authorization/` holds `GrantStore` and stored grant records (`Grant { subject, actor, audience, rules, expires_at }`). Those records become `DelegationRecord` (Section 12) and are consulted only by `bind`. The `Action` and `Resource` enums are replaced by `Requires` and the policy rules.
-- **Change (vendor).** `vendor/flexserv-core`'s `Distribution` and `DistributionMode { Targeted, Broadcast }` carry rank targeting, and they are shared with the gateway. `Targeted` selects exactly one rank, for a `single` or `rank0` tool. `Broadcast` is a `distribute: all` tool: the selector is `all` or absent, and the gateway sends the call to rank 0 only. The vendor crate changes together with FAE, so it is a coordinated change, not a keep.
+- **Change (vendor).** `vendor/flexserv-core`'s `Distribution` and `DistributionMode { Targeted, Broadcast }` carry rank targeting, and they are shared with the gateway. `Targeted` selects exactly one rank, for a `single` or `rank0` tool. `Broadcast` is a `distribute: all` tool: the selector is `all` or absent, and the gateway sends the call to every selected rank and aggregates the results. The vendor crate changes together with FAE, so it is a coordinated change, not a keep.
 - **New.** The signature test vectors (`tests/vectors/call-v1.json`) are generated here and checked by FAE-Guard, the Rust signer in the FlexServ gateway, as well, as phase 3's exit criterion requires.
 - **Order.** `admit` is async because it awaits the audit append. It writes the audit entry before it returns `Run`; if the append fails, `admit` returns `Internal` and nothing runs. Refusals by the verifier (bad signature, wrong epoch) are audited too, with `tool` and `agent` left empty when unknown.
 
@@ -4201,7 +4196,7 @@ The execution engine, integrity checks, outbound access, transport and macros ar
 | Inbound auth | `x-fcs-delegated-*` headers on the pinned connection | `FlexServ-Auth` signed calls, epochs, sequence numbers, manifest-hash agreement, signed approvals |
 | Key files | Certificate keys left in the run directory | Deleted at load; job-private run directory |
 | Skills | `skill://<ns>/<version>/<path>`, plain resources | SEP-2640 `skill://<ns>/<toolset>/<tool>/<skill>/SKILL.md`, `skills/list`, `skills/get` |
-| Fan-out | `targeted` / `fanout` / `collective` | `fanout: single` / `rank0` for one rank; `distribute: all` with roles for every rank, called once on rank 0; gateway modes `targeted` / `broadcast` |
+| Fan-out | `targeted` / `fanout` / `collective` | `fanout: single` / `rank0` for one rank; `distribute: all` with roles, sent by the gateway to every rank; gateway modes `targeted` / `broadcast` |
 | Isolation | `Native` (unconfined) default; bwrap only | Base layer always; bwrap or Apptainer by program; Landlock and seccomp where available |
 | Process inputs | `program` alias + `argv` template | Launch spec: `program`, `args`, `options` (incl. JSON), `flags`, `env`, `ready` |
 | Field markers | none | `#[fcs(path)]`, `#[fcs(secret)]`, `#[fcs(enum_from)]` |

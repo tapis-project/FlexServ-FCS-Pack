@@ -42,10 +42,7 @@ class Packaging(unittest.TestCase):
                             continue
                         tool = yaml.safe_load(archive.read(name))
                         self.assertEqual(tool['apiVersion'], 'fcs.flexserv.tacc/v1', name)
-                        self.assertNotIn('name', tool['metadata'], name)
-                        self.assertNotIn('legacy_permissions', tool.get('runtime', {}), name)
                         for step in tool.get('steps', []):
-                            self.assertNotIn('legacy', step, name)
                             if step['kind'] == 'call':
                                 self.assertRegex(step['tool'], r'^\.?[a-z0-9_.]+@[1-9][0-9]*$', name)
 
@@ -96,14 +93,10 @@ class Packaging(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'links'):
                 packager.inventory_text(root, 'x', '1.0.0', 'tests')
 
-    def test_superseded_formats_nesting_and_stray_files_are_refused(self):
+    def test_other_api_versions_nesting_and_stray_files_are_refused(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / 'pack'
             v1_pack(root)
-            (root / 'checksums.sha256').write_text('')
-            with self.assertRaisesRegex(ValueError, 'superseded'):
-                packager.check(root)
-            (root / 'checksums.sha256').unlink()
             (root / 'io/tapis/demo/nested').mkdir()
             (root / 'io/tapis/demo/nested/toolset.yaml').write_text(TOOLSET)
             with self.assertRaisesRegex(ValueError, 'one directory below'):
@@ -113,7 +106,7 @@ class Packaging(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'outside the namespace'):
                 packager.check(root)
             (root / 'README').unlink()
-            (root / 'io/tapis/demo/toolset.yaml').write_text('schema_version: flexserv.toolset.v1alpha3\n')
+            (root / 'io/tapis/demo/toolset.yaml').write_text('apiVersion: example.org/v0\nkind: Toolset\n')
             packager.refresh(root)
             with self.assertRaisesRegex(ValueError, 'is not fcs.flexserv.tacc/v1'):
                 packager.check(root)

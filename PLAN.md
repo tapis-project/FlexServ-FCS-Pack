@@ -8,4 +8,4 @@ shipped skills. The regression reproduced the prior binary’s omission of the
 
 The active Pack suite passes 29 tests. Five checks for the retired mistral.rs reference catalog passed before archival. The portable recipe-index regression caught an absolute checkout path in both published indexes. Regenerating all 217 files from two locations now gives identical bytes. The pinned source lock also reproduces from its 226 Git blobs, and the measured macOS CPU parser matches the committed snapshot.
 
-The release catalog contains 61 Tapis and 15 vLLM tools. The protected GPU parser measurement, publisher signing and target-site Linux/GPU deployment use the corresponding release and site environments. [Release qualification](docs/developer/RELEASES.md)
+The release catalog contains 59 Tapis and 14 vLLM tools. The protected GPU parser measurement, publisher signing and target-site Linux/GPU deployment use the corresponding release and site environments. [Release qualification](docs/developer/RELEASES.md)

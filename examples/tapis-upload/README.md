@@ -68,9 +68,9 @@ fcs serve --site /path/to/site --identities /path/to/identities.json \
   --allow-unsigned
 ```
 
-Call the example with the following arguments. The tenant URL identifies the
-TACC deployment this tutorial targets. The connection derives its actual origin
-from the vault credential's issuer.
+Call the example with the following arguments. There is no tenant URL argument:
+the `tapis` connection derives its origin from the `iss` claim of the vault
+credential, and `io.tapis.context.base_url` reports that base URL.
 
 ```json
 {
@@ -78,7 +78,6 @@ from the vault credential's issuer.
   "source_dir": "/srv/fcs/markdown/release-notes",
   "mount_at": "/source",
   "output_file": "/path/to/output/matches.txt",
-  "tapis_base_url": "https://tacc.tapis.io",
   "system_id": "demo-system",
   "tapis_path": "tutorial-uploads/matches.txt"
 }

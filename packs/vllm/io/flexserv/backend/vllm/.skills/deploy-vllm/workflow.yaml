@@ -65,5 +65,4 @@ steps:
     with: {targets: "${{steps.compose.out.targets}}"}
   - id: ready
     call: deploy.wait_ready@1
-    targets: [{ranks: [0]}]
     with: {handle: "${{steps.launch.out.members[0].output.handle}}", timeout: "${{inputs.ready_timeout}}"}

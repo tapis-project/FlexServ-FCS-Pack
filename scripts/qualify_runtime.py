@@ -205,16 +205,16 @@ async def qualify(args, base, port):
     token = secrets.token_urlsafe(32)
     other_token = secrets.token_urlsafe(32)
     (base / "ids").write_text(json.dumps([
-        {"principal": "demo-user", "token_env": "QUALIFICATION_TOKEN"},
+        {"principal": "qualification-owner", "token_env": "QUALIFICATION_TOKEN"},
         {"principal": "other-user", "token_env": "OTHER_TOKEN"},
     ]))
     (base / "ids").chmod(0o600)
     (base / "policy.yaml").write_text(yaml.safe_dump({
         "apiVersion": "fcs.flexserv.tacc/v1", "kind": "Policy",
-        "bindings": {"demo-user": "operator", "other-user": "operator"},
+        "bindings": {"qualification-owner": "operator", "other-user": "operator"},
         "tools": {
             "io.tapis.artifacts.put": "allow", "io.tapis.artifacts.delete": "allow",
-            PROMOTE: {"allow": True, "where": "request.agent == 'demo-user'"},
+            PROMOTE: {"allow": True, "where": "request.agent == 'qualification-owner'"},
         },
         "profiles": {"operator": {
             "host": "deny", "http": {"@hf": "read", "@recipes": "read"},

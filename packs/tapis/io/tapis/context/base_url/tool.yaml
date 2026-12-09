@@ -1,0 +1,21 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: Return the Tapis tenant base URL, `scheme://host/`, taken from the `iss` claim of the caller's stored Tapis token. No token value is returned.
+spec:
+  input:
+    $ref: io.tapis.ops.base_url@1#/spec/input
+  output:
+    $ref: io.tapis.ops.base_url@1#/spec/output
+runtime:
+  visible: true
+  requires:
+    secrets:
+      tapis_token: tapis.access_token
+steps:
+- id: run
+  kind: call
+  tool: io.tapis.ops.base_url@1
+  input: ${{params}}
+result: ${{steps.run}}

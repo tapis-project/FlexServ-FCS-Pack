@@ -7,9 +7,9 @@ At startup the registry resolves each declared polling dependency to its exact v
 
 | Release ZIP | Source root | Namespace | Use it for |
 | --- | --- | --- | --- |
-| `tapis-pack.zip` | `packs/tapis` | `io.tapis` | 61 tools for Tapis REST calls, SSH credentials and provisioning. |
+| `tapis-pack.zip` | `packs/tapis` | `io.tapis` | 59 tools for Tapis REST calls, SSH credentials and provisioning. |
 | `model-pack.zip` | `packs/model` | `io.flexserv.model` | Catalog discovery, engine coverage, and model management. |
-| `vllm-pack.zip` | `packs/vllm` | `io.flexserv.backend.vllm` | vLLM recipe browsing, reviewed deployment, rank launch and task control. |
+| `vllm-pack.zip` | `packs/vllm` | `io.flexserv.backend.vllm` | vLLM recipe browsing, reviewed deployment and rank launch. |
 | `sglang-pack.zip` | `packs/sglang` | `io.flexserv.backend.sglang` | Read-only SGLang cookbook browsing. |
 
 The model pack can serve catalog reads on its own. Load the engine pack for the recipe details you want to browse. Select either a source root or its release ZIP for each namespace. Job pack preparation accepts one to sixteen selections and the loader checks namespace, version, and ownership conflicts.
@@ -68,4 +68,4 @@ Read the skill catalog from rank zero over authenticated MCP. `skills/list` and 
 
 Use the authenticated `fcs.vault.*` MCP tools for vault operations. `io.tapis.access_credentials.scan_to_secret` stores captured credentials through `io.tapis.ops.scan_to_secret` and returns the authorized reference. [Host configuration](../../../FlexServ-FCS/docs/user_guide/CONFIGURATION.md)
 
-For Tapis, configure `base_url: {from_token: iss}` on the host connection. FCS selects the forwarded header or the admitted agent’s vault entry according to the tool’s auth priority, then restricts its issuing origin to the host and delegation allowlists. The packaged tools pass paths under `/v3/`. Each agent can use its own tenant through the same installed pack.
+For Tapis, configure `base_url: {from_token: iss}` on the host connection. FCS selects the forwarded header or the admitted agent’s vault entry according to the tool’s auth priority, then restricts its issuing origin to the host and delegation allowlists. The packaged tools pass paths under `/v3/`; no tool input takes a base URL. Each agent can use its own tenant through the same installed pack. `io.tapis.context.base_url` returns `{base_url, issuer}` for the caller's stored token: `base_url` is `scheme://host/`, the issuer with `v3/tokens` removed.
