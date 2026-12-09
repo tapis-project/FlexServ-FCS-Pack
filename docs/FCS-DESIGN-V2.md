@@ -2136,7 +2136,7 @@ These apply whenever a policy says nothing:
 | --- | --- |
 | Approvals by default | A tool declared `idempotency: at_most_once` (it creates or submits something that a repeat would duplicate) asks once per exact call; every other granted call is allowed. Any policy layer can set `allow`, `ask` or `ask_once` for a tool. |
 | Profiles | `observer`: read `@job_dir` and `@model_store`, `host: read`, no exec, no network. `operator`: `observer` plus write `@job_dir` and `@model_store`, the network sets of the tools it calls, and the programs in the site's `programs` list |
-| Bindings | agent `workflow` → `operator`; `monitor` → `observer`; `admin` → the admin API only; `planned` → unbound (prose-only skills off) |
+| Bindings | agent `workflow` → `operator`; `monitor` → `observer`; `admin` → `admin`, which reaches only the admin API and `fcs.terminal.*` (site policy decides which terminal modes); `planned` → unbound (prose-only skills off) |
 | Sets | `job_dir` = `${FLEXSERV_JOB_DIR}/**`; `model_store` = `${SCRATCH}/flexserv/models/**`; `scratch` = `${SCRATCH}/flexserv/**`; toolsets add their own, such as `hf` |
 | Tool limits | `wall_clock: 10m`, `output: 1MiB`, unless the tool declares its own |
 | Budgets | none, except `at_most_once` tools: 16 calls per job |
@@ -2339,7 +2339,7 @@ When policy says ask, FCS returns `approval_required` with a challenge `{call_id
 
 ### Admin calls
 
-Enabling or disabling a tool is a signed call from agent `admin` to `fcs.admin.set_enabled` on every rank. It is bound to an admin-only profile, audited like any call, and its result reports the new state and the affected `blocked_by` entries.
+Enabling or disabling a tool is a signed call from agent `admin` to `fcs.admin.set_enabled` on every rank. It is bound to an admin-only profile, audited like any call, and its result reports the new state and the affected `blocked_by` entries. The `admin` profile holds no resource grants and reaches only these admin operations and the interactive terminal tools `fcs.terminal.open`, `attach` and `close`; site policy still decides which terminal modes it may open. The Gateway uses it for host shells, which it opens only for a caller holding the admin secret.
 
 ### Teardown
 
