@@ -15,3 +15,6 @@ io.flexserv.model:
   files: {"@model_store": write, "@private_models": write, "@public_models": write}
   http: {"@hf": {access: read, credential: hf_token}}
 io.flexserv.backend.sglang: {}
+io.flexserv.ui.cluster: {}
+io.flexserv.ui.inference: {}
+io.flexserv.ui.tools: {}

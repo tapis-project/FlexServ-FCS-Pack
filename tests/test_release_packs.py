@@ -25,6 +25,9 @@ NAMESPACES = {
     'tapis': 'io/tapis',
     'sglang': 'io/flexserv/backend/sglang',
     'vllm': 'io/flexserv/backend/vllm',
+    'workbench-cluster': 'io/flexserv/ui/cluster',
+    'workbench-inference': 'io/flexserv/ui/inference',
+    'workbench-tools': 'io/flexserv/ui/tools',
 }
 
 

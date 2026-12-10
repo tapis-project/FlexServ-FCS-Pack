@@ -1,0 +1,27 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata:
+  version: 1.0.0
+  description: List the views contributed by the tools workbench pack.
+spec:
+  input:
+    type: object
+    additionalProperties: false
+  output:
+    type: object
+    additionalProperties: false
+    required: [views]
+    properties:
+      views:
+        type: array
+        items: {type: string}
+runtime:
+  visible: true
+  idempotency: idempotent
+  requires: {}
+steps:
+  - id: catalog
+    kind: call
+    tool: io.tapis.ops.read_json@1
+    input: {path: views.json}
+result: ${{steps.catalog}}

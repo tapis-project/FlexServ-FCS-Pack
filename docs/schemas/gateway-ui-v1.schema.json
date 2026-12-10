@@ -51,7 +51,8 @@
           "description": "Use document for new pack views. The other renderers are reserved for their authorized pack, view ID and region.",
           "enum": [
             "document", "model-navigator", "models", "recipes", "launcher",
-            "arithmetic-result", "tapis-result"
+            "arithmetic-result", "tapis-result", "cluster", "metrics", "terminal",
+            "backends", "chat", "api", "benchmark", "playground", "messages"
           ]
         },
         "order": { "type": "integer", "minimum": 0, "maximum": 9999 },

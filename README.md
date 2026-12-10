@@ -8,6 +8,9 @@ This repository publishes the signed packs that the FlexServ Capability Server (
 | `packs/vllm` | `io.flexserv.backend.vllm` | `vllm-pack.zip` | Parsed vLLM recipes, deployment, and rank observation, launch and readiness. |
 | `packs/sglang` | `io.flexserv.backend.sglang` | `sglang-pack.zip` | Read-only browsing of parsed SGLang cookbook recipes. |
 | `packs/tapis` | `io.tapis` | `tapis-pack.zip` | Tenant-scoped REST calls, SSH credential setup, generic Tapis provisioning and FlexServ job submission. |
+| `packs/workbench-cluster` | `io.flexserv.ui.cluster` | `workbench-cluster-pack.zip` | Cluster navigation, rank metrics and terminal sessions. |
+| `packs/workbench-inference` | `io.flexserv.ui.inference` | `workbench-inference-pack.zip` | Backend management, chat, API Console and benchmark results. |
+| `packs/workbench-tools` | `io.flexserv.ui.tools` | `workbench-tools-pack.zip` | Tool Playground and tool-call messages. |
 
 The model pack publishes the `download-model` workflow skill. The vLLM pack publishes `deploy-vllm`. FAE reads each workflow resource and calls the tools in its owning namespace. Loading a pack registers its definitions. Execution requires the corresponding site grants.
 

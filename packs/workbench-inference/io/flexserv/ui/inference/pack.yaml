@@ -1,0 +1,11 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Pack
+id: io.flexserv.ui.inference
+version: 1.0.0
+publisher: TACC
+files:
+  ".skills/gateway-ui/SKILL.md": db439dd67dc1e91ac3517c83103b0a79a42ebb1e6dc2873db9bc37235e118543
+  ".skills/gateway-ui/workbench.json": bba2b2d58c64fd02e69340beb88acaffb4faeecac5445d2a368cf8976d525230
+  "catalog/toolset.yaml": 2bc4b6a68dd8bd698db012409fad03f84a592989313d816fbfabeb0287c46eda
+  "catalog/views/tool.yaml": 2ba6c3c59624aca541c3ac071fdb0e6b0fedb0f58bbc9a614e58d439d210a67b
+  "catalog/views/views.json": 4a8ef8201130505088f879919e56d07e4cfabb9f24fe09cd53d8c4dede80b0e7

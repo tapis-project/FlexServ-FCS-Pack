@@ -25,6 +25,9 @@ io.flexserv.model.hf_hub.verify
 io.flexserv.model.models.download
 io.flexserv.model.pools.copy_to_private
 io.flexserv.model.pools.promote
+io.flexserv.ui.cluster.catalog.views
+io.flexserv.ui.inference.catalog.views
+io.flexserv.ui.tools.catalog.views
 io.tapis.access.check
 io.tapis.access_credentials.scan_to_secret
 io.tapis.apps.create

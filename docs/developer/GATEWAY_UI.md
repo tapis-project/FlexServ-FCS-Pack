@@ -61,6 +61,16 @@ Set `region` to `left`, `center`, `right` or `bottom`. For editor navigation, `r
 
 For a new pack, use the gateway's `document` renderer and its text, navigation and tool-action blocks. The model, vLLM, arithmetic and Tapis upload packs also bind specific reviewed host widgets to their owning namespaces. Those widgets retain the gateway's existing specialized forms, topology-aware interactions and result views. [Model views](../../packs/model/io/flexserv/model/.skills/gateway-ui/workbench.json) · [vLLM views](../../packs/vllm/io/flexserv/backend/vllm/.skills/gateway-ui/workbench.json)
 
+## Install the workspace features independently
+
+| Release archive | Gateway views | Read-only catalog tool |
+| --- | --- | --- |
+| `workbench-cluster-pack.zip` | Cluster, Metrics, Terminal | `io.flexserv.ui.cluster.catalog.views` |
+| `workbench-inference-pack.zip` | Backends, Chat, API Console, Benchmark | `io.flexserv.ui.inference.catalog.views` |
+| `workbench-tools-pack.zip` | Tool Playground, Messages | `io.flexserv.ui.tools.catalog.views` |
+
+Each archive has its own namespace, signature and site approval. Select the desired archives during FCS job bootstrap and grant the caller visibility of each selected namespace’s `catalog.views` tool. With an empty JSON input, that tool returns the labels declared by the pack. It reads a signed local JSON asset captured by the loader. Each of these three namespaces uses an empty primitive-permission ceiling. Individual widgets still need the relevant gateway capabilities, site grants and credentials for their actions.
+
 ## Validate in your editor
 
 Open this repository in VS Code and add the following association to your workspace settings. It applies completion and validation to pack workbench files while keeping the signed document in its required two-field format. [Version 1 JSON Schema](../schemas/gateway-ui-v1.schema.json)

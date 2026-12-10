@@ -21,7 +21,8 @@ from package_pack import PACK_FILE, check, namespace_dir, package
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 FIXTURE_SITE = REPOSITORY / "tests/fixtures/qualification-site"
-PACK_ROOTS = ("model", "sglang", "tapis", "vllm")
+WORKBENCH_PACKS = ("cluster", "inference", "tools")
+PACK_ROOTS = ("model", "sglang", "tapis", "vllm", *("workbench-" + group for group in WORKBENCH_PACKS))
 MODEL = "Qwen/Qwen3-4B"
 
 
@@ -145,6 +146,16 @@ def call_signed_archives(fcs, archives, site, temp):
         (archives / "vllm-pack.zip", vllm_get, {"model": MODEL}),
     ]
 
+    workbench_tools = {}
+    for group in WORKBENCH_PACKS:
+        archive = archives / f"workbench-{group}-pack.zip"
+        namespace = f"io.flexserv.ui.{group}"
+        name = f"{namespace}.catalog.views"
+        cases.append((archive, name, {}))
+        with ZipFile(archive) as packed:
+            manifest = json.loads(packed.read(namespace.replace(".", "/") + "/.skills/gateway-ui/workbench.json"))
+            workbench_tools[name] = [view["label"] for view in manifest["views"]]
+
     rejected_site = temp / "different-publisher"
     shutil.copytree(live_site, rejected_site)
     trust = yaml.safe_load((rejected_site / "packs.yaml").read_bytes())
@@ -165,6 +176,9 @@ def call_signed_archives(fcs, archives, site, temp):
                     or result.get("sha256") != hashlib.sha256(payload).hexdigest()
                     or UUID(result["artifact_id"]).version != 4):
                 raise ValueError(f"{name} returned an invalid fixture artifact receipt")
+        elif name in workbench_tools:
+            if result != {"views": workbench_tools[name]}:
+                raise ValueError(f"{name} did not describe the signed workbench views")
         elif name == observe:
             required = {"cpu", "memory", "platform", "timestamp_ms"}
             for field in ("info", "metrics"):

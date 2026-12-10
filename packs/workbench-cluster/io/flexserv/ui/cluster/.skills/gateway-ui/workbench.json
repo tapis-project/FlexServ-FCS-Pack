@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "views": [
+    {"id": "cluster", "label": "Cluster", "icon": "cluster", "region": "left", "component": "cluster", "order": 10},
+    {"id": "metrics", "label": "Metrics", "icon": "spark", "region": "right", "component": "metrics", "order": 10},
+    {"id": "terminal", "label": "Terminal", "icon": "terminal", "region": "bottom", "component": "terminal", "order": 10}
+  ]
+}

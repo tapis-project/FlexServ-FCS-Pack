@@ -8,6 +8,9 @@ Each root holds its namespace directory.
 | `packs/tapis` | `io/tapis/` | `io.tapis` |
 | `packs/vllm` | `io/flexserv/backend/vllm/` | `io.flexserv.backend.vllm` |
 | `packs/sglang` | `io/flexserv/backend/sglang/` | `io.flexserv.backend.sglang` |
+| `io.flexserv.ui.cluster` | `catalog` | `workbench-cluster-pack.zip` |
+| `io.flexserv.ui.inference` | `catalog` | `workbench-inference-pack.zip` |
+| `io.flexserv.ui.tools` | `catalog` | `workbench-tools-pack.zip` |
 
 Every `tool.yaml` and `toolset.yaml` uses `apiVersion: fcs.flexserv.tacc/v1`.
 The tree is the index: ids come from paths alone.
@@ -71,7 +74,7 @@ report before using the readiness output. Log collection through top-level
 
 ## Release namespaces
 
-The catalog test compares the four release trees against [`tests/catalog-tools.txt`](../../tests/catalog-tools.txt).
+The catalog test compares the release trees against [`tests/catalog-tools.txt`](../../tests/catalog-tools.txt).
 
 | Namespace | Toolsets | Release |
 | --- | --- | --- |

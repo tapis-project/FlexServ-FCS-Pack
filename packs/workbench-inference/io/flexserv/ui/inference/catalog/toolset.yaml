@@ -1,0 +1,10 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata:
+  version: 1.0.0
+  description: Describe the inference pack’s gateway views.
+spec:
+  uses_sets: {}
+runtime:
+  visible: true
+  requires: {}

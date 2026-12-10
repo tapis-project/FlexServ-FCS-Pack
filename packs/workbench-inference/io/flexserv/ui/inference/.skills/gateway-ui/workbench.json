@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "views": [
+    {"id": "backends", "label": "Backends", "icon": "package", "region": "center", "component": "backends", "order": 40},
+    {"id": "chat", "label": "Chat", "icon": "message", "region": "center", "component": "chat", "order": 50},
+    {"id": "api", "label": "API Console", "icon": "code", "region": "center", "component": "api", "order": 60},
+    {"id": "benchmark", "label": "Benchmark", "icon": "spark", "region": "bottom", "component": "benchmark", "order": 30}
+  ]
+}

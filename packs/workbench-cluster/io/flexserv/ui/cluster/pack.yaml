@@ -1,0 +1,11 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Pack
+id: io.flexserv.ui.cluster
+version: 1.0.0
+publisher: TACC
+files:
+  ".skills/gateway-ui/SKILL.md": a025fbaac82d5e6f16ccf4d974d16518d2b23154fb8606bfc824db949b5b4b23
+  ".skills/gateway-ui/workbench.json": 4611b27827980ee9a4428b83a7e30175aace562c318bbc754d0da0bf46bb3351
+  "catalog/toolset.yaml": 0c2e7293639683dc2a3b19af5547770a6a1ba49403f5c06b49e509eee5493a06
+  "catalog/views/tool.yaml": cbfdfb0e9abb56e709ca9f9448f39284dc1ee4d995a25d0df68939749b5f79f5
+  "catalog/views/views.json": 1a00c47949f96fcf41d59ac030301e2c8e8493c838987b2bc4f39392a40f43e9

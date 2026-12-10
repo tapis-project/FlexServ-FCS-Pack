@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "views": [
+    {"id": "playground", "label": "Tool Playground", "icon": "tools", "region": "left", "component": "playground", "order": 30},
+    {"id": "messages", "label": "Messages", "icon": "message", "region": "bottom", "component": "messages", "order": 20}
+  ]
+}

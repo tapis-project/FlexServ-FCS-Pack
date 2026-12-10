@@ -1,0 +1,8 @@
+{
+  "views": [
+    "Backends",
+    "Chat",
+    "API Console",
+    "Benchmark"
+  ]
+}
