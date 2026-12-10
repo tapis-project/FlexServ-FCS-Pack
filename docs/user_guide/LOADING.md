@@ -3,6 +3,8 @@
 Use the public `fcs` executable. The v2 design specifies the YAML identifier `fcs.flexserv.tacc/v1`. Validate the pack with the actual schemas and native contracts from the build that will serve it.
 At startup the registry resolves each declared polling dependency to its exact version and effective digest.
 
+A managed job can also reserve optional namespaces in `hot_pack_ids`. With the same `--pack-dir` on each rank, installing or withdrawing approved ZIPs updates the running catalog. The [hot-install exercise](../developer/QUALIFY_A_PACK.md#check-a-running-gateway) follows the change from the rank scan through Gateway discovery.
+
 ## Select a payload
 
 | Release ZIP | Source root | Namespace | Use it for |

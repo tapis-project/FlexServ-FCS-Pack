@@ -1,5 +1,7 @@
 # Developer guide
 
+Start with [The FCS Pack Author's Handbook](PACK_AUTHORING.md) for the complete course. Build and qualify a pack from scratch, look up [toolset and tool fields](YAML_REFERENCE.md), or explore the [Workbench language and component catalog](WORKBENCH_LANGUAGE.md).
+
 The [complete design](../FCS-DESIGN-V2.md) specifies authoring (§§4–10), native implementations (§13), release and validation (§§14–15), policy and transport (§§16–20), and migration and acceptance (§§23–25). Its examples use the same YAML API identifier as the shipped packs.
 
 Commands run from the FlexServ-FCS-Pack repository root unless stated otherwise.
@@ -7,7 +9,7 @@ Commands run from the FlexServ-FCS-Pack repository root unless stated otherwise.
 | Guide | Purpose |
 | --- | --- |
 | [Declarative gateway views](GATEWAY_UI.md) | Publish a signed four-panel workbench description with navigation and tool actions. |
-| [Catalog format](FORMAT.md) | Layout, ids, the two namespaces and their native dependencies. |
+| [Catalog format](FORMAT.md) | Layout, path-derived IDs, shipped namespaces and their native dependencies. |
 | [Arithmetic tutorial](../../examples/arithmetic/README.md) | Build example packs with ordered and parallel calls, templates, skills and narrowing policy. |
 | [Tapis upload tutorial](../../examples/tapis-upload/README.md) | Pass structured output between BashKit, native filesystem tools and an existing Tapis upload tool. |
 | [Maintenance and validation](MAINTENANCE.md) | Change definitions, refresh inventories and check assets. |
@@ -15,4 +17,4 @@ Commands run from the FlexServ-FCS-Pack repository root unless stated otherwise.
 | [Recipe browser projection](../../tools/io.flexserv.backend.vllm.recipes/PLANNING.md) | Build and verify the vLLM model and hardware indexes. |
 
 The [user guide](../user_guide/README.md) covers loading and operation. Tool
-authoring syntax belongs to the [FCS developer guide](../../../FlexServ-FCS/docs/developer/README.md).
+implementation details are in the [FCS developer guide](https://github.com/tapis-project/FlexServ-FCS/blob/feature/modular_ui/docs/developer/README.md).

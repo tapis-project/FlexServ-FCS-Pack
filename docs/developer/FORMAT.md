@@ -8,9 +8,9 @@ Each root holds its namespace directory.
 | `packs/tapis` | `io/tapis/` | `io.tapis` |
 | `packs/vllm` | `io/flexserv/backend/vllm/` | `io.flexserv.backend.vllm` |
 | `packs/sglang` | `io/flexserv/backend/sglang/` | `io.flexserv.backend.sglang` |
-| `io.flexserv.ui.cluster` | `catalog` | `workbench-cluster-pack.zip` |
-| `io.flexserv.ui.inference` | `catalog` | `workbench-inference-pack.zip` |
-| `io.flexserv.ui.tools` | `catalog` | `workbench-tools-pack.zip` |
+| `packs/workbench-cluster` | `io/flexserv/ui/cluster/` | `io.flexserv.ui.cluster` |
+| `packs/workbench-inference` | `io/flexserv/ui/inference/` | `io.flexserv.ui.inference` |
+| `packs/workbench-tools` | `io/flexserv/ui/tools/` | `io.flexserv.ui.tools` |
 
 Every `tool.yaml` and `toolset.yaml` uses `apiVersion: fcs.flexserv.tacc/v1`.
 The tree is the index: ids come from paths alone.
@@ -33,8 +33,8 @@ syntax is the [FCS pack format](../../../FlexServ-FCS/docs/developer/PACK_FORMAT
 
 ## Definition rules
 
-- Every tool has version `1.0.0`. Calls name the major version, for example
-  `io.tapis.responses.require_success@1`.
+- Each tool versions its own contract. Calls select the tool's major version, for
+  example `io.tapis.responses.require_success@1` or `io.flexserv.backend.vllm.deploy.start_rank@2`.
 - Tools that create or submit set `idempotency: at_most_once`.
 - Tapis prefix readers declare `@tapis: read`. The mutating GETs `pods.start` and `pods.stop` declare `@tapis: write` and `at_most_once`. Classify each operation by its effect.
 - Each toolset declares `uses_sets` and a `runtime.requires` ceiling. The ceiling

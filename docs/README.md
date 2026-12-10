@@ -1,8 +1,9 @@
 # FlexServ-FCS-Pack documentation
 
 This repository owns the release catalog loaded by `fcs serve`.
-Definitions live under `packs/model`, `packs/vllm`, `packs/sglang` and `packs/tapis` in the pack format (`apiVersion: fcs.flexserv.tacc/v1`);
-loading them does not run their workflows or grant host authority.
+Each release has its own source root under [packs](../packs) and uses the pack format `fcs.flexserv.tacc/v1`. Loading registers definitions. Tool execution uses the caller's grants.
+
+For developers and coding agents, [The FCS Pack Author's Handbook](developer/PACK_AUTHORING.md) walks through authoring a tool, publishing a runtime skill, building a Gateway UI and qualifying the signed ZIP.
 
 - [User guide](user_guide/README.md): select, verify and load the packs; use the
   Tapis, model inventory and download, engine recipe browsing and vLLM deployment tools.
