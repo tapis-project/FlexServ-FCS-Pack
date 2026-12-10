@@ -14,6 +14,7 @@ Commands run from the FlexServ-FCS-Pack repository root unless stated otherwise.
 | [Tapis upload tutorial](../../examples/tapis-upload/README.md) | Pass structured output between BashKit, native filesystem tools and an existing Tapis upload tool. |
 | [Maintenance and validation](MAINTENANCE.md) | Change definitions, refresh inventories and check assets. |
 | [Release publication](RELEASES.md) | Build and verify the versioned release assets. |
+| [Security rules for a pack's extension](EXTENSION_SECURITY.md) | What a pack's screens may do, and the scan that checks it before signing. |
 | [Recipe browser projection](../../tools/io.flexserv.backend.vllm.recipes/PLANNING.md) | Build and verify the vLLM model and hardware indexes. |
 
 The [user guide](../user_guide/README.md) covers loading and operation. Tool

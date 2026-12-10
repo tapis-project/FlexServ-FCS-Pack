@@ -1,0 +1,163 @@
+"""Check the extension scan: the fixed checks, the review's contract, and the report."""
+import json
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+import scan_extension as scan  # noqa: E402
+
+MANIFEST = {'name': 'demo', 'publisher': 'flexserv', 'version': '1.0.0', 'browser': './extension.js'}
+CLEAN = "const vscode = require('vscode');\nexports.activate = () => {};\n"
+
+
+def extension(directory, files=None, manifest=None):
+    """Write an extension folder and return its path."""
+    folder = Path(directory) / 'ext'
+    folder.mkdir()
+    (folder / 'package.json').write_text(json.dumps(manifest or MANIFEST))
+    for name, content in {'extension.js': CLEAN, **(files or {})}.items():
+        path = folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content if isinstance(content, bytes) else content.encode())
+    return folder
+
+
+def rules(findings):
+    return sorted({finding['rule'] for finding in findings})
+
+
+class Reviewer:
+    """Stands in for the API client: records the request and returns a canned review."""
+
+    def __init__(self, review=None, stop_reason='end_turn'):
+        self.review, self.stop_reason, self.request = review, stop_reason, None
+        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self.create))
+
+    def create(self, **request):
+        self.request = request
+        review = self.review
+        if review is None:
+            # A clean review names every file it was given.
+            names = json.loads(request['messages'][0]['content'].split('FILE NAMES:', 1)[1].split('\n', 2)[1])
+            review = {'files_reviewed': names, 'findings': []}
+        content = [SimpleNamespace(type='text', text=json.dumps(review))]
+        return SimpleNamespace(stop_reason=self.stop_reason, content=content, model='claude-opus-5-5')
+
+
+class FixedChecks(unittest.TestCase):
+    def check(self, files=None, manifest=None):
+        with tempfile.TemporaryDirectory() as directory:
+            return scan.static_findings(scan.read_extension(extension(directory, files, manifest)))
+
+    def test_a_plain_extension_has_no_finding(self):
+        self.assertEqual(self.check({'view.html': '<svg xmlns="http://www.w3.org/2000/svg"></svg>'}), [])
+
+    def test_the_shipped_extensions_have_no_finding(self):
+        for folder in sorted((ROOT / 'extensions').iterdir()):
+            self.assertEqual(scan.static_findings(scan.read_extension(folder)), [], folder.name)
+
+    def test_each_fixed_rule_is_found_with_its_file_and_line(self):
+        cases = {
+            'N1': "\nfetch('/v1/x');\n",
+            'N2': "\nconst home = 'https://example.org/collect';\n",
+            'C1': "\nconst f = new Function('return 1');\n",
+            'S1': "\nconst secret = core.credentials();\n",
+            'S2': "\nlocalStorage.setItem('k', 'v');\n",
+        }
+        for rule, code in cases.items():
+            with self.subTest(rule=rule):
+                findings = self.check({'extension.js': CLEAN + code})
+                self.assertEqual(rules(findings), [rule])
+                self.assertEqual((findings[0]['file'], findings[0]['line']), ('extension.js', 4))
+
+    def test_file_rules(self):
+        self.assertEqual(rules(self.check(manifest={**MANIFEST, 'main': './node.js'})), ['F1'])
+        self.assertEqual(rules(self.check({'lib.wasm': b'\0asm'})), ['F2'])
+        self.assertEqual(rules(self.check({'icon.png': b'not a picture'})), ['F2'])
+        self.assertEqual(rules(self.check({'big.js': '// ' + 'x' * (1 << 20)})), ['F3', 'F4'])
+        self.assertEqual(rules(self.check({'min.js': 'var a=1;' * 400})), ['F4'])
+        self.assertEqual(rules(self.check(manifest={**MANIFEST, 'extensionDependencies': ['ms-python.python']})), ['F5'])
+        self.assertEqual(self.check(manifest={**MANIFEST, 'extensionDependencies': ['flexserv.core']}), [])
+
+
+class Review(unittest.TestCase):
+    def run_scan(self, reviewer, files=None):
+        with tempfile.TemporaryDirectory() as directory:
+            return scan.scan(extension(directory, files), reviewer=reviewer)
+
+    def test_a_clean_review_passes_and_records_what_was_scanned(self):
+        reviewer = Reviewer()
+        report = self.run_scan(reviewer)
+        self.assertEqual(report['verdict'], 'pass')
+        self.assertEqual(set(report['ui']), {'extension.js', 'package.json'})
+        self.assertEqual(report['guidelines'], scan.guidelines_digest())
+        self.assertEqual(report['review']['model'], 'claude-opus-5-5')
+        # The reviewer saw the rules and every file.
+        sent = reviewer.request['messages'][0]['content']
+        self.assertIn('H2', reviewer.request['system'])
+        self.assertIn(CLEAN, sent)
+
+    def test_a_blocking_review_finding_fails(self):
+        finding = {'rule': 'C2', 'file': 'extension.js', 'line': 2, 'severity': 'block', 'explanation': 'x'}
+        report = self.run_scan(Reviewer({'files_reviewed': ['extension.js', 'package.json'], 'findings': [finding]}))
+        self.assertEqual(report['verdict'], 'fail')
+
+    def test_a_note_does_not_fail(self):
+        finding = {'rule': 'C2', 'file': 'extension.js', 'line': 2, 'severity': 'note', 'explanation': 'x'}
+        report = self.run_scan(Reviewer({'files_reviewed': ['extension.js', 'package.json'], 'findings': [finding]}))
+        self.assertEqual(report['verdict'], 'pass')
+
+    def test_a_review_that_skipped_a_file_fails(self):
+        report = self.run_scan(Reviewer({'files_reviewed': ['package.json'], 'findings': []}))
+        self.assertEqual(report['verdict'], 'fail')
+        self.assertIn('extension.js', report['review']['error'])
+
+    def test_a_review_that_did_not_finish_fails(self):
+        report = self.run_scan(Reviewer(stop_reason='refusal'))
+        self.assertEqual(report['verdict'], 'fail')
+        self.assertIn('refusal', report['review']['error'])
+
+    def test_a_fixed_finding_fails_without_asking_the_reviewer(self):
+        reviewer = Reviewer()
+        report = self.run_scan(reviewer, {'extension.js': CLEAN + "eval('1');\n"})
+        self.assertEqual(report['verdict'], 'fail')
+        self.assertIsNone(reviewer.request)
+        self.assertIsNone(report['review'])
+
+    def test_without_a_review_there_is_no_pass(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = scan.scan(extension(directory), review=False)
+        self.assertEqual(report['verdict'], 'unreviewed')
+
+
+class Acceptance(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.folder = extension(self.directory.name)
+        self.report = scan.scan(self.folder, reviewer=Reviewer())
+
+    def test_a_passing_report_for_the_same_files_is_accepted(self):
+        scan.require_pass(self.report, self.folder)
+
+    def test_a_changed_file_is_refused(self):
+        (self.folder / 'extension.js').write_text(CLEAN + '// later\n')
+        with self.assertRaisesRegex(ValueError, 'different files'):
+            scan.require_pass(self.report, self.folder)
+
+    def test_a_failed_or_unreviewed_report_is_refused(self):
+        for verdict in ('fail', 'unreviewed'):
+            with self.assertRaisesRegex(ValueError, 'did not pass'):
+                scan.require_pass({**self.report, 'verdict': verdict}, self.folder)
+
+    def test_a_report_for_other_rules_is_refused(self):
+        with self.assertRaisesRegex(ValueError, 'rules have changed'):
+            scan.require_pass({**self.report, 'guidelines': '0' * 64}, self.folder)
+
+
+if __name__ == '__main__':
+    unittest.main()

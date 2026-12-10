@@ -65,9 +65,31 @@ The recipe source lock records both Git blob contents and RFC 8785 digests of th
 
 A pack whose repository has `extensions/<pack id>/` is released as a `.vsix`
 instead of a `.zip`: one file with the pack for FCS and its screens for the
-FlexServ workbench. `release_packs.py` chooses the suffix; nothing else in the
-procedure changes. `pack.yaml` of such a pack lists the extension's files under
+FlexServ workbench. `pack.yaml` of such a pack lists the extension's files under
 `ui`, so refreshing the inventory after changing the extension is required, and
 the extension's `package.json` must carry the pack's version.
 [Package layout](FORMAT.md#a-pack-as-a-vs-code-extension-package)
 
+An extension is checked against the [security rules](EXTENSION_SECURITY.md) in
+two places:
+
+- Every build, signed or not, runs the fixed checks and refuses to package an
+  extension that breaks one. Run them yourself with
+  `python3 scripts/scan_extension.py --no-review`.
+- On a `pack-v*` tag the `scan-extensions` job also has a Claude model review
+  each extension and writes one report per pack. The signing job signs a pack
+  with an extension only if its report passed and records exactly the files and
+  rules being signed. The report is published in the release as
+  `<root>-pack-scan.json`.
+
+The scan job runs in the `fcs-extension-scan` GitHub environment, which holds
+the secret `ANTHROPIC_API_KEY`. It has no access to the signing key, and the
+signing job does not install the API client.
+
+A failed scan stops the release. Read the findings in the job's log or in the
+`extension-scan-reports` artifact, change the extension, refresh the inventory,
+and tag again. A finding you believe is wrong is settled by changing the rules
+file in a reviewed commit, not by signing around the scan.
+
+The qualification of signed archives and the publication helper treat a `.vsix`
+as they treat a ZIP.

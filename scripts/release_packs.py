@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Package every pack root under `packs/` into a release ZIP, with source provenance.
+"""Package every pack root under `packs/` into a release archive, with source provenance.
 
 Each signed release covers the exact checked-in inventory. Development builds can package the
 same source trees without a publisher key.
+
+A pack with an extension is packaged only if the extension passes the fixed security checks,
+and is signed only with a passing scan report for exactly its files (scan_extension.py).
 """
 
 import argparse
@@ -12,11 +15,17 @@ import os
 from pathlib import Path
 import subprocess
 
-from package_pack import check, default_extension, package
+import package_pack
+from package_pack import archive_name, check, default_extension, package
+import scan_extension
 
 
-def build(source, output, commit, signing_key=None):
-    """Check and package each pack root; write `pack-source.json`. Return the archives."""
+def build(source, output, commit, signing_key=None, scan_reports=None):
+    """Check and package each pack root; write `pack-source.json`. Return the archives.
+
+    `scan_reports` is the directory of `<pack id>.json` reports. Signing a pack that has an
+    extension requires its report; the report is published beside the package.
+    """
     source, output = Path(source), Path(output)
     roots = sorted(path for path in source.iterdir() if path.is_dir())
     stray = [path for path in source.iterdir() if path.is_file()]
@@ -27,9 +36,22 @@ def build(source, output, commit, signing_key=None):
     for root in roots:
         document = check(root)
         name = root.name + "-pack"
-        # A pack with an extension is released as a VS Code extension package that holds both.
-        suffix = ".vsix" if default_extension(root, document["id"]) else ".zip"
-        archives.append(package(root, output / (name + suffix), signing_key=signing_key))
+        extension = default_extension(root, document["id"])
+        report = None
+        if extension:
+            broken = scan_extension.static_findings(scan_extension.read_extension(extension))
+            if broken:
+                raise ValueError(f"The extension of {document['id']} breaks the security rules: " + "; ".join(
+                    f"{item['rule']} {item['file']}:{item['line']} {item['explanation']}" for item in broken))
+            if signing_key is not None:
+                path = Path(scan_reports or "") / f"{document['id']}.json"
+                if scan_reports is None or not path.is_file():
+                    raise ValueError(f"There is no scan report for the extension of {document['id']}; it cannot be signed")
+                report = path.read_bytes()
+                scan_extension.require_pass(json.loads(report), extension)
+        archives.append(package(root, output / archive_name(root), signing_key=signing_key))
+        if report is not None:
+            (output / (name + "-scan.json")).write_bytes(report)
         versions[name] = {"id": document["id"], "version": str(document["version"])}
     (output / "pack-source.json").write_text(
         json.dumps(
@@ -50,6 +72,7 @@ def main():
     key = parser.add_mutually_exclusive_group()
     key.add_argument("--signing-key", type=Path, help="path to the publisher's Ed25519 PKCS#8 PEM")
     key.add_argument("--signing-key-env", help="environment variable holding the publisher's Ed25519 PKCS#8 PEM")
+    parser.add_argument("--scan-reports", type=Path, help="directory of extension scan reports; needed to sign a pack with an extension")
     args = parser.parse_args()
     signing_key = None
     if args.signing_key or args.signing_key_env:
@@ -61,7 +84,7 @@ def main():
         if not isinstance(signing_key, Ed25519PrivateKey):
             parser.error("the publisher key must be Ed25519")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    build(args.source, args.output, commit, signing_key=signing_key)
+    build(args.source, args.output, commit, signing_key=signing_key, scan_reports=args.scan_reports)
     inventory = "".join(
         f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n"
         for p in sorted(args.output.iterdir())

@@ -63,6 +63,13 @@ def default_extension(root, pack_id):
     return directory if directory.is_dir() else None
 
 
+def archive_name(root):
+    """The release file name of the pack at `root`: a `.vsix` when it has an extension, else a ZIP."""
+    root = Path(root)
+    extension = default_extension(root, ".".join(namespace_dir(root).parts))
+    return root.name + "-pack" + (".vsix" if extension else ".zip")
+
+
 def inventory_text(directory, pack_id, version, publisher, extension=None):
     """The canonical `pack.yaml` for `directory`, byte for byte what FCS writes and reads.
     With `extension`, it also lists that folder's files under `ui`."""

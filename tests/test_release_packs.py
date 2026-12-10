@@ -88,6 +88,42 @@ class ReleasePacks(unittest.TestCase):
                 {f'{root}-pack': namespace.replace('/', '.') for root, namespace in NAMESPACES.items()},
             )
 
+    def test_signing_an_extension_needs_a_passing_scan_of_the_same_files(self):
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        import scan_extension
+        key = Ed25519PrivateKey.generate()
+        folder = ROOT / 'extensions/io.flexserv.model'
+        report = scan_extension.scan(folder, review=False)
+        self.assertEqual(report['verdict'], 'unreviewed')
+        with tempfile.TemporaryDirectory() as directory:
+            reports, out = Path(directory) / 'reports', Path(directory) / 'out'
+            reports.mkdir()
+            with self.assertRaisesRegex(ValueError, 'no scan report'):
+                release.build(PACKS, out, 'a' * 40, signing_key=key, scan_reports=reports)
+            (reports / 'io.flexserv.model.json').write_text(json.dumps(report))
+            with self.assertRaisesRegex(ValueError, 'did not pass'):
+                release.build(PACKS, out, 'a' * 40, signing_key=key, scan_reports=reports)
+            (reports / 'io.flexserv.model.json').write_text(json.dumps({**report, 'verdict': 'pass', 'ui': {}}))
+            with self.assertRaisesRegex(ValueError, 'different files'):
+                release.build(PACKS, out, 'a' * 40, signing_key=key, scan_reports=reports)
+            passed = json.dumps({**report, 'verdict': 'pass'})
+            (reports / 'io.flexserv.model.json').write_text(passed)
+            outputs = release.build(PACKS, out, 'a' * 40, signing_key=key, scan_reports=reports)
+            self.assertIn('model-pack.vsix', {archive.name for archive in outputs})
+            # The report is published beside the package it covers.
+            self.assertEqual((out / 'model-pack-scan.json').read_text(), passed)
+
+    def test_an_extension_that_breaks_a_fixed_rule_is_not_packaged_at_all(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repository = Path(directory) / 'repository'
+            shutil.copytree(PACKS / 'model', repository / 'packs/model')
+            shutil.copytree(ROOT / 'extensions/io.flexserv.model', repository / 'extensions/io.flexserv.model')
+            with open(repository / 'extensions/io.flexserv.model/extension.js', 'a') as script:
+                script.write("\nfetch('/v1/flexserv/models');\n")
+            release.package_pack.refresh(repository / 'packs/model')
+            with self.assertRaisesRegex(ValueError, 'N1 extension.js'):
+                release.build(repository / 'packs', Path(directory) / 'out', 'a' * 40)
+
     def test_scanner_calls_the_tapis_native(self):
         scanner = yaml.safe_load(
             (PACKS / 'tapis/io/tapis/access_credentials/scan_to_secret/tool.yaml').read_text())

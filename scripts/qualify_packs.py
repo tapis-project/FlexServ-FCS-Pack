@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Load official packs from source and ZIP, then verify signed releases against a test site."""
+"""Load official packs from source and archive, then verify signed releases against a test site."""
 
 import argparse
 import base64
@@ -16,7 +16,7 @@ from zipfile import ZipFile
 
 import yaml
 
-from package_pack import PACK_FILE, check, namespace_dir, package
+from package_pack import PACK_FILE, archive_name, check, namespace_dir, package
 
 
 REPOSITORY = Path(__file__).resolve().parents[1]
@@ -24,6 +24,16 @@ FIXTURE_SITE = REPOSITORY / "tests/fixtures/qualification-site"
 WORKBENCH_PACKS = ("cluster", "inference", "tools")
 PACK_ROOTS = ("model", "sglang", "tapis", "vllm", *("workbench-" + group for group in WORKBENCH_PACKS))
 MODEL = "Qwen/Qwen3-4B"
+
+
+def released(archives, name):
+    """The release archive of pack root `name`: a `.vsix` when the pack has an extension."""
+    return archives / archive_name(REPOSITORY / "packs" / name)
+
+
+def member(archive, path):
+    """The name of pack file `path` inside `archive`; a `.vsix` keeps the pack under `extension/fcs/`."""
+    return ("extension/fcs/" if archive.suffix == ".vsix" else "") + path
 
 
 def registry(fcs, paths, digests):
@@ -51,7 +61,7 @@ def qualify(fcs, roots, temp):
         namespace = namespace_dir(root)
         inventory = root / namespace / PACK_FILE
         digests.append(hashlib.sha256(inventory.read_bytes()).hexdigest())
-        archive = temp / (root.name + "-pack.zip")
+        archive = temp / archive_name(root)
         package(root, archive)
         archives.append(archive)
         expected.append({
@@ -137,23 +147,23 @@ def call_signed_archives(fcs, archives, site, temp):
     call, token = standalone_calls(fcs, temp, actor, policy)
     payload = b"signed Tapis ZIP qualification\n"
     cases = [
-        (archives / "tapis-pack.zip", put, {"base64": base64.b64encode(payload).decode()}),
-        (archives / "vllm-pack.zip", observe, {}),
-        (archives / "model-pack.zip", config, {}),
-        (archives / "model-pack.zip", search, {"models": [MODEL], "limit": 1}),
-        (archives / "sglang-pack.zip", sglang_list, {"query": "Qwen/Qwen3", "limit": 1}),
-        (archives / "sglang-pack.zip", sglang_get, {"model": MODEL}),
-        (archives / "vllm-pack.zip", vllm_get, {"model": MODEL}),
+        (released(archives, "tapis"), put, {"base64": base64.b64encode(payload).decode()}),
+        (released(archives, "vllm"), observe, {}),
+        (released(archives, "model"), config, {}),
+        (released(archives, "model"), search, {"models": [MODEL], "limit": 1}),
+        (released(archives, "sglang"), sglang_list, {"query": "Qwen/Qwen3", "limit": 1}),
+        (released(archives, "sglang"), sglang_get, {"model": MODEL}),
+        (released(archives, "vllm"), vllm_get, {"model": MODEL}),
     ]
 
     workbench_tools = {}
     for group in WORKBENCH_PACKS:
-        archive = archives / f"workbench-{group}-pack.zip"
+        archive = released(archives, f"workbench-{group}")
         namespace = f"io.flexserv.ui.{group}"
         name = f"{namespace}.catalog.views"
         cases.append((archive, name, {}))
         with ZipFile(archive) as packed:
-            manifest = json.loads(packed.read(namespace.replace(".", "/") + "/.skills/gateway-ui/workbench.json"))
+            manifest = json.loads(packed.read(member(archive, namespace.replace(".", "/") + "/.skills/gateway-ui/workbench.json")))
             workbench_tools[name] = [view["label"] for view in manifest["views"]]
 
     rejected_site = temp / "different-publisher"
@@ -202,7 +212,7 @@ def call_signed_archives(fcs, archives, site, temp):
             if name in (sglang_get, vllm_get):
                 asset = owner.replace(".", "/") + "/recipes/conf/recipes.json"
                 with ZipFile(archive) as payload:
-                    commit = json.loads(payload.read(asset))["source"]["commit"]
+                    commit = json.loads(payload.read(member(archive, asset)))["source"]["commit"]
                 if (result["model_id"] != MODEL or not result["model"]["recipes"]
                         or result.get("source_commit") != commit
                         or not all("source" in recipe and "variants" in recipe for recipe in result["model"]["recipes"])):
@@ -217,23 +227,24 @@ def call_signed_archives(fcs, archives, site, temp):
                 raise ValueError(f"{name} did not reject the signed archive under the other publisher key")
             rejection_checked.add(archive)
             print(f"{archive.name}: rejected unknown bearer and publisher")
-    missing = call(archives / "model-pack.zip", sglang_get, {"model": MODEL}, live_site, token)
+    missing = call(released(archives, "model"), sglang_get, {"model": MODEL}, live_site, token)
     if missing.returncode == 0 or "Unknown" not in missing.stderr:
         raise ValueError("Model-only pack unexpectedly served a parsed engine recipe")
-    native = call(archives / "model-pack.zip", "io.flexserv.model.assets.query", {}, live_site, token)
+    native = call(released(archives, "model"), "io.flexserv.model.assets.query", {}, live_site, token)
     if native.returncode == 0:
         raise ValueError("Public MCP called the internal pack asset reader directly")
-    second_page = call(archives / "sglang-pack.zip", sglang_list,
+    second_page = call(released(archives, "sglang"), sglang_list,
                        {"query": "Qwen/Qwen3", "limit": 1, "cursor": 1}, live_site, token)
     if second_page.returncode or not json.loads(second_page.stdout)["items"]:
         raise ValueError("SGLang next cursor did not lead to another recipe row")
-    unknown_model = call(archives / "sglang-pack.zip", sglang_get,
+    unknown_model = call(released(archives, "sglang"), sglang_get,
                          {"model": "example/unknown-model"}, live_site, token)
     if unknown_model.returncode or json.loads(unknown_model.stdout)["model"] is not None:
         raise ValueError("SGLang recipe lookup did not return null for an unknown model")
-    corrupted = temp / "altered-model-pack.zip"
-    asset = "io/flexserv/model/catalog/conf/engine_model_index.json"
-    with ZipFile(archives / "model-pack.zip") as original, ZipFile(corrupted, "w") as copy:
+    signed = released(archives, "model")
+    corrupted = temp / ("altered-" + signed.name)
+    asset = member(signed, "io/flexserv/model/catalog/conf/engine_model_index.json")
+    with ZipFile(signed) as original, ZipFile(corrupted, "w") as copy:
         for entry in original.infolist():
             data = original.read(entry)
             copy.writestr(entry, data + b"\n" if entry.filename == asset else data)
@@ -264,13 +275,13 @@ def qualify_signed(fcs, roots, archives, publisher_key, temp, export_contracts=N
         "packs": approved,
     }, sort_keys=False))
     for root in roots:
-        archive = archives / (root.name + "-pack.zip")
+        archive = released(archives, root.name)
         report = json.loads(subprocess.check_output([str(fcs), "pack", "lint", str(archive), "--site", str(site)]))
         [resolved] = report["packs"]
         if resolved["trust"] != "site-approved-signature":
             raise ValueError(f"{archive.name} did not load with an approved signature")
     call_signed_archives(fcs, archives, site, temp)
-    selections = [str((archives / (root.name + "-pack.zip")).resolve()) for root in roots]
+    selections = [str((released(archives, root.name)).resolve()) for root in roots]
     def prepare(directory, label):
         output = temp / (label + "-out")
         output.mkdir(mode=0o700)
@@ -300,7 +311,7 @@ def qualify_signed(fcs, roots, archives, publisher_key, temp, export_contracts=N
     rejected, staged_directory = prepare(missing_site, "unapproved-prepare")
     if rejected.returncode == 0 or any(staged_directory.iterdir()):
         raise ValueError("Preparation published files without approval for every archive")
-    archive = archives / "tapis-pack.zip"
+    archive = released(archives, "tapis")
     def fingerprint(directory):
         report = subprocess.check_output([str(fcs), "pack", "lint", str(archive), "--site", str(directory)])
         return json.loads(report)["policy_hash"]
@@ -318,13 +329,13 @@ def qualify_signed(fcs, roots, archives, publisher_key, temp, export_contracts=N
     policy["connections"]["tapis"]["redirects"] = "same_origin"
     (bad_site / "connections.yaml").write_text(yaml.safe_dump(policy))
     unhealthy = subprocess.run([
-        str(fcs), "pack", "lint", str(archives / "tapis-pack.zip"), "--site", str(bad_site),
+        str(fcs), "pack", "lint", str(released(archives, "tapis")), "--site", str(bad_site),
     ], capture_output=True, text=True)
     if unhealthy.returncode == 0 or "Token-routed Tapis REST" not in unhealthy.stderr:
         raise ValueError(f"pack lint did not diagnose the invalid tenant route: {unhealthy.stderr}")
     args = [str(fcs), "tools", "list", "--format", "json", "--site", str(site)]
     for root in roots:
-        args.extend(["--pack", str(archives / (root.name + "-pack.zip"))])
+        args.extend(["--pack", str(released(archives, root.name))])
     tools = json.loads(subprocess.check_output(args))
     if not isinstance(tools, list) or not tools or any(
             not {"id", "version", "input", "output"} <= t.keys() for t in tools):
@@ -360,7 +371,7 @@ def main():
             archives = temp / "qualification-signed"
             archives.mkdir()
             for root in roots:
-                package(root, archives / (root.name + "-pack.zip"), signing_key=key)
+                package(root, released(archives, root.name), signing_key=key)
         qualify_signed(fcs, roots, archives, publisher_key, temp, args.export_contracts)
 
 
