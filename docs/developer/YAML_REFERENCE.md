@@ -91,7 +91,7 @@ A schema can use a pack-local `$ref` or reference a published tool schema with a
 | `completion` | Optional, `all` | Gateway aggregation rule for members that matched a role. `all` requires all successes, `best_effort` requires at least one, and `{quorum: k}` requires a positive integer number of successes. A threshold met with mixed outcomes is partial. |
 | `execution` | Optional, `sync` | `sync` returns the result. `long_running` returns a handle for status, result and cancellation. |
 | `idempotency` | Optional, normally `idempotent` | `idempotent` permits safe retries. `at_most_once` identifies work that can have new effects per run. A dependency's effective `at_most_once` propagates to its callers. |
-| `requires` | Optional for a composite, declare the resources of a program | The compiler computes composite dependencies and checks a written declaration covers them. Every tool must fit its toolset ceiling. Omission of a resource kind gives no grant of that kind. |
+| `requires` | Inferred when possible, required for built network requests and secret bindings | The compiler combines a body's own needs with its callees' needs. A literal program contributes an alias under `@programs`. Declare additional resources such as host file access explicitly. A written declaration must cover the computed needs and fit the toolset ceiling. |
 | `limits` | Optional object, `{}` | Per-call budgets, with toolset and FCS defaults. |
 | `policy` | Optional object | Adds tool-specific restrictions. See [Tool and program policy](#tool-and-program-policy). |
 
