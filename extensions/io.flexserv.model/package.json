@@ -1,0 +1,44 @@
+{
+  "name": "models",
+  "publisher": "flexserv",
+  "displayName": "FlexServ Models",
+  "description": "The model catalog and the downloaded model pools. Ships inside the io.flexserv.model pack.",
+  "version": "1.0.0",
+  "license": "BSD-3-Clause",
+  "engines": {
+    "vscode": "^1.150.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "extensionDependencies": [
+    "flexserv.core"
+  ],
+  "browser": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "flexserv-models",
+          "title": "Models",
+          "icon": "$(layers)"
+        }
+      ]
+    },
+    "views": {
+      "flexserv-models": [
+        {
+          "type": "webview",
+          "id": "flexserv.models.catalog",
+          "name": "Model Catalog"
+        }
+      ]
+    }
+  },
+  "flexserv": {
+    "pack": "io.flexserv.model"
+  }
+}

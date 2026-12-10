@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from package_pack import check, package
+from package_pack import check, default_extension, package
 
 
 def build(source, output, commit, signing_key=None):
@@ -27,7 +27,9 @@ def build(source, output, commit, signing_key=None):
     for root in roots:
         document = check(root)
         name = root.name + "-pack"
-        archives.append(package(root, output / (name + ".zip"), signing_key=signing_key))
+        # A pack with an extension is released as a VS Code extension package that holds both.
+        suffix = ".vsix" if default_extension(root, document["id"]) else ".zip"
+        archives.append(package(root, output / (name + suffix), signing_key=signing_key))
         versions[name] = {"id": document["id"], "version": str(document["version"])}
     (output / "pack-source.json").write_text(
         json.dumps(

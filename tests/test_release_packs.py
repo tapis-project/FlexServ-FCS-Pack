@@ -68,6 +68,18 @@ class ReleasePacks(unittest.TestCase):
                     data = {name: packed.read(name) for name in packed.namelist()}
                 original = {path.relative_to(root).as_posix(): path.read_bytes()
                             for path in root.rglob('*') if path.is_file()}
+                extension = ROOT / 'extensions' / NAMESPACES[root.name].replace('/', '.')
+                if extension.is_dir():
+                    # Released as a .vsix: the pack under extension/fcs/, the extension beside it.
+                    self.assertEqual(archive.suffix, '.vsix', archive.stem)
+                    original = {f'extension/fcs/{name}': content for name, content in original.items()}
+                    original |= {f'extension/{path.relative_to(extension).as_posix()}': path.read_bytes()
+                                 for path in extension.rglob('*') if path.is_file()}
+                    for metadata in ('extension.vsixmanifest', '[Content_Types].xml'):
+                        self.assertIn(metadata, data, archive.stem)
+                        del data[metadata]
+                else:
+                    self.assertEqual(archive.suffix, '.zip', archive.stem)
                 self.assertEqual(data, original, archive.stem)
             source = json.loads((Path(directory) / 'pack-source.json').read_text())
             self.assertEqual(source['commit'], 'a' * 40)

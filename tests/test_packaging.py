@@ -1,6 +1,7 @@
 """Exercise the pack inventory, archive and rejection contracts of `package_pack.py`."""
 import hashlib
 import importlib.util
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -33,11 +34,13 @@ class Packaging(unittest.TestCase):
                 packager.package(root, b)
                 self.assertEqual(a.read_bytes(), b.read_bytes(), root.name)
                 namespace, document = packager.identity(root)
+                # A pack with an extension packages as a .vsix: its files move under extension/fcs/.
+                prefix = 'extension/fcs/' if document.get('ui') else ''
                 with zipfile.ZipFile(a) as archive:
-                    names = archive.namelist()
+                    names = [name for name in archive.namelist() if name.startswith(prefix + namespace.as_posix() + '/')]
                     self.assertEqual(len(names) - 1, len(document['files']), root.name)
+                    self.assertEqual(len(archive.namelist()) - len(names), len(document.get('ui', {})) + (2 if prefix else 0), root.name)
                     for name in names:
-                        self.assertTrue(name.startswith(namespace.as_posix() + '/'), name)
                         if not name.endswith('/tool.yaml'):
                             continue
                         tool = yaml.safe_load(archive.read(name))
@@ -45,6 +48,51 @@ class Packaging(unittest.TestCase):
                         for step in tool.get('steps', []):
                             if step['kind'] == 'call':
                                 self.assertRegex(step['tool'], r'^\.?[a-z0-9_.]+@[1-9][0-9]*$', name)
+
+    def test_a_pack_with_an_extension_packages_as_a_signed_vsix_that_covers_the_extension(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, extension = Path(directory) / 'pack', Path(directory) / 'extension'
+            v1_pack(root)
+            (extension / 'media').mkdir(parents=True)
+            manifest = {'name': 'demo', 'publisher': 'tests', 'displayName': 'Demo', 'version': '1.0.0',
+                        'engines': {'vscode': '^1.150.0'}, 'browser': './extension.js'}
+            (extension / 'package.json').write_text(json.dumps(manifest))
+            (extension / 'extension.js').write_text('exports.activate = () => {};\n')
+            (extension / 'media/icon.svg').write_text('<svg/>')
+            packager.refresh(root, extension=extension)
+            inventory = (root / 'io/tapis/pack.yaml').read_bytes()
+            document = yaml.safe_load(inventory)
+            self.assertEqual(document['ui'], {
+                name: hashlib.sha256((extension / name).read_bytes()).hexdigest()
+                for name in ('extension.js', 'media/icon.svg', 'package.json')})
+            # The inventory now depends on the extension, so checking it needs the extension too.
+            with self.assertRaisesRegex(ValueError, 'stale'):
+                packager.check(root)
+
+            key = Ed25519PrivateKey.generate()
+            a = packager.package(root, Path(directory) / 'tests.demo-1.0.0.vsix', key, extension=extension)
+            b = packager.package(root, Path(directory) / 'again.vsix', key, extension=extension)
+            self.assertEqual(a.read_bytes(), b.read_bytes())
+            with zipfile.ZipFile(a) as archive:
+                self.assertEqual(sorted(archive.namelist()), sorted([
+                    'extension.vsixmanifest', '[Content_Types].xml',
+                    'extension/package.json', 'extension/extension.js', 'extension/media/icon.svg',
+                    'extension/fcs/io/tapis/pack.yaml', 'extension/fcs/io/tapis/pack.sig',
+                    'extension/fcs/io/tapis/demo/toolset.yaml']))
+                self.assertEqual(archive.read('extension/fcs/io/tapis/pack.yaml'), inventory)
+                key.public_key().verify(archive.read('extension/fcs/io/tapis/pack.sig'), inventory)
+                self.assertIn('Id="demo"', archive.read('extension.vsixmanifest').decode())
+                self.assertIn('Publisher="tests"', archive.read('extension.vsixmanifest').decode())
+
+            (extension / 'extension.js').write_text('changed')
+            with self.assertRaisesRegex(ValueError, 'stale'):
+                packager.package(root, Path(directory) / 'out.vsix', extension=extension)
+            packager.refresh(root, extension=extension)
+            manifest['version'] = '2.0.0'
+            (extension / 'package.json').write_text(json.dumps(manifest))
+            packager.refresh(root, extension=extension)
+            with self.assertRaisesRegex(ValueError, 'version'):
+                packager.package(root, Path(directory) / 'out.vsix', extension=extension)
 
     def test_changed_file_requires_a_refresh(self):
         with tempfile.TemporaryDirectory() as directory:

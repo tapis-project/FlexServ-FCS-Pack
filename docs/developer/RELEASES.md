@@ -60,3 +60,14 @@ is generated from the native registry and the release pack roots. Update the ref
 with changes to tool declarations or schemas and qualify the paired revisions together.
 
 The recipe source lock records both Git blob contents and RFC 8785 digests of the parsed YAML documents. The planner verifies recipe, taxonomy and strategy values against that lock when a caller supplies them. Update it from a reviewed checkout with `uv run scripts/lock_recipe_sources.py <checkout> <commit> <FCS recipe sources.json>`. Both component CI jobs compare every pinned Git blob and its parsed value using the Rust implementation.
+
+## Packs with an extension
+
+A pack whose repository has `extensions/<pack id>/` is released as a `.vsix`
+instead of a `.zip`: one file with the pack for FCS and its screens for the
+FlexServ workbench. `release_packs.py` chooses the suffix; nothing else in the
+procedure changes. `pack.yaml` of such a pack lists the extension's files under
+`ui`, so refreshing the inventory after changing the extension is required, and
+the extension's `package.json` must carry the pack's version.
+[Package layout](FORMAT.md#a-pack-as-a-vs-code-extension-package)
+

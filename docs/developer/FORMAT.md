@@ -195,3 +195,59 @@ An option:
 | `effect` | no | `remove` when the flags are taken away rather than added |
 | `draft_model_ids` | no | Draft model repositories the flags name |
 | `lora_adapters` | no | Adapter repositories the flags name |
+
+## A pack as a VS Code extension package
+
+A pack may be shipped as a `.vsix`, the package format of VS Code extensions,
+so that one file carries the pack's tools for FCS and its screens for the
+FlexServ workbench. A `.vsix` is a ZIP archive.
+
+```
+<publisher>.<name>-<version>.vsix
+├── extension.vsixmanifest            packaging metadata
+├── [Content_Types].xml               packaging metadata
+└── extension/
+    ├── package.json                  the extension manifest the workbench reads
+    ├── extension.js                  the extension's script
+    ├── ...                           icons and other files the extension shows
+    └── fcs/                          the pack, exactly as described above
+        └── io/flexserv/model/
+            ├── pack.yaml
+            ├── pack.sig
+            └── <toolset>/toolset.yaml ...
+```
+
+Rules:
+
+- Everything under `extension/fcs/` is the pack. Its layout, `pack.yaml` and
+  `pack.sig` are unchanged, and FCS loads it as it loads any pack.
+- Every other file under `extension/` belongs to the extension. `pack.yaml`
+  lists each of them under `ui`, keyed by its path relative to `extension/`,
+  with its SHA-256. A file that is not listed, a listed file that is missing,
+  or a digest that differs makes the package invalid. The publisher's
+  signature over `pack.yaml` therefore covers the screens as well as the tools.
+- `extension.vsixmanifest` and `[Content_Types].xml` are the only files allowed
+  outside `extension/`. They are packaging metadata: nothing serves or runs
+  them, and they are not listed.
+- The extension id is `<publisher>.<name>` and allows only letters, digits and
+  hyphens, so it cannot be the reverse-domain namespace. The namespace stays
+  the directory path under `fcs/` and the `id` in `pack.yaml`.
+- `ui` is checked when the pack is read from a `.vsix`. A pack read from a
+  directory or a plain ZIP has no extension files to check it against.
+
+```yaml
+apiVersion: fcs.flexserv.tacc/v1
+kind: Pack
+id: io.flexserv.model
+version: 1.2.0
+publisher: TACC
+files:
+  "catalog/toolset.yaml": 9f2c...
+ui:
+  "package.json": 41ab...
+  "extension.js": c07d...
+```
+
+`scripts/package_pack.py --vsix` builds such a package from a pack and an
+extension folder.
+

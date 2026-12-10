@@ -27,3 +27,7 @@ files:
   "pools/copy_to_private/tool.yaml": 295ef111d5784f1e9bd159da8d0433358da679b98b147ea23f4fd8cdbb1fbbcf
   "pools/promote/tool.yaml": 89074d9b80085bd02a40e3db590d681323ae47f96f1596c4b16cc1d54519583e
   "pools/toolset.yaml": 303b55a5c6bcdac6eb64c629ede07910f42c0e4c18eae5ae5de3f67829e9e066
+ui:
+  "extension.js": 336be2710b69e154abd1b5de36eb654da824fcb8fab4b08f708ad5d93a71f3d7
+  "package.json": de29d78295e5c6c21c3688d8e8fe66ec13c332928ad3c3f89746960df5c4452d
+  "package.nls.json": ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356
