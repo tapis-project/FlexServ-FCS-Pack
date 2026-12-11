@@ -1,13 +1,12 @@
-// FlexServ Models: a web extension. The model catalog and the downloaded model pools.
-// Its screens are still those of the previous UI, hosted by FlexServ Core.
+// FlexServ Models: a web extension. The model catalog is drawn by the FlexServ application
+// in the view this extension declares. This file adds the view's refresh button.
 'use strict';
 const vscode = require('vscode');
 
 function activate(context) {
-	const gateway = vscode.extensions.getExtension('flexserv.core').exports;
+	const core = vscode.extensions.getExtension('flexserv.core').exports;
 	context.subscriptions.push(
-		gateway.registerSidebarView("flexserv.models.catalog", "model-navigator"),
-		gateway.registerPage({ id: "models", title: "Downloaded Models", icon: "database" }),
+		vscode.commands.registerCommand('flexserv.models.refresh', () => core.toApplication({ command: 'models.refresh' })),
 	);
 }
 

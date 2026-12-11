@@ -2,7 +2,7 @@
   "name": "models",
   "publisher": "flexserv",
   "displayName": "FlexServ Models",
-  "description": "The model catalog and the downloaded model pools. Ships inside the io.flexserv.model pack.",
+  "description": "The model catalog. Ships inside the io.flexserv.model pack.",
   "version": "1.0.0",
   "license": "BSD-3-Clause",
   "engines": {
@@ -19,26 +19,38 @@
     "onStartupFinished"
   ],
   "contributes": {
-    "viewsContainers": {
-      "activitybar": [
-        {
-          "id": "flexserv-models",
-          "title": "Models",
-          "icon": "$(layers)"
-        }
-      ]
-    },
     "views": {
       "flexserv-models": [
         {
           "type": "webview",
           "id": "flexserv.models.catalog",
-          "name": "Model Catalog"
+          "name": "Models",
+          "when": "!flexserv.hide.model-navigator"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "flexserv.models.refresh",
+        "title": "Refresh Model List",
+        "category": "FlexServ",
+        "icon": "$(refresh)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "flexserv.models.refresh",
+          "when": "view == flexserv.models.catalog",
+          "group": "navigation"
         }
       ]
     }
   },
   "flexserv": {
-    "pack": "io.flexserv.model"
+    "pack": "io.flexserv.model",
+    "surfaces": {
+      "flexserv.models.catalog": "model-navigator"
+    }
   }
 }

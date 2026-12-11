@@ -1,0 +1,13 @@
+{
+  "extension": "flexserv.models",
+  "version": "1.0.0",
+  "ui": {
+    "extension.js": "32e3226c5ada1cf114f67ef6bd3d8709b3919d424275c9a117296a956a5e1620",
+    "package.json": "0f43152460d55c7d862b0cfa765ec3b9c1948b5ee151f69e1484125f87c0661d",
+    "package.nls.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+  },
+  "guidelines": "cc28bbbb5653d858f165e97b7b37f2440beb385719dcf7cf3c9c7ac72d534655",
+  "fixed": [],
+  "review": null,
+  "verdict": "unreviewed"
+}
