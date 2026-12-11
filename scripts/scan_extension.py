@@ -20,7 +20,7 @@ The review needs the `anthropic` package and credentials for the Claude API
 import argparse
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import secrets
 import sys
@@ -35,17 +35,22 @@ TOTAL_LIMIT, LINE_LIMIT = 5 << 20, 2000
 
 # (rule, what to say, pattern). One line of a text file at a time.
 PATTERNS = [
-    ("N1", "calls the network itself instead of going through flexserv.core",
+    ("N1", "calls the network itself instead of going through the application",
      re.compile(r"\b(fetch|importScripts)\s*\(|\bXMLHttpRequest\b|\bEventSource\b|\bsendBeacon\b")),
     ("N2", "names another host",
      re.compile(r"""\b(?:https?|wss?|ftp)://(?!www\.w3\.org/)[^\s'"`<>)]*|["'`(=]\s*//[A-Za-z0-9][^\s'"`<>)]*""")),
     ("C1", "builds code from data",
      re.compile(r"\beval\s*\(|\bnew\s+Function\b|\bdocument\s*\.\s*write(ln)?\s*\(")),
-    ("S1", "reads the operator's credentials", re.compile(r"\bcredentials\s*\(")),
+    ("C3", "opens a page of its own instead of a screen the application draws",
+     re.compile(r"\b(createWebviewPanel|registerWebviewViewProvider|registerCustomEditorProvider)\b")),
+    ("S1", "names a credential of the operator", re.compile(r"flexserv\.(api|admin|mcp)Token")),
     ("S2", "uses browser storage",
      re.compile(r"\b(localStorage|sessionStorage|indexedDB)\b|\bdocument\s*\.\s*cookie\b")),
     ("F4", "holds a long encoded run", re.compile(r"[A-Za-z0-9+/=]{200,}")),
 ]
+# What a JavaScript file may import: the application's two modules, and files of its own extension.
+IMPORTS = {"react", "@flexserv/workbench"}
+IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*)(["'])([^"']+)\1|\bimport\s*\(""")
 REVIEW_SCHEMA = {
     "type": "object",
     "properties": {
@@ -109,6 +114,21 @@ def finding(rule, file, line, explanation):
     return {"rule": rule, "file": file, "line": line, "severity": "block", "explanation": explanation}
 
 
+def own_file(name, specifier, files):
+    """Whether `specifier`, imported by the file `name`, is a relative path to a file of the same extension."""
+    if not specifier.startswith(("./", "../")):
+        return False
+    parts = []
+    for part in (PurePosixPath(name).parent / specifier).parts:
+        if part == "..":
+            if not parts:
+                return False
+            parts.pop()
+        elif part != ".":
+            parts.append(part)
+    return "/".join(parts) in files
+
+
 def static_findings(files):
     """The fixed checks. Every finding blocks."""
     found = []
@@ -145,6 +165,12 @@ def static_findings(files):
                 match = pattern.search(line)
                 if match:
                     found.append(finding(rule, name, number, f"{explanation}: {match.group(0)[:80]}"))
+            for match in IMPORT.finditer(line) if suffix == ".js" else ():
+                specifier = match.group(2)
+                if specifier is None:
+                    found.append(finding("F6", name, number, "loads a module while running; import it at the top of the file"))
+                elif specifier not in IMPORTS and not own_file(name, specifier, files):
+                    found.append(finding("F6", name, number, f"imports from outside the extension: {specifier[:80]}"))
     return found
 
 

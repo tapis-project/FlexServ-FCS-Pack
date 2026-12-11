@@ -209,6 +209,8 @@ FlexServ workbench. A `.vsix` is a ZIP archive.
 └── extension/
     ├── package.json                  the extension manifest the workbench reads
     ├── extension.js                  the extension's script
+    ├── screens/                      the extension's screens, as ES modules
+    │   └── index.js ...
     ├── ...                           icons and other files the extension shows
     └── fcs/                          the pack, exactly as described above
         └── io/flexserv/model/
@@ -235,6 +237,29 @@ Rules:
 - `ui` is checked when the pack is read from a `.vsix`. A pack read from a
   directory or a plain ZIP has no extension files to check it against.
 
+The extension declares its views in `package.json` and names two things under
+`flexserv` there:
+
+```json
+"flexserv": {
+  "pack": "io.flexserv.model",
+  "surfaces": { "flexserv.models.catalog": "model-navigator" },
+  "screens": "./screens/index.js"
+}
+```
+
+- `surfaces` maps each view the extension declares to the view of the FlexServ
+  application that is drawn in it.
+- `screens` names an ES module. The workbench page loads it before the
+  application starts. It calls `registerScreens` of `@flexserv/workbench` with
+  the components for its views and editor tabs. Screen files import only
+  `react`, `@flexserv/workbench` and each other, and are shipped as readable
+  source: see the [security rules](EXTENSION_SECURITY.md).
+
+The model pack's screen files are written from their source in the FlexServ
+repository by `newui/scripts/pack-screens.mjs` there; each file says so in its
+first line.
+
 ```yaml
 apiVersion: fcs.flexserv.tacc/v1
 kind: Pack
@@ -246,6 +271,7 @@ files:
 ui:
   "package.json": 41ab...
   "extension.js": c07d...
+  "screens/index.js": 7be0...
 ```
 
 `scripts/package_pack.py --vsix` builds such a package from a pack and an

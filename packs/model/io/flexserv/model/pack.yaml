@@ -28,6 +28,11 @@ files:
   "pools/promote/tool.yaml": 89074d9b80085bd02a40e3db590d681323ae47f96f1596c4b16cc1d54519583e
   "pools/toolset.yaml": 303b55a5c6bcdac6eb64c629ede07910f42c0e4c18eae5ae5de3f67829e9e066
 ui:
-  "extension.js": 32e3226c5ada1cf114f67ef6bd3d8709b3919d424275c9a117296a956a5e1620
-  "package.json": 0f43152460d55c7d862b0cfa765ec3b9c1948b5ee151f69e1484125f87c0661d
+  "extension.js": eca9f1e9505d2d0f4c3a8db96d08a864c2dab3d353e70d40e8565c57ac4f8729
+  "package.json": 3e4b54354d1749fabaf8e564ddb367311450631e3d7fa08335fd9f59db6b1f02
   "package.nls.json": ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356
+  "screens/domain/model-catalog.js": b93eacff0eb9173f552286bcbc15d1f772aa263dfee01844549c3fbf6eb04de6
+  "screens/index.js": a32b56344f5a2802fd792ad7ff353118945b27c6da69bb50fab74f71bbfbf665
+  "screens/ui/fetch-panel.js": 2ccd36ea7d5633b7702ef533c0b792b0ed6ed7de3fb665d417c90e53f832964c
+  "screens/ui/model-catalog.js": b2ddefc56a9cbc07369ec2c3dbc85628b17e4c64b5beb9bfd4d1c9f6512bbfa4
+  "screens/ui/model-mgmt.js": 17e197ebe275b25cb6103c827652726c06f95fd3afb629040b4ba45a9e3ecc2d

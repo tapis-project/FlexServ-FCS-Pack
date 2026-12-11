@@ -2,7 +2,7 @@
   "name": "models",
   "publisher": "flexserv",
   "displayName": "FlexServ Models",
-  "description": "The model catalog. Ships inside the io.flexserv.model pack.",
+  "description": "The model catalog and the downloaded model pools. Ships inside the io.flexserv.model pack.",
   "version": "1.0.0",
   "license": "BSD-3-Clause",
   "engines": {
@@ -51,6 +51,7 @@
     "pack": "io.flexserv.model",
     "surfaces": {
       "flexserv.models.catalog": "model-navigator"
-    }
+    },
+    "screens": "./screens/index.js"
   }
 }

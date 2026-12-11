@@ -65,7 +65,8 @@ class FixedChecks(unittest.TestCase):
             'N1': "\nfetch('/v1/x');\n",
             'N2': "\nconst home = 'https://example.org/collect';\n",
             'C1': "\nconst f = new Function('return 1');\n",
-            'S1': "\nconst secret = core.credentials();\n",
+            'C3': "\nvscode.window.createWebviewPanel('x', 'X', 1);\n",
+            'S1': "\nconst name = 'flexserv.adminToken';\n",
             'S2': "\nlocalStorage.setItem('k', 'v');\n",
         }
         for rule, code in cases.items():
@@ -73,6 +74,16 @@ class FixedChecks(unittest.TestCase):
                 findings = self.check({'extension.js': CLEAN + code})
                 self.assertEqual(rules(findings), [rule])
                 self.assertEqual((findings[0]['file'], findings[0]['line']), ('extension.js', 4))
+
+    def test_a_screen_imports_only_react_the_application_and_its_own_files(self):
+        screen = 'import React from "react";\nimport { Icon } from "@flexserv/workbench";\nimport { rows } from "./ui/rows.js";\nexport const view = React.createElement(Icon, rows);\n'
+        self.assertEqual(self.check({'screens/index.js': screen, 'screens/ui/rows.js': 'export const rows = {};\n'}), [])
+        for line in ('import _ from "lodash";', 'import { token } from "../../flexserv.core/extension.js";', 'export * from "/workbench/flexserv/workbench.js";',
+                     'const more = await import("./ui/rows.js");', 'import "data:text/javascript,1";'):
+            with self.subTest(line=line):
+                findings = self.check({'screens/index.js': screen + line + '\n', 'screens/ui/rows.js': 'export const rows = {};\n'})
+                self.assertEqual(rules(findings), ['F6'])
+                self.assertEqual((findings[0]['file'], findings[0]['line']), ('screens/index.js', 5))
 
     def test_file_rules(self):
         self.assertEqual(rules(self.check(manifest={**MANIFEST, 'main': './node.js'})), ['F1'])
