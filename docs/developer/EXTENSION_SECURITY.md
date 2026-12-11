@@ -20,7 +20,8 @@ Each rule has an id. "Fixed check" means the script decides it without a model.
 - **F2. Known file types only.** `.js`, `.json`, `.css`, `.html`, `.svg`, `.png`, `.md`,
   `.txt`. No WebAssembly, native modules, archives or fonts. A `.png` starts with the PNG
   signature; every other file is UTF-8 text. Fixed check.
-- **F3. Size.** No file over 1 MiB; no extension over 5 MiB. Fixed check.
+- **F3. Size.** No extension over 5 MiB in all. A single file has no limit of its own:
+  rule F4 is what keeps it readable. Fixed check.
 - **F4. Readable source.** No minified, packed or encoded code: no line over 2000
   characters, no long base64 or hexadecimal run. Fixed check, and review.
 - **F5. Dependencies.** `extensionDependencies` names only `flexserv.*` extensions.

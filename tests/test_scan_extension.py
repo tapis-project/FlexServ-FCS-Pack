@@ -78,7 +78,9 @@ class FixedChecks(unittest.TestCase):
         self.assertEqual(rules(self.check(manifest={**MANIFEST, 'main': './node.js'})), ['F1'])
         self.assertEqual(rules(self.check({'lib.wasm': b'\0asm'})), ['F2'])
         self.assertEqual(rules(self.check({'icon.png': b'not a picture'})), ['F2'])
-        self.assertEqual(rules(self.check({'big.js': '// ' + 'x' * (1 << 20)})), ['F3', 'F4'])
+        # A file may be any size as long as it is readable; only the whole extension is limited.
+        self.assertEqual(self.check({'big.js': '// readable line\n' * (2 << 16)}), [])
+        self.assertEqual(rules(self.check({'huge.js': '// readable line\n' * (5 << 16)})), ['F3'])
         self.assertEqual(rules(self.check({'min.js': 'var a=1;' * 400})), ['F4'])
         self.assertEqual(rules(self.check(manifest={**MANIFEST, 'extensionDependencies': ['ms-python.python']})), ['F5'])
         self.assertEqual(self.check(manifest={**MANIFEST, 'extensionDependencies': ['flexserv.core']}), [])

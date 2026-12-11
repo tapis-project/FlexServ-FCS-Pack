@@ -31,7 +31,7 @@ GUIDELINES = Path(__file__).resolve().parents[1] / "docs/developer/EXTENSION_SEC
 MODEL = "claude-opus-5-5"
 FILE_TYPES = {".js", ".json", ".css", ".html", ".svg", ".png", ".md", ".txt"}
 PNG = b"\x89PNG\r\n\x1a\n"
-FILE_LIMIT, TOTAL_LIMIT, LINE_LIMIT = 1 << 20, 5 << 20, 2000
+TOTAL_LIMIT, LINE_LIMIT = 5 << 20, 2000
 
 # (rule, what to say, pattern). One line of a text file at a time.
 PATTERNS = [
@@ -128,8 +128,6 @@ def static_findings(files):
         if suffix not in FILE_TYPES:
             found.append(finding("F2", name, 0, f"file type {suffix or '(none)'} is not allowed"))
             continue
-        if len(data) > FILE_LIMIT:
-            found.append(finding("F3", name, 0, f"the file is over {FILE_LIMIT} bytes"))
         if suffix == ".png":
             if not data.startswith(PNG):
                 found.append(finding("F2", name, 0, "not a PNG picture"))
