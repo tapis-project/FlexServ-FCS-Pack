@@ -80,7 +80,10 @@ two places:
   each extension and writes one report per pack. The signing job signs a pack
   with an extension only if its report passed and records exactly the files and
   rules being signed. The report is published in the release as
-  `<root>-pack-scan.json`.
+  `<root>-pack-scan.json`, and it also ships inside the package as
+  `extension/scan.json`, listed under `ui` in the signed `pack.yaml`. A
+  Gateway publishes a pack's screens only with a passing record under scan
+  rules its site accepts (the `scan` section of the site's `packs.yaml`).
 
 The scan job runs in the `fcs-extension-scan` GitHub environment, which holds
 the secret `ANTHROPIC_API_KEY`. It has no access to the signing key, and the

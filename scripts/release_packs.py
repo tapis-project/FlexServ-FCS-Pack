@@ -16,7 +16,7 @@ from pathlib import Path
 import subprocess
 
 import package_pack
-from package_pack import archive_name, check, default_extension, package
+from package_pack import archive_name, check, default_extension, package, refresh
 import scan_extension
 
 
@@ -49,6 +49,11 @@ def build(source, output, commit, signing_key=None, scan_reports=None):
                     raise ValueError(f"There is no scan report for the extension of {document['id']}; it cannot be signed")
                 report = path.read_bytes()
                 scan_extension.require_pass(json.loads(report), extension)
+                # The record ships in the extension, listed in the inventory, so the signature
+                # covers it and the Gateway can check it before it publishes the screens.
+                (Path(extension) / scan_extension.SCAN_RECORD).write_bytes(report)
+                refresh(root, extension=extension)
+                document = check(root)
         archives.append(package(root, output / archive_name(root), signing_key=signing_key))
         if report is not None:
             (output / (name + "-scan.json")).write_bytes(report)
@@ -65,7 +70,7 @@ def build(source, output, commit, signing_key=None, scan_reports=None):
 
 
 def main():
-    """Package without modifying any definition or inventory."""
+    """Package without modifying any definition; signing adds each scan record to its inventory."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=Path("packs"))
     parser.add_argument("--output", type=Path, default=Path("dist"))

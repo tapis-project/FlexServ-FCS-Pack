@@ -167,6 +167,12 @@ class Acceptance(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'did not pass'):
                 scan.require_pass({**self.report, 'verdict': verdict}, self.folder)
 
+    def test_the_record_written_into_the_extension_is_not_one_of_the_scanned_files(self):
+        (self.folder / scan.SCAN_RECORD).write_text(json.dumps(self.report))
+        self.assertNotIn(scan.SCAN_RECORD, self.report['ui'])
+        scan.require_pass(self.report, self.folder)
+        self.assertEqual(scan.scan(self.folder, reviewer=Reviewer())['ui'], self.report['ui'])
+
     def test_a_report_for_other_rules_is_refused(self):
         with self.assertRaisesRegex(ValueError, 'rules have changed'):
             scan.require_pass({**self.report, 'guidelines': '0' * 64}, self.folder)

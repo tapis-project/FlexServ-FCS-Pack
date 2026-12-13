@@ -92,26 +92,35 @@ class ReleasePacks(unittest.TestCase):
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
         import scan_extension
         key = Ed25519PrivateKey.generate()
-        folder = ROOT / 'extensions/io.flexserv.model'
-        report = scan_extension.scan(folder, review=False)
-        self.assertEqual(report['verdict'], 'unreviewed')
         with tempfile.TemporaryDirectory() as directory:
+            # Signing writes the scan record into the extension, so work on a copy.
+            repository = Path(directory) / 'repository'
+            shutil.copytree(PACKS / 'model', repository / 'packs/model')
+            shutil.copytree(ROOT / 'extensions/io.flexserv.model', repository / 'extensions/io.flexserv.model')
+            packs, folder = repository / 'packs', repository / 'extensions/io.flexserv.model'
+            report = scan_extension.scan(folder, review=False)
+            self.assertEqual(report['verdict'], 'unreviewed')
             reports, out = Path(directory) / 'reports', Path(directory) / 'out'
             reports.mkdir()
             with self.assertRaisesRegex(ValueError, 'no scan report'):
-                release.build(PACKS, out, 'a' * 40, signing_key=key, scan_reports=reports)
+                release.build(packs, out, 'a' * 40, signing_key=key, scan_reports=reports)
             (reports / 'io.flexserv.model.json').write_text(json.dumps(report))
             with self.assertRaisesRegex(ValueError, 'did not pass'):
-                release.build(PACKS, out, 'a' * 40, signing_key=key, scan_reports=reports)
+                release.build(packs, out, 'a' * 40, signing_key=key, scan_reports=reports)
             (reports / 'io.flexserv.model.json').write_text(json.dumps({**report, 'verdict': 'pass', 'ui': {}}))
             with self.assertRaisesRegex(ValueError, 'different files'):
-                release.build(PACKS, out, 'a' * 40, signing_key=key, scan_reports=reports)
+                release.build(packs, out, 'a' * 40, signing_key=key, scan_reports=reports)
             passed = json.dumps({**report, 'verdict': 'pass'})
             (reports / 'io.flexserv.model.json').write_text(passed)
-            outputs = release.build(PACKS, out, 'a' * 40, signing_key=key, scan_reports=reports)
+            outputs = release.build(packs, out, 'a' * 40, signing_key=key, scan_reports=reports)
             self.assertIn('model-pack.vsix', {archive.name for archive in outputs})
-            # The report is published beside the package it covers.
+            # The report is published beside the package it covers, and ships inside it,
+            # listed in the signed inventory.
             self.assertEqual((out / 'model-pack-scan.json').read_text(), passed)
+            with zipfile.ZipFile(out / 'model-pack.vsix') as package:
+                self.assertEqual(package.read('extension/scan.json').decode(), passed)
+                inventory = package.read('extension/fcs/io/flexserv/model/pack.yaml').decode()
+            self.assertIn('"scan.json"', inventory)
 
     def test_an_extension_that_breaks_a_fixed_rule_is_not_packaged_at_all(self):
         with tempfile.TemporaryDirectory() as directory:

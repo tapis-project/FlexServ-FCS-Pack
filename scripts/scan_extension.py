@@ -11,7 +11,12 @@ The report records the SHA-256 of every scanned file and of the rules. `require_
 accepts a report only for exactly those files and rules, which is how the release step
 ties a signature to a scan.
 
-Usage: scan_extension.py [--source packs] [--output scan-reports] [--no-review]
+With --into, the report is also written into each extension as `scan.json`, so that
+packaging lists it under `ui` and the publisher's signature covers it. The Gateway reads it
+there before it publishes the extension (the site's `scan` rule in packs.yaml). `scan.json`
+is never one of the files a scan reads.
+
+Usage: scan_extension.py [--source packs] [--output scan-reports] [--no-review] [--into]
 
 The review needs the `anthropic` package and credentials for the Claude API
 (`ANTHROPIC_API_KEY`, or a profile from `ant auth login`).
@@ -104,10 +109,18 @@ def guidelines_digest():
     return hashlib.sha256(GUIDELINES.read_bytes()).hexdigest()
 
 
+SCAN_RECORD = "scan.json"
+
+
+def scanned_digests(folder):
+    """`{relative path: sha256}` of every file a scan reads: all but the scan record."""
+    return {name: digest for name, digest in digests(folder) if name != SCAN_RECORD}
+
+
 def read_extension(folder):
-    """`{relative path: bytes}` of every file of the extension, refusing links."""
+    """`{relative path: bytes}` of every file of the extension but its scan record, refusing links."""
     folder = Path(folder)
-    return {name: (folder / name).read_bytes() for name, _ in digests(folder)}
+    return {name: (folder / name).read_bytes() for name in scanned_digests(folder)}
 
 
 def finding(rule, file, line, explanation):
@@ -236,7 +249,7 @@ def scan(folder, reviewer=None, review=True):
     return {
         "extension": f"{manifest.get('publisher')}.{manifest.get('name')}",
         "version": manifest.get("version"),
-        "ui": dict(digests(folder)),
+        "ui": scanned_digests(folder),
         "guidelines": guidelines_digest(),
         "fixed": fixed,
         "review": reviewed,
@@ -250,7 +263,7 @@ def require_pass(report, folder):
         raise ValueError(f"The scan of {report.get('extension')} did not pass: {report.get('verdict')}")
     if report.get("guidelines") != guidelines_digest():
         raise ValueError(f"The security rules have changed since {report.get('extension')} was scanned")
-    if report.get("ui") != dict(digests(folder)):
+    if report.get("ui") != scanned_digests(folder):
         raise ValueError(f"The scan report of {report.get('extension')} is for different files")
 
 
@@ -259,6 +272,7 @@ def main():
     parser.add_argument("--source", type=Path, default=Path("packs"))
     parser.add_argument("--output", type=Path, default=Path("scan-reports"), help="one <pack id>.json per extension")
     parser.add_argument("--no-review", action="store_true", help="fixed checks only; such a report cannot be signed on")
+    parser.add_argument("--into", action="store_true", help="also write each report into its extension as scan.json")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     failed = False
@@ -269,6 +283,8 @@ def main():
             continue
         report = scan(folder, review=not args.no_review)
         (args.output / f"{pack_id}.json").write_text(json.dumps(report, indent=2) + "\n")
+        if args.into:
+            (Path(folder) / SCAN_RECORD).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
         findings = report["fixed"] + ((report["review"] or {}).get("findings") or [])
         print(f"{pack_id}: {report['verdict']}")
         for item in findings:
