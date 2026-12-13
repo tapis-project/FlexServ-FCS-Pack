@@ -239,7 +239,11 @@ Rules:
 
 The extension is named after the pack: its `name` is the pack id with each `.`
 replaced by `-` (`io-flexserv-model`). Every view, command and other id it
-contributes starts with the pack id and a dot (`io.flexserv.model.catalog`).
+contributes starts with the pack id and a dot (`io.flexserv.model.catalog`),
+except a view container, whose id VS Code allows no dots in: it starts with the
+hyphenated id and a `-` (`edu-example-network-box`). The Gateway refuses to
+publish an extension that names anything outside its pack. `flexserv.tools`
+lists the other packs' tools its screens may call; its own it may always call.
 It names its screens under `flexserv` in `package.json`:
 
 ```json
