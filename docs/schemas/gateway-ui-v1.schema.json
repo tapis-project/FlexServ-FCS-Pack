@@ -48,9 +48,9 @@
         },
         "region": { "enum": ["left", "center", "right", "bottom"] },
         "component": {
-          "description": "Use document for new pack views. The other renderers are reserved for their authorized pack, view ID and region.",
+          "description": "Use document for a declarative view, or screen for a view the pack's own screens draw (its name is the pack namespace, a dot and the view id). The other renderers are reserved for their authorized pack, view ID and region.",
           "enum": [
-            "document", "model-navigator", "models", "recipes", "launcher",
+            "document", "screen", "recipes", "launcher",
             "arithmetic-result", "tapis-result", "cluster", "metrics", "terminal",
             "backends", "chat", "api", "benchmark", "playground", "messages"
           ]

@@ -1,6 +1,6 @@
 {
-  "name": "models",
-  "publisher": "flexserv",
+  "name": "io-flexserv-model",
+  "publisher": "tacc",
   "displayName": "FlexServ Models",
   "description": "The model catalog and the downloaded model pools. Ships inside the io.flexserv.model pack.",
   "version": "1.0.0",
@@ -23,15 +23,15 @@
       "flexserv-models": [
         {
           "type": "webview",
-          "id": "flexserv.models.catalog",
+          "id": "io.flexserv.model.catalog",
           "name": "Models",
-          "when": "!flexserv.hide.model-navigator"
+          "when": "!flexserv.hide.io.flexserv.model.catalog"
         }
       ]
     },
     "commands": [
       {
-        "command": "flexserv.models.refresh",
+        "command": "io.flexserv.model.refresh",
         "title": "Refresh Model List",
         "category": "FlexServ",
         "icon": "$(refresh)"
@@ -40,17 +40,18 @@
     "menus": {
       "view/title": [
         {
-          "command": "flexserv.models.refresh",
-          "when": "view == flexserv.models.catalog",
+          "command": "io.flexserv.model.refresh",
+          "when": "view == io.flexserv.model.catalog",
           "group": "navigation"
         }
       ]
     }
   },
   "flexserv": {
+    "contract": 1,
     "pack": "io.flexserv.model",
     "surfaces": {
-      "flexserv.models.catalog": "model-navigator"
+      "io.flexserv.model.catalog": "io.flexserv.model.catalog"
     },
     "screens": "./screens/index.js"
   }

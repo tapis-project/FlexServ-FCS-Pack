@@ -8,7 +8,7 @@ import { FetchPanel, MODEL_OPERATION_MAX_POLLS, MODEL_OPERATION_POLL_INTERVAL_MS
 import { Modal } from "@flexserv/workbench";
 import { modelsApi } from "@flexserv/workbench";
 import { modelView } from "@flexserv/workbench";
-import { preferences } from "@flexserv/workbench";
+import { useWorkbench } from "@flexserv/workbench";
 const PRIVATE_REPO = "PRI_MODEL_REPO";
 const PUBLIC_REPO = "PUB_MODEL_REPO";
 const PIPELINES = [
@@ -1276,6 +1276,7 @@ function ModelManagement({
   capabilities: advertisedCapabilities = {},
   downloads = IDLE_DOWNLOADS
 }) {
+  const { preferences } = useWorkbench();
   const rawCapabilities = {
     ...advertisedCapabilities,
     fetch: false,
@@ -1297,7 +1298,7 @@ function ModelManagement({
   }, [models]);
   const [poolHeight, setPoolHeight] = React.useState(() => Math.min(
     900,
-    Math.max(260, Number(preferences.get("models.poolHeight")) || 420)
+    Math.max(260, Number(preferences.get("poolHeight")) || 420)
   ));
   React.useEffect(() => {
     if (rawCapabilities.model_pipelines !== true) return void 0;
@@ -1657,7 +1658,7 @@ function ModelManagement({
     page.addEventListener("pointerup", up);
   };
   React.useEffect(() => {
-    preferences.set("models.poolHeight", poolHeight);
+    preferences.set("poolHeight", poolHeight);
   }, [poolHeight]);
   return React.createElement(
     "div",

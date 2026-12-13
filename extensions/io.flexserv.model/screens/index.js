@@ -1,31 +1,35 @@
 // Generated from FlexServ newui/src/packs/io.flexserv.model.jsx by newui/scripts/pack-screens.mjs.
 // Change the source there and run the script again.
 import React from "react";
-import { registerScreens, useWorkbench } from "@flexserv/workbench";
+import { defineScreens, useWorkbench } from "@flexserv/workbench";
 import { ModelManagement, modelRepo, useModelDownload } from "./ui/model-mgmt.js";
 import { ModelDetail, ModelNavigator, QuantizationView } from "./ui/model-catalog.js";
 const Shared = React.createContext(null);
+const CATALOG = "io.flexserv.model.catalog", DOWNLOADED = "io.flexserv.model.downloaded";
 const modelName = (model) => model.repository_id || model.model_id || model.id;
 function Provider({ children }) {
   const workbench = useWorkbench();
-  const downloads = useModelDownload({ enabled: workbench.downloadsEnabled, onRefresh: workbench.refresh });
+  const downloads = useModelDownload({
+    enabled: workbench.hasView(DOWNLOADED) && workbench.capabilities.model_download === true,
+    onRefresh: workbench.refresh
+  });
   const startDownload = downloads.start && ((model) => {
     void downloads.start(model);
-    workbench.selectTab("models");
+    workbench.selectTab(DOWNLOADED);
   });
   const openModel = (model, family, variant) => workbench.openTab({
     id: `model:${modelName(model)}`,
     label: modelName(model),
-    kind: "model",
-    viewId: "model-navigator",
+    kind: "io.flexserv.model.detail",
+    viewId: CATALOG,
     icon: "layers",
     selection: { model, family, variant }
   });
   const openVariants = (model, family, backends) => workbench.openTab({
     id: "variants",
     label: `Variants \xB7 ${modelName(model)}`,
-    kind: "quantizations",
-    viewId: "model-navigator",
+    kind: "io.flexserv.model.variants",
+    viewId: CATALOG,
     icon: "package",
     selection: { model, family, backends }
   }, { replace: true });
@@ -47,9 +51,9 @@ function Catalog() {
       onOpenModel: openModel,
       onDownload: startDownload,
       onQuantizations: openVariants,
-      onOpenDownloaded: () => workbench.selectTab("models"),
+      onOpenDownloaded: () => workbench.selectTab(DOWNLOADED),
       downloadRevision: downloads.revision,
-      refreshRevision: workbench.viewRefresh("model-navigator")
+      refreshRevision: workbench.viewRefresh(CATALOG)
     }
   );
 }
@@ -87,9 +91,9 @@ function Variants({ tab }) {
   const { startDownload } = React.useContext(Shared);
   return React.createElement(QuantizationView, { selection: tab.selection, onDownload: startDownload });
 }
-registerScreens({
-  owner: "io.flexserv.model",
+export default defineScreens({
+  contract: 1,
   Provider,
-  views: { "model-navigator": Catalog, models: Downloaded },
-  tabs: { model: Detail, quantizations: Variants }
+  screens: { [CATALOG]: Catalog, [DOWNLOADED]: Downloaded },
+  tabs: { "io.flexserv.model.detail": Detail, "io.flexserv.model.variants": Variants }
 });

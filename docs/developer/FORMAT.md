@@ -237,24 +237,37 @@ Rules:
 - `ui` is checked when the pack is read from a `.vsix`. A pack read from a
   directory or a plain ZIP has no extension files to check it against.
 
-The extension declares its views in `package.json` and names two things under
-`flexserv` there:
+The extension is named after the pack: its `name` is the pack id with each `.`
+replaced by `-` (`io-flexserv-model`). Every view, command and other id it
+contributes starts with the pack id and a dot (`io.flexserv.model.catalog`).
+It names its screens under `flexserv` in `package.json`:
 
 ```json
 "flexserv": {
+  "contract": 1,
   "pack": "io.flexserv.model",
-  "surfaces": { "flexserv.models.catalog": "model-navigator" },
-  "screens": "./screens/index.js"
+  "surfaces": { "io.flexserv.model.catalog": "io.flexserv.model.catalog" },
+  "screens": "./screens/index.js",
+  "styles": ["./screens/models.css"]
 }
 ```
 
-- `surfaces` maps each view the extension declares to the view of the FlexServ
-  application that is drawn in it.
+- `contract` is the version of the `@flexserv/workbench` contract the screens
+  are written for. A workbench that offers another version does not load them.
+- `surfaces` maps each view the extension declares to the screen drawn in it.
 - `screens` names an ES module. The workbench page loads it before the
-  application starts. It calls `registerScreens` of `@flexserv/workbench` with
-  the components for its views and editor tabs. Screen files import only
+  application starts. Its default export is `defineScreens({ contract, Provider,
+  screens, tabs })` of `@flexserv/workbench`: the components by screen name and
+  by editor tab kind, every name starting with the pack id and a dot. The pack
+  named in `pack` owns them, whatever the module says. Screen files import only
   `react`, `@flexserv/workbench` and each other, and are shipped as readable
   source: see the [security rules](EXTENSION_SECURITY.md).
+- `styles` (optional) names style sheets. They load into this pack's surfaces
+  only.
+
+A view in the pack's `workbench.json` with `"component": "screen"` is drawn by
+the pack's screen of the same name: view `downloaded` of `io.flexserv.model`
+is drawn by screen `io.flexserv.model.downloaded`. Any pack may declare one.
 
 The model pack's screen files are written from their source in the FlexServ
 repository by `newui/scripts/pack-screens.mjs` there; each file says so in its

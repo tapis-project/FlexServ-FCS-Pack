@@ -2,19 +2,19 @@
   "version": 1,
   "views": [
     {
-      "id": "model-navigator",
+      "id": "catalog",
       "label": "Models",
       "icon": "layers",
       "region": "left",
-      "component": "model-navigator",
+      "component": "screen",
       "order": 20
     },
     {
-      "id": "models",
+      "id": "downloaded",
       "label": "Downloaded Models",
       "icon": "layers",
       "region": "center",
-      "component": "models",
+      "component": "screen",
       "order": 10
     }
   ]

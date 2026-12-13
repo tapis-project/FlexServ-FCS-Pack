@@ -7,7 +7,7 @@ const vscode = require('vscode');
 function activate(context) {
 	const core = vscode.extensions.getExtension('flexserv.core').exports;
 	context.subscriptions.push(
-		vscode.commands.registerCommand('flexserv.models.refresh', () => core.toApplication({ command: 'view.refresh', view: 'model-navigator' })),
+		vscode.commands.registerCommand('io.flexserv.model.refresh', () => core.toApplication({ command: 'view.refresh', view: 'io.flexserv.model.catalog' })),
 	);
 }
 
