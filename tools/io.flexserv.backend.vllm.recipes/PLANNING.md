@@ -72,7 +72,7 @@ Three facts to retain when interpreting the upstream index:
 
 ## 4. Plan from a verified model
 
-1. Observe `host.info` and `host.metrics` on the selected ranks through the namespace wrapper. Combine the observations with the scheduler allocation. Unknown architectures fail resolution. Settings for another model of the same architecture are optional tuning.
+1. Observe `io.flexserv.base.host.info` and `io.flexserv.base.host.metrics` on the selected ranks through the namespace wrapper. Combine the observations with the scheduler allocation. Unknown architectures fail resolution. Settings for another model of the same architecture are optional tuning.
 2. Fetch the pinned recipe, strategies and taxonomy. Read the verified local model configuration and retain `source_sha`. The browser index can list several recipe families for one checkpoint. Pass the chosen recipe’s canonical ID to `recipe.fetch`; its pinned lookup also accepts unambiguous checkpoint aliases. An unknown or ambiguous alias returns `NotFound`.
 3. Filter strategies by recipe support, node count, GPU floor, free VRAM, host memory for offload and installed engine version. The v2 workflow excludes `pd_cluster`. Guided mode asks the user to confirm. Automated mode selects the first feasible preference and stops if none matches.
 4. Compose arguments and environment in §21 order. Apply model base, recipe hardware overrides (brand then generation), variant values and variant hardware overrides (generation then exact GPU), strategy defaults, strategy overrides, then enabled features. Apply RFC 7396 merge patch to JSON options. Use the installed parser snapshot and per-strategy role definitions. Record flag provenance and distinguish required options from optional tuning.

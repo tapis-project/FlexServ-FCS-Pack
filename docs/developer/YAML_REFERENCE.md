@@ -226,7 +226,7 @@ This is the extension point for custom data transformations, conditional sequenc
 
 ### Run a process or poll for a condition
 
-A `process` step takes one kind-specific field, required `launch`, containing the [program launch fields](#program-launch). It runs to exit. To start a service and return a handle use the native `proc.start` contract.
+A `process` step takes one kind-specific field, required `launch`, containing the [program launch fields](#program-launch). It runs to exit. To start a service and return a handle use the native `io.flexserv.base.proc.start` contract.
 
 | Within a `poll` step | Presence and meaning |
 | --- | --- |
@@ -263,7 +263,7 @@ Use the same launch object under `steps[].launch` for `kind: process`, or at the
 | `flags` | Optional list, `[]`. Valueless switch names such as `[-c]`. The encoder emits positional arguments, then sorted options, then sorted flags. |
 | `env` | Optional map, `{}`. Environment name to text template. The effective program policy can restrict permitted names. |
 | `stdin` | Optional text template supplying the bytes written to the child's standard input. |
-| `ready` | Optional readiness probe object in the launch schema. Program tools and composite process steps run to exit, and the pack compiler rejects a supplied probe on these forms. Supply it in a native service launch that supports readiness, such as `proc.start`. |
+| `ready` | Optional readiness probe object in the launch schema. Program tools and composite process steps run to exit, and the pack compiler rejects a supplied probe on these forms. Supply it in a native service launch that supports readiness, such as `io.flexserv.base.proc.start`. |
 | `output_parse` | Optional object. Omit it to receive the process result, including captured output and exit status. Include it to extract a typed value from one stream. |
 | `output_parse.from` | Optional, `stdout`. Choose `stdout` or `stderr` as the stream to parse. |
 | `output_parse.format` | Required in `output_parse`. `json` expects one JSON value, `text` returns the whole stream, `lines` returns a list of lines, `number` parses a trimmed number. |

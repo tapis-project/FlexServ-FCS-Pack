@@ -64,12 +64,12 @@ call is `partial` when some ranks succeed and fails when none does) or
 `{quorum: k}` (`partial` when at least `k` succeed). Ranks that match no role
 are `skipped` and not counted. Declare it only when it is not `all`.
 `deploy.start_rank` takes `targets`, a list of `{ranks, input}`, and each rank
-reads its own part with `data.for_rank@1`. Each member’s `output` reuses the
-published output schema of `proc.start`. Its process handle identifies the
+reads its own part with `io.flexserv.base.data.for_rank@1`. Each member’s `output` reuses the
+published output schema of `io.flexserv.base.proc.start`. Its process handle identifies the
 process on that rank. Passing rank zero’s handle,
 `members[0].output.handle`, to `deploy.wait_ready` starts a separate task. FAE waits for the terminal task
 report before using the readiness output. Log collection through top-level
-`proc.logs` needs a separately authorized FAE call outside this skill’s scope.
+`io.flexserv.base.proc.logs` needs a separately authorized FAE call outside this skill’s scope.
 [Workflow and call examples](../user_guide/VLLM.md)
 
 ## Release namespaces
@@ -110,7 +110,7 @@ duplicated as pack scripts.
 | `io.flexserv.model.assets.query` (invisible) | Catalog and engine recipe reads bound to the immediate caller's verified pack |
 | `io.flexserv.model.hf_ops.*`, `io.flexserv.model.pool_ops.*` (invisible) | Scoped artifact download, verification and pool copies |
 | `io.flexserv.backend.vllm.ops.*` (invisible) | Reviewed deployment tools and the profile-based model transfer |
-| `host.info`, `host.metrics`, `proc.start`, `proc.wait_ready` | The vLLM namespace wrappers for rank observation, launch and readiness |
+| `io.flexserv.base.host.info`, `io.flexserv.base.host.metrics`, `io.flexserv.base.proc.start`, `io.flexserv.base.proc.wait_ready` | The vLLM namespace wrappers for rank observation, launch and readiness |
 
 The Tapis credential wrapper is the hidden
 `io.tapis.access_credentials.scan_to_secret`, backed by `io.tapis.ops.scan_to_secret`.

@@ -159,8 +159,8 @@ def verify(address, bearer, fixture, source, output, outside):
 
     refused(call, params("missing-vault.txt"), DENIED, NOT_FOUND)
     assert not fixture.requests
-    call("fcs.vault.put", {"key": "tapis.access_token", "value": vault_token})
-    hostname = call("host.info", {})["hostname"]
+    call("io.flexserv.base.fcs.vault.put", {"key": "tapis.access_token", "value": vault_token})
+    hostname = call("io.flexserv.base.host.info", {})["hostname"]
     generated_lines = [f"{hostname}: {str(digit) * 15}" for digit in range(1, 6)]
     generated_matches = [line for line in generated_lines if KEYWORD in line]
     expected = numbered_report([*EXISTING_LINES, *generated_matches])
@@ -251,7 +251,7 @@ async def qualify(fcs, base, fixture):
     write_site(shell_site, allowed, origin, languages=("bash",))
     async with serve(fcs, shell_site, output) as (address, bearer):
         await asyncio.to_thread(
-            mcp_call, address, bearer, "fcs.vault.put",
+            mcp_call, address, bearer, "io.flexserv.base.fcs.vault.put",
             {"key": "tapis.access_token", "value": secrets.token_urlsafe(24)},
         )
         await asyncio.to_thread(

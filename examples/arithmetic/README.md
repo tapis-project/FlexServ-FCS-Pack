@@ -66,8 +66,8 @@ The expression tools take `{"a":2,"b":3,"c":10,"d":4,"e":2}`. The serial
 `workflows.expression_steps` and native `rust.expression_native` calls return
 `{"value":225}`. The BashKit `workflows.expression` and YAML
 `workflows.expression_mixed` calls return an accepted task with a `handle`.
-Pass that handle in `{"handle": ...}` to `task.status`, `task.result` or
-`task.cancel`. The checker exercises cancellation while the task is waiting on
+Pass that handle in `{"handle": ...}` to `io.flexserv.base.task.status`, `io.flexserv.base.task.result` or
+`io.flexserv.base.task.cancel`. The checker exercises cancellation while the task is waiting on
 the loopback provider. Each arithmetic tool ID starts with
 `io.flexserv.example.composite.arithmetic.`.
 

@@ -299,20 +299,20 @@ async def qualify(args, base, port):
         assert handle["rank"] == 0 and len(handle["epoch"]) == 32 and handle["id"], transfer
         stale = dict(handle, epoch="f"*32 if handle["epoch"] != "f"*32 else "0"*32)
         try:
-            await call("task.result", {"handle":stale})
+            await call("io.flexserv.base.task.result", {"handle":stale})
         except ToolFailure as error:
             assert error.code == 1002, error
         else:
             raise AssertionError("An obsolete task epoch was accepted")
         for attempt in range(60):
-            result = await call("task.result", {"handle":handle})
+            result = await call("io.flexserv.base.task.result", {"handle":handle})
             if result.get("done"):
                 assert result.get("report", {}).get("success") is True, result
                 break
             await asyncio.sleep(0.1)
         else:
             raise ValueError("transfer did not finish")
-        assert (await call("task.result", {"handle":handle}))["done"]
+        assert (await call("io.flexserv.base.task.result", {"handle":handle}))["done"]
         assert (directory / "config.json").read_bytes() == FILE and not (directory / "config.json.partial").exists()
         verified = await call("hf_hub.verify", {"dir": str(directory), "commit": COMMIT, "files": FILES})
         assert verified == {"ok":True,"missing":[],"mismatched":[]}, verified

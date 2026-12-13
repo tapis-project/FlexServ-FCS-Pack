@@ -37,7 +37,7 @@ spec:
           additionalProperties: false
     required: [targets]
     additionalProperties: false
-  output: {$ref: .proc.start@1#/spec/output}
+  output: {$ref: io.flexserv.base.proc.start@1#/spec/output}
 runtime:
   visible: true
   distribute: all
@@ -54,6 +54,6 @@ runtime:
 roles:
   launch: "params.targets.exists(t, fcs.rank in t.ranks)"
 steps:
-  - {id: mine, kind: call, tool: .data.for_rank@1, input: {targets: "${{params.targets}}"}}
-  - {id: start, kind: call, tool: .proc.start@1, input: "${{steps.mine}}"}
+  - {id: mine, kind: call, tool: io.flexserv.base.data.for_rank@1, input: {targets: "${{params.targets}}"}}
+  - {id: start, kind: call, tool: io.flexserv.base.proc.start@1, input: "${{steps.mine}}"}
 result: "${{steps.start}}"

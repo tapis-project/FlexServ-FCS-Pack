@@ -54,7 +54,7 @@ Every capability in FCS lives at one of three layers. A layer may use only the l
 | Layer | What it is | Written in | Over MCP | Examples |
 | --- | --- | --- | --- | --- |
 | **L0 primitive** | The only code that touches the operating system: `exec` (processes), `fs` (files), `http` (outbound requests), `host` (host facts and metrics) and `bashkit` (in-process scripts). Each call takes a `Grant` and re-checks it at the OS boundary | Rust, inside FCS | Never | `fs.read`, `exec.spawn`, `http.send` |
-| **L1 native tool** | A Rust tool built on primitives through `ctx`. Its schema, `requires` and limits come from the macros (Section 13). It ships in the FCS binary or in a native extension of the official pack | Rust | When `visible` | `hf_hub.download_shard`, `proc.start`, `host.info` |
+| **L1 native tool** | A Rust tool built on primitives through `ctx`. Its schema, `requires` and limits come from the macros (Section 13). It ships in the FCS binary or in a native extension of the official pack | Rust | When `visible` | `hf_hub.download_shard`, `io.flexserv.base.proc.start`, `io.flexserv.base.host.info` |
 | **L2 pack tool** | A YAML tool in a pack: a composite of steps, a program, a BashKit script, or a REST or MCP call through a connection | YAML (Sections 4 to 9) | When `visible` | `io.tapis.apps.create`, the arithmetic demo |
 
 Rules between layers:
@@ -71,7 +71,7 @@ The official FCS pack is an ordinary pack: it carries the YAML overlays and L2 t
 | --- | --- | --- | --- |
 | L0 Primitives | Five Rust modules: four touch the OS, the fifth is the BashKit script interpreter. Each takes a `Grant` and returns Rust types | Never | `exec`, `fs`, `http`, `host`, `bashkit` |
 | L1 Components | Rust libraries built on primitives; reusable, may hold state | Never | HF Hub client, recipe parser, argument-set model, process supervisor, connection client |
-| L2 Tools | Typed functions: native (Rust), composite (YAML steps) or program (YAML wrapper around one program); grouped into toolsets | When `visible` | `hf_hub.download_shard`, `plan.compose`, `proc.start` |
+| L2 Tools | Typed functions: native (Rust), composite (YAML steps) or program (YAML wrapper around one program); grouped into toolsets | When `visible` | `hf_hub.download_shard`, `plan.compose`, `io.flexserv.base.proc.start` |
 | L3 Skills | Read-only directory of workflow descriptions served to FAE | As resources, not tools | `flexserv/deploy-vllm`, `hf_hub/download-model` |
 
 No tool is callable by the LLM. A visible, enabled tool is callable over MCP by FAE's workflow engine, the only caller FCS accepts. An invisible, enabled tool can only run as a step of another tool on the same rank. Section 6 defines the four combinations.
@@ -651,7 +651,7 @@ A tool file has four parts, each read by a different consumer:
 
 Any change outside `metadata` changes the manifest hash. A YAML overlay for a native tool may set only `runtime.visible`, `runtime.enabled` and `runtime.policy`.
 
-Ids come from the path alone; a `name` or `toolset` field is rejected, so the file and its directory never disagree. Calls between tools use the short name `<toolset>.<tool>`, resolved within the caller's namespace. A reference that starts with a dot, such as `.task.status@1`, is absolute: it names a full id and is not resolved in the caller's namespace first. It is the only way to reach a toolset of the empty namespace (the built-in natives) from a namespace that has a toolset of the same name.
+Ids come from the path alone; a `name` or `toolset` field is rejected, so the file and its directory never disagree. Calls between tools use the short name `<toolset>.<tool>`, resolved within the caller's namespace. A reference that starts with a dot, such as `io.flexserv.base.task.status@1`, is absolute: it names a full id and is not resolved in the caller's namespace first. It is the only way to reach a toolset of the empty namespace (the built-in natives) from a namespace that has a toolset of the same name.
 
 ### Fields and defaults
 
@@ -707,7 +707,7 @@ Two independent switches replace v1's exposed / internal / hidden:
 
 - `visible` is part of the definition and counted in the manifest hash.
 - `enabled` is run-time state. The YAML gives its starting value; the admin API changes it with a signed `admin` call, sent to every rank and audited. It is left out of the manifest hash and reported in status.
-- Disabling blocks new work only. Running processes and in-flight steps finish; `proc.status`, `proc.logs` and `proc.stop` stay callable on processes a disabled tool started, so an admin can clean up.
+- Disabling blocks new work only. Running processes and in-flight steps finish; `io.flexserv.base.proc.status`, `io.flexserv.base.proc.logs` and `io.flexserv.base.proc.stop` stay callable on processes a disabled tool started, so an admin can clean up.
 - A composite tool whose steps reach a disabled tool shows `blocked_by: [<tool ids>]` in the tool list; Section 12 explains why it is not marked disabled itself.
 
 ### Composite tools
@@ -960,7 +960,7 @@ These are **policy** rules: they say what may run, never what to run. They live 
 | A policy file (site or job, Section 16) | `profiles.<profile>.exec.<program>` | The site administrator or the job | Allow, ask or deny |
 | A tool's own YAML | `runtime.policy.exec.<program>` | The tool author | Only narrow what the layers above allow |
 
-They never appear in `spec` (which holds only `input`, `output` and `errors`), in `steps`, or in a tool's `input`. Those carry a **launch spec**, the values of one run: `program`, `args`, `options`, `flags`, `env` (Section 20). A program tool writes its launch spec in its body; `proc.start` receives one as input. Before any process starts, FCS checks every entry of that launch spec against the rules below.
+They never appear in `spec` (which holds only `input`, `output` and `errors`), in `steps`, or in a tool's `input`. Those carry a **launch spec**, the values of one run: `program`, `args`, `options`, `flags`, `env` (Section 20). A program tool writes its launch spec in its body; `io.flexserv.base.proc.start` receives one as input. Before any process starts, FCS checks every entry of that launch spec against the rules below.
 
 The full shape of one program's rule under `exec:`:
 
@@ -1410,7 +1410,7 @@ steps:
     call: deploy.start_rank@2               # distribute: all: each rank takes its own launch spec
     with: { targets: "${{steps.compose.out.targets}}" }
   - id: ready
-    call: proc.wait_ready@1
+    call: io.flexserv.base.proc.wait_ready@1
     targets: [{ ranks: [0] }]               # one rank for a single or rank0 tool
     with: { handle: "${{steps.launch.out.members[0].output.handle}}" }
 ```
@@ -1464,13 +1464,13 @@ FAE sends a call to each rank it selects, signed for that rank. A tool's `fanout
 
 | fanout | Rank a call may name | With no target | Use it for | Examples |
 | --- | --- | --- | --- | --- |
-| `single` (default) | Any ranks | Every rank | Work each selected node does for itself, or that the caller narrows to one node | `fs.read_text` on a worker's file, `proc.logs` for one rank, `host.info` for one node |
-| `rank0` | Only rank 0 | Rank 0 | Work that only makes sense on rank 0: outbound fetches, planning, the API server | `hf_hub.list_files`, `recipe.fetch`, `proc.wait_ready` |
+| `single` (default) | Any ranks | Every rank | Work each selected node does for itself, or that the caller narrows to one node | `io.flexserv.base.fs.read_text` on a worker's file, `io.flexserv.base.proc.logs` for one rank, `io.flexserv.base.host.info` for one node |
+| `rank0` | Only rank 0 | Rank 0 | Work that only makes sense on rank 0: outbound fetches, planning, the API server | `hf_hub.list_files`, `recipe.fetch`, `io.flexserv.base.proc.wait_ready` |
 
 A workflow step names the rank with `targets`:
 
 ```yaml
-call: proc.logs
+call: io.flexserv.base.proc.logs
 targets: [{ ranks: [2] }]
 ```
 
@@ -1491,13 +1491,13 @@ A tool that declares `runtime.distribute: all` does not use `fanout`. No FCS is 
 - **Result.** Each FCS returns its ordinary result, the report `{success, call_id, output}` or its error, with `_meta["fcs/member"] = {rank, size, role, skipped}`. `role` is `null` for a tool that declares no role and `"none"` when no role matched; `skipped` is true exactly then. FAE places each member's output or error in one row of its own result.
 - **Completion.** `runtime.completion` says when the call across members has succeeded: `all` (default), `best_effort` or `{quorum: k}`. Skipped members are not counted. FCS publishes it in `tools/list` as `_meta.fcs.runtime.completion`, beside the tool's own output schema in `_meta.fcs.output_schema`, and FAE applies it.
 
-**Inputs that differ by rank.** Every FCS receives the same input. When ranks need different inputs, the caller passes `targets`, a list of `{ranks, input}`, as ordinary tool input. The tool declares a role that holds only on the ranks some part names, and a step calls `data.for_rank@1`, which returns the `input` of the part that names this FCS's rank. It fails with `InvalidArgument` when no part names the rank, or more than one does.
+**Inputs that differ by rank.** Every FCS receives the same input. When ranks need different inputs, the caller passes `targets`, a list of `{ranks, input}`, as ordinary tool input. The tool declares a role that holds only on the ranks some part names, and a step calls `io.flexserv.base.data.for_rank@1`, which returns the `input` of the part that names this FCS's rank. It fails with `InvalidArgument` when no part names the rank, or more than one does.
 
 ```yaml
 roles: { launch: "params.targets.exists(t, fcs.rank in t.ranks)" }
 steps:
-  - { id: mine,  kind: call, tool: .data.for_rank@1, input: { targets: "${{params.targets}}" } }
-  - { id: start, kind: call, tool: .proc.start@1,    input: "${{steps.mine}}" }
+  - { id: mine,  kind: call, tool: io.flexserv.base.data.for_rank@1, input: { targets: "${{params.targets}}" } }
+  - { id: start, kind: call, tool: io.flexserv.base.proc.start@1,    input: "${{steps.mine}}" }
 result: "${{steps.start}}"
 ```
 
@@ -1530,7 +1530,7 @@ A fixed world's size and rank 0's node come from the run manifest, and a launch 
 
 ### Request lifecycle
 
-1. A workflow step calls a tool, such as `proc.status` on one rank or `deploy.start_rank` with one launch spec per rank.
+1. A workflow step calls a tool, such as `io.flexserv.base.proc.status` on one rank or `deploy.start_rank` with one launch spec per rank.
 2. The dispatcher picks the ranks: those the step names, or every rank of the run when it names none (rank 0 for a `fanout: rank0` tool). FAE-Guard signs the call for each rank.
 3. Each FCS verifies the signature, rank, epoch, sequence number and expiry (Section 17), and runs steps 4 to 6 for its own branch.
 4. The enforcement point checks `visible` and `enabled`, validates the arguments, and asks the policy engine for allow, ask or deny (Section 16).
@@ -1615,9 +1615,9 @@ The tutorial's `add_script` (Section 3) needs the `python` feature and the alloc
 
 ### host details
 
-`HostInfo` says what the node is and what this job may use. FCS collects it once at startup, caches it and returns it from `host.info`. `HostMetrics` says how busy the node is now. FCS reads it fresh on every `host.metrics` call and caches nothing. The rule for placing a field: if it cannot change while the job runs it goes in `HostInfo`; if it changes with load it goes in `HostMetrics`. Both reuse FlexServ's existing `StaticNodeInfo` and `DynamicNodeInfo` records (`vendor/flexserv-core/src/system/node_info.rs`), which the Gateway already parses.
+`HostInfo` says what the node is and what this job may use. FCS collects it once at startup, caches it and returns it from `io.flexserv.base.host.info`. `HostMetrics` says how busy the node is now. FCS reads it fresh on every `io.flexserv.base.host.metrics` call and caches nothing. The rule for placing a field: if it cannot change while the job runs it goes in `HostInfo`; if it changes with load it goes in `HostMetrics`. Both reuse FlexServ's existing `StaticNodeInfo` and `DynamicNodeInfo` records (`vendor/flexserv-core/src/system/node_info.rs`), which the Gateway already parses.
 
-| Area | HostInfo: startup, cached, host.info | HostMetrics: each call, host.metrics | Read from |
+| Area | HostInfo: startup, cached, io.flexserv.base.host.info | HostMetrics: each call, io.flexserv.base.host.metrics | Read from |
 | --- | --- | --- | --- |
 | GPUs | Index, UUID, name, vendor, total memory, architecture (vendor, family, target such as `sm90`), driver and runtime versions, PCI address, MIG partitions, temperature thresholds | Utilization, used memory, temperature, power, clock, performance state, use per MIG partition; SM occupancy and memory-bandwidth use on NVIDIA | NVML on NVIDIA, amdsmi on AMD, loaded dynamically so one binary runs on both |
 | CPU | Model, architecture, cores, threads, sockets, cache, base and maximum clock, NUMA nodes | Utilization overall, per core and per socket; temperature; power | `/proc`, sysfs |
@@ -1633,7 +1633,7 @@ Rules that apply to both:
 
 - **Missing is not zero.** Every area carries a status (available, partial or unavailable), the sources it was read from and issue codes. A reading FCS could not take is `null` with an issue, never `0`. Areas that do not apply on a node, such as Apple's neural engine fields in the shared records, report unavailable.
 - **Job scope.** `HostInfo` lists only what the job may use. GPUs outside the job's binding are left out, and memory is the cgroup limit. A planner can therefore size a launch from `HostInfo` alone.
-- **Free memory is a metric.** Free GPU and host memory change with every process, so they are in `HostMetrics` only. `proc.wait_ready` and placement checks read them just before they decide.
+- **Free memory is a metric.** Free GPU and host memory change with every process, so they are in `HostMetrics` only. `io.flexserv.base.proc.wait_ready` and placement checks read them just before they decide.
 - **Changes during the job.** `HostInfo` is rebuilt only when FCS restarts. A device that fails mid-job shows up as an issue in the next `HostMetrics`, not as a changed `HostInfo`, so the manifest hash and every plan built from it stay valid.
 
 ## 12. Component designs
@@ -1871,7 +1871,7 @@ A failure keeps one `ToolError` from where it starts to the top-level call, so a
 
 ### Long-running work
 
-`long_running` tools return a `Handle` at once and run their loop on a Tokio task owned by the runtime. Progress goes out as MCP progress notifications when FAE holds the stream open, and is always available through `task.status`. The MCP cancel notification trips the call's cancellation, which the loop checks at every boundary.
+`long_running` tools return a `Handle` at once and run their loop on a Tokio task owned by the runtime. Progress goes out as MCP progress notifications when FAE holds the stream open, and is always available through `io.flexserv.base.task.status`. The MCP cancel notification trips the call's cancellation, which the loop checks at every boundary.
 
 ### Idempotency
 
@@ -1880,14 +1880,14 @@ Each signed call carries a client-generated `call_id`. An `at_most_once` tool cl
 ### Observability
 
 - **Tracing:** spans per call with `call_id`, rank, agent and tool, written as JSON lines to the job directory, and to OTLP where the site allows.
-- **Metrics:** per-tool calls, latency, decisions by effect, bytes downloaded per rank, current `enabled` state; loopback-only endpoint, summarized into `host.metrics`.
+- **Metrics:** per-tool calls, latency, decisions by effect, bytes downloaded per rank, current `enabled` state; loopback-only endpoint, summarized into `io.flexserv.base.host.metrics`.
 - **Audit:** one entry per decision: `{seq, time, call_id, agent, tool, args_sha256, decision, rule, grant_summary, prev_sha256}`. Each entry hashes the previous one, and each rank appends to `${FLEXSERV_JOB_DIR}/audit/rank<k>.jsonl` as it runs, so the log survives a SIGKILL. Every response carries the rank's latest entry hash, which FAE keeps, so a later edit or truncation is detectable. Admin enable and disable calls are audited like any other.
 
 ### Versioning
 
 - The protocol version is the `v1` in the auth header and the domain tag; FAE refuses an FCS reporting a different major version.
 - Definitions use `apiVersion: fcs.flexserv.tacc/v1`. Older formats (v1alpha3 and earlier) are rejected, not migrated.
-- Tool versions follow semver. Workflows and composite tools pin a major version (`proc.start@1`); the manifest records the exact version resolved.
+- Tool versions follow semver. Workflows and composite tools pin a major version (`io.flexserv.base.proc.start@1`); the manifest records the exact version resolved.
 - The recipe repository is fetched at a pinned commit per job, recorded in `recipe.fetch`'s `source_sha`, so a plan can be reproduced.
 
 ## 13. Native tools and macros
@@ -1984,7 +1984,7 @@ A native tool is a Rust module that implements its toolset and tool with the mac
 A `tool.yaml` beside a native tool is an **overlay**. Only three fields are read:
 
 ```yaml
-# proc/start/tool.yaml   (overlay for the built-in native proc.start, empty namespace)
+# proc/start/tool.yaml   (overlay for the built-in native io.flexserv.base.proc.start, empty namespace)
 apiVersion: fcs.flexserv.tacc/v1
 kind: Tool
 runtime:
@@ -2136,7 +2136,7 @@ These apply whenever a policy says nothing:
 | --- | --- |
 | Approvals by default | A tool declared `idempotency: at_most_once` (it creates or submits something that a repeat would duplicate) asks once per exact call; every other granted call is allowed. Any policy layer can set `allow`, `ask` or `ask_once` for a tool. |
 | Profiles | `observer`: read `@job_dir` and `@model_store`, `host: read`, no exec, no network. `operator`: `observer` plus write `@job_dir` and `@model_store`, the network sets of the tools it calls, and the programs in the site's `programs` list |
-| Bindings | agent `workflow` → `operator`; `monitor` → `observer`; `admin` → `admin`, which reaches only the admin API and `fcs.terminal.*` (site policy decides which terminal modes); `planned` → unbound (prose-only skills off) |
+| Bindings | agent `workflow` → `operator`; `monitor` → `observer`; `admin` → `admin`, which reaches only the admin API and `io.flexserv.base.fcs.terminal.*` (site policy decides which terminal modes); `planned` → unbound (prose-only skills off) |
 | Sets | `job_dir` = `${FLEXSERV_JOB_DIR}/**`; `model_store` = `${SCRATCH}/flexserv/models/**`; `scratch` = `${SCRATCH}/flexserv/**`; toolsets add their own, such as `hf` |
 | Tool limits | `wall_clock: 10m`, `output: 1MiB`, unless the tool declares its own |
 | Budgets | none, except `at_most_once` tools: 16 calls per job |
@@ -2178,16 +2178,16 @@ tools:
   hf_hub.download_shard:
     allow: true
     where: 'input.files.map(f, f.size).sum() <= 2 * 1024 * 1024 * 1024 * 1024'   # 2 TiB per call
-  proc.start: ask_once                # first launch needs the user; restarts don't
+  io.flexserv.base.proc.start: ask_once                # first launch needs the user; restarts don't
 
 rules:                                 # may only deny or ask
   - id: one-serve-per-rank
-    when: 'request.tool == "proc.start" && job.running_processes(rank) > 0'
+    when: 'request.tool == "io.flexserv.base.proc.start" && job.running_processes(rank) > 0'
     effect: deny
     reason: A rank runs at most one vLLM server
 
 budgets:
-  proc.start:       { max_calls: 16 }
+  io.flexserv.base.proc.start:       { max_calls: 16 }
   http.bytes:        { "@hf": 4TiB, "@recipes": 50MiB }
   fs.bytes_written: { "@model_store": 4TiB }
 ```
@@ -2249,7 +2249,7 @@ Two layers protect every call. The existing per-run mutual TLS proves which gate
 - TLS 1.3 with client certificates required on every job-mode connection.
 - FCS accepts a client only if its certificate chains to this run's CA **and** has the gateway role, the gateway SPIFFE identity and the exact DER fingerprint recorded in the run manifest. The gateway checks each FCS the same way, by rank.
 - Every open connection is dropped when the run's lifetime ends.
-- MCP runs over rmcp's streamable HTTP without sessions, on `/mcp`. Vault, stream, terminal, telemetry and service operations are FCS's own `fcs.*` tools, called over `/mcp` and admitted like any tool. Two data channels stay as routes, each request signed like a call: a terminal's WebSocket and a log stream. Each opens only with a channel that `fcs.terminal.attach` or `fcs.stream.open` returned to the same agent. A channel lives until its own expiry: at most the job's end (`job_end`), or 8 hours when the job has none, which `fcs serve --terminal-session-max` overrides. When it expires the connection closes and the terminal keeps running; the user attaches again with a new channel.
+- MCP runs over rmcp's streamable HTTP without sessions, on `/mcp`. Vault, stream, terminal, telemetry and service operations are FCS's own `fcs.*` tools, called over `/mcp` and admitted like any tool. Two data channels stay as routes, each request signed like a call: a terminal's WebSocket and a log stream. Each opens only with a channel that `io.flexserv.base.fcs.terminal.attach` or `io.flexserv.base.fcs.stream.open` returned to the same agent. A channel lives until its own expiry: at most the job's end (`job_end`), or 8 hours when the job has none, which `fcs serve --terminal-session-max` overrides. When it expires the connection closes and the terminal keeps running; the user attaches again with a new channel.
 
 **Key handling (change).** Today each certificate's private key is written as a file in the run directory. Each FCS deletes its key file immediately after loading it, and the run directory must be job-private (node-local `/tmp` under the job's tmpfs where available, else a `0700` directory with `0600` files created `O_EXCL`). A leftover file is then useless after the job, matching v1's "keys only in memory".
 
@@ -2339,11 +2339,11 @@ When policy says ask, FCS returns `approval_required` with a challenge `{call_id
 
 ### Admin calls
 
-Enabling or disabling a tool is a signed call from agent `admin` to `fcs.admin.set_enabled` on every rank. It is bound to an admin-only profile, audited like any call, and its result reports the new state and the affected `blocked_by` entries. The `admin` profile holds no resource grants and reaches only these admin operations and the interactive terminal tools `fcs.terminal.open`, `attach` and `close`; site policy still decides which terminal modes it may open. The Gateway uses it for host shells, which it opens only for a caller holding the admin secret.
+Enabling or disabling a tool is a signed call from agent `admin` to `io.flexserv.base.fcs.admin.set_enabled` on every rank. It is bound to an admin-only profile, audited like any call, and its result reports the new state and the affected `blocked_by` entries. The `admin` profile holds no resource grants and reaches only these admin operations and the interactive terminal tools `io.flexserv.base.fcs.terminal.open`, `attach` and `close`; site policy still decides which terminal modes it may open. The Gateway uses it for host shells, which it opens only for a caller holding the admin secret.
 
 ### Teardown
 
-At job end FAE sends a signed `fcs.shutdown` to each rank. FCS stops its processes, flushes its audit log and exits. Signing keys exist only in memory and certificate keys are deleted at load, so a SIGKILL from Slurm leaves nothing usable.
+At job end FAE sends a signed `io.flexserv.base.fcs.shutdown` to each rank. FCS stops its processes, flushes its audit log and exits. Signing keys exist only in memory and certificate keys are deleted at load, so a SIGKILL from Slurm leaves nothing usable.
 
 ### Threats covered
 
@@ -2396,7 +2396,7 @@ Scripts get no network of their own. When a grant has hosts, BashKit's HTTP tran
 
 ## 20. Process launch and sandboxing
 
-There is no program-specific launch tool. `proc.start` takes a structured launch spec, and the sandbox for each program is a typed block in policy. Both are structured so that policy checks keys and values, never a rendered command line or raw sandbox flags.
+There is no program-specific launch tool. `io.flexserv.base.proc.start` takes a structured launch spec, and the sandbox for each program is a typed block in policy. Both are structured so that policy checks keys and values, never a rendered command line or raw sandbox flags.
 
 ### Launch spec
 
@@ -2408,7 +2408,7 @@ There is no program-specific launch tool. `proc.start` takes a structured launch
 | `flags` | set of strings | Flags with no value; rendered sorted, and a repeated flag is a load error |
 | `env` | map | Filtered by the program's `env_allow` |
 | `stdin` | optional string | Text written to the program's standard input, rendered like an option value; a program tool's output\_parse (Section 6) reads its stdout, and is not part of the spec FCS runs |
-| `ready` | optional probe | `{http: {port, path, expect}}` (`expect` is the status code, default 200), `{tcp: {port}}` or `{log: {pattern}}`, used by `proc.wait_ready` |
+| `ready` | optional probe | `{http: {port, path, expect}}` (`expect` is the status code, default 200), `{tcp: {port}}` or `{log: {pattern}}`, used by `io.flexserv.base.proc.wait_ready` |
 
 ```yaml
 program: vllm
@@ -2429,7 +2429,7 @@ env: { NCCL_SOCKET_IFNAME: ib0, HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1" }
 ready: null                          # workers have no API endpoint
 ```
 
-`plan.compose` produces one such spec per rank (Section 21); `proc.start` only runs it.
+`plan.compose` produces one such spec per rank (Section 21); `io.flexserv.base.proc.start` only runs it.
 
 **How `program` names an executable.** A launch spec may write `program` in three forms:
 
@@ -2464,7 +2464,7 @@ Policy rules (`exec.<program>`) are keyed by the entry's name, so `program: /hom
 - **`--key=value` by default.** In space style (`--key value`) a value can inject a flag: `{"--served-model-name": "--trust-remote-code"}` would become two tokens. Programs that need space style set `option_style: space` in policy, and FCS then rejects any option value or positional arg that starts with `-`.
 - **Deterministic order:** `program`, `args` as given, options sorted by key, flags sorted. Every rank's audit hash for the same spec is identical.
 - **Never through a shell.** FCS passes the argument vector directly to `exec`, so no value needs quoting.
-- **Port placeholders.** $`{{fcs.port.api}}` and $`{{fcs.port.master}}` are filled at launch by the FCS on that node, from the policy's port range, after a bind test, and returned in the `proc.start` result. Every rank must use the same master port, so the launch input names it once, in `world_ports.master`, and every rank of the world receives that number. Each FCS checks it against its own port range; rank 0's FCS binds it, and the other ranks connect to it. The master address is rank 0's node from the run manifest, `fcs.world.master_addr`.
+- **Port placeholders.** $`{{fcs.port.api}}` and $`{{fcs.port.master}}` are filled at launch by the FCS on that node, from the policy's port range, after a bind test, and returned in the `io.flexserv.base.proc.start` result. Every rank must use the same master port, so the launch input names it once, in `world_ports.master`, and every rank of the world receives that number. Each FCS checks it against its own port range; rank 0's FCS binds it, and the other ranks connect to it. The master address is rank 0's node from the run manifest, `fcs.world.master_addr`.
 - **Limits.** Each JSON value is at most 64 KiB, and the rendered argument vector plus environment must fit the OS limit (`ARG_MAX`); FCS checks before exec and fails with `InvalidArgument`.
 
 ### JSON-valued options
@@ -2473,7 +2473,7 @@ Many vLLM options take JSON: `--speculative-config`, `--compilation-config`, `--
 
 - **Rendering:** canonical JSON (RFC 8785: sorted keys, compact), in `=` form: `--speculative-config={"method":"eagle","model":"…","num_speculative_tokens":3}`. The same config gives the same bytes on every rank, whatever order the recipe wrote it in.
 - **List or JSON array:** which one a list means comes from the program's argument spec. For vLLM the spec is generated per installed version from vLLM's own argument definitions, and says for each option whether it is JSON-typed, repeatable or a plain value. A program without a spec uses: object → JSON, list → repeated flag, and an explicit `{ json: [...] }` for a JSON array.
-- **One spelling only.** Recent vLLM versions also accept dotted sub-keys (`--compilation-config.mode 3`) and shorthands (`-O3`). `plan.compose` folds those into the full JSON value, and `proc.start` rejects any dotted sub-key or alias, so a rule on `--compilation-config` cannot be bypassed.
+- **One spelling only.** Recent vLLM versions also accept dotted sub-keys (`--compilation-config.mode 3`) and shorthands (`-O3`). `plan.compose` folds those into the full JSON value, and `io.flexserv.base.proc.start` rejects any dotted sub-key or alias, so a rule on `--compilation-config` cannot be bypassed.
 - **Policy inside the value.** A rule on a JSON option can carry a `schema`, `paths` (JSON pointer → set) and a CEL `where` (Section 16). Each path named in `paths` is checked against its set **and added to the sandbox as a read-only mount**: the draft model in `--speculative-config.model` is a second model, and the process cannot read it otherwise.
 
 ### Sandbox: one schema for processes
@@ -2593,10 +2593,10 @@ The command, loop, depth, timeout and output limits are BashKit's library defaul
 | --- | --- |
 | Identity | `ProcHandle { pid, pgid, start_time }`; start time from `/proc/<pid>/stat` guards against PID reuse |
 | Stop | SIGTERM to the process group, 30 s grace (policy-tunable), then SIGKILL; then sweep anything left in FCS's session |
-| Logs | stdout and stderr to `${FLEXSERV_JOB_DIR}/logs/<tool>/rank<k>.log`, size-capped with rotation; `proc.logs` returns a bounded tail with secrets redacted |
-| Readiness | Per launch spec: HTTP probe or log pattern, with a timeout, in `proc.wait_ready` |
-| Restart | None by default; a restart is a new `proc.start` call and counts against the budget |
-| Disable | Disabling `proc.start` stops new launches only; running processes continue, and `proc.status`, `proc.logs`, `proc.stop` stay callable |
+| Logs | stdout and stderr to `${FLEXSERV_JOB_DIR}/logs/<tool>/rank<k>.log`, size-capped with rotation; `io.flexserv.base.proc.logs` returns a bounded tail with secrets redacted |
+| Readiness | Per launch spec: HTTP probe or log pattern, with a timeout, in `io.flexserv.base.proc.wait_ready` |
+| Restart | None by default; a restart is a new `io.flexserv.base.proc.start` call and counts against the budget |
+| Disable | Disabling `io.flexserv.base.proc.start` stops new launches only; running processes continue, and `io.flexserv.base.proc.status`, `io.flexserv.base.proc.logs`, `io.flexserv.base.proc.stop` stay callable |
 | Teardown | On shutdown, FCS exit, or loss of FAE for longer than the policy limit: stop everything it started |
 
 # Part IV. Reference and implementation plan
@@ -2608,7 +2608,7 @@ The user supplies a Hugging Face token and a model id. One workflow downloads th
 ### A. Download
 
 1. **List.** `hf_hub.list_files` (rank 0) resolves the revision to a commit SHA and returns every file with its size and, for LFS files, its SHA-256, plus the total.
-2. **Check space.** `fs.stat` on the target filesystem returns free bytes; FAE stops if the model does not fit with a margin.
+2. **Check space.** `io.flexserv.base.fs.stat` on the target filesystem returns free bytes; FAE stops if the model does not fit with a margin.
 3. **Download.** `hf_hub.download_shard` declares `distribute: all`. FAE sends it to every rank with the full file list and target `${SCRATCH}/flexserv/models/<org>/<repo>/<commit>`, and every rank of the run takes its share. Each rank sorts the list by path in byte order, keeps file *i* if *i* mod `fcs.size` = `fcs.rank`, and downloads one file per loop step: write to `<file>.partial`, resume with range requests, verify size and SHA-256, rename into place, skip files already present and correct.
 4. **Verify.** `hf_hub.verify` (rank 0) checks every file and writes `.flexserv-complete` with the commit SHA. The deploy workflow refuses a model directory without it.
 
@@ -2618,7 +2618,7 @@ If an admin disables `hf_hub.download_shard` mid-run, each rank finishes the fil
 
 ### B. Deploy, guided
 
-**Step 1, detect hardware.** `deploy.observe_rank` declares `distribute: all`: every rank runs `host.info` and `host.metrics`, and FAE returns one row per rank. `plan.resources` folds its `members` into one `ClusterResources`: nodes, GPUs per node, GPU kind and compute architecture, free VRAM per GPU, host memory within the cgroup limit, interconnect, and rank 0's address on the high-speed network.
+**Step 1, detect hardware.** `deploy.observe_rank` declares `distribute: all`: every rank runs `io.flexserv.base.host.info` and `io.flexserv.base.host.metrics`, and FAE returns one row per rank. `plan.resources` folds its `members` into one `ClusterResources`: nodes, GPUs per node, GPU kind and compute architecture, free VRAM per GPU, host memory within the cgroup limit, interconnect, and rank 0's address on the high-speed network.
 
 FCS matches hardware by compute architecture, not by GPU model. The recipes toolset ships `conf/arch-map.yaml`, which maps architectures to recipe keys and models; an architecture not in the table is an error, not a guess.
 
@@ -2658,7 +2658,7 @@ Per-rank environment: `CUDA_VISIBLE_DEVICES` from the job's GPUs, `NCCL_SOCKET_I
 
 The guided UI shows each rank's full command and the source of each flag before launch. On a GPU model the recipe does not list, the plan is marked unverified, and a failed readiness check returns the logs from every rank.
 
-**Step 5, launch.** `deploy.start_rank` declares `distribute: all` and `world: fixed`. FAE sends it to every rank with the `targets` from `plan.compose`. Each rank the plan names takes its own launch spec with `data.for_rank` and runs `proc.start`; a rank the plan does not name is skipped. On each rank, policy checks the spec's options and flags, mounts the model directory (and any draft model named inside `--speculative-config`) read-only, and the first `proc.start` of the job asks the user. `proc.wait_ready` polls rank 0's `/health` until it answers or times out; on timeout FAE returns the last log lines from every rank.
+**Step 5, launch.** `deploy.start_rank` declares `distribute: all` and `world: fixed`. FAE sends it to every rank with the `targets` from `plan.compose`. Each rank the plan names takes its own launch spec with `io.flexserv.base.data.for_rank` and runs `io.flexserv.base.proc.start`; a rank the plan does not name is skipped. On each rank, policy checks the spec's options and flags, mounts the model directory (and any draft model named inside `--speculative-config`) read-only, and the first `io.flexserv.base.proc.start` of the job asks the user. `io.flexserv.base.proc.wait_ready` polls rank 0's `/health` until it answers or times out; on timeout FAE returns the last log lines from every rank.
 
 ### C. Deploy, automated
 
@@ -2668,22 +2668,22 @@ The user or the gateway gives an ordered preference list such as `[multi_node_te
 
 Eleven toolsets cover the workflow. Each tool is a thin typed wrapper over an L1 component, which holds the logic and is unit-testable without MCP. All are native except the two `deploy` tools, which are YAML tools in the pack; all start enabled.
 
-**Namespaces.** The built-in tools ship in FCS and the rest in packs. The built-in toolsets `host`, `fs`, `proc`, `script`, `task` (the `core` row below) and `fcs.admin` are top-level, in the empty namespace: they wrap primitives and serve every workflow. Everything specific to vLLM lives in the namespace `io.flexserv.backend.vllm`, the directory that holds its `pack.yaml` (Section 4). Every vLLM tool sits in a toolset inside that namespace, never directly in the namespace directory. The `recipe`, `plan` and `deploy` toolsets below are `io.flexserv.backend.vllm.recipe`, `io.flexserv.backend.vllm.plan` and `io.flexserv.backend.vllm.deploy`, the `hf_hub` toolset is `io.flexserv.model.hf_hub`, and the table uses their short names (calls between tools resolve a short name within the caller's namespace). Tapis REST callers and the workflows built on them live in the namespace `io.tapis`. Model download (`hf_hub`) lives in `io.flexserv.model` and SGLang in `io.flexserv.backend.sglang`; demo and tutorial tools ship only as examples.
+**Namespaces.** The built-in tools ship in FCS and the rest in packs. The built-in toolsets `host`, `fs`, `proc`, `script`, `task` (the `core` row below) and `io.flexserv.base.fcs.admin` are top-level, in the empty namespace: they wrap primitives and serve every workflow. Everything specific to vLLM lives in the namespace `io.flexserv.backend.vllm`, the directory that holds its `pack.yaml` (Section 4). Every vLLM tool sits in a toolset inside that namespace, never directly in the namespace directory. The `recipe`, `plan` and `deploy` toolsets below are `io.flexserv.backend.vllm.recipe`, `io.flexserv.backend.vllm.plan` and `io.flexserv.backend.vllm.deploy`, the `hf_hub` toolset is `io.flexserv.model.hf_hub`, and the table uses their short names (calls between tools resolve a short name within the caller's namespace). Tapis REST callers and the workflows built on them live in the namespace `io.tapis`. Model download (`hf_hub`) lives in `io.flexserv.model` and SGLang in `io.flexserv.backend.sglang`; demo and tutorial tools ship only as examples.
 
-FlexServ-FCS-Pack ships each namespace as its own pack root with its own `pack.yaml`: `packs/vllm`, `packs/sglang`, `packs/model` and `packs/tapis`. The Tapis helpers are `io.tapis.ops`. `task` has `task.status`, plus `task.result` and `task.cancel` for long-running calls, which return a `Handle`, and `task.operation_status`, `task.operation_events` and `task.operation_cancel` for detached REST and MCP calls. No namespace ships its own status, result or cancel tools.
+FlexServ-FCS-Pack ships each namespace as its own pack root with its own `pack.yaml`: `packs/vllm`, `packs/sglang`, `packs/model` and `packs/tapis`. The Tapis helpers are `io.tapis.ops`. `task` has `io.flexserv.base.task.status`, plus `io.flexserv.base.task.result` and `io.flexserv.base.task.cancel` for long-running calls, which return a `Handle`, and `io.flexserv.base.task.operation_status`, `io.flexserv.base.task.operation_events` and `io.flexserv.base.task.operation_cancel` for detached REST and MCP calls. No namespace ships its own status, result or cancel tools.
 
 | Tool | Toolset | Built on | Visible | Runs on | Input → output |
 | --- | --- | --- | --- | --- | --- |
-| `host.info` | host | host | yes | single | `{}` → `HostInfo` (including sandbox probes) |
-| `host.metrics` | host | host | yes | single | `{}` → `HostMetrics` |
-| `fs.list` | fs | fs | yes | single | `{path, depth, glob}` → `[Entry]` |
-| `fs.stat` | fs | fs | yes | single | `{path}` → `Meta` (size, mtime, mode, free bytes) |
-| `fs.find` | fs | fs | yes | single | `{root, name_glob, max_results}` → `[path]` |
-| `fs.read_text` | fs | fs | yes | single | `{path, max_bytes}` → `{text, truncated}` |
-| `fs.write_text` | fs | fs | no | single | `{path, text, mode}` → `{bytes}` |
-| `fs.read_bytes` | fs | fs | no | single | `{path, offset, len}` → stream |
-| `fs.write_bytes` | fs | fs | no | single | `{path, mode}` + stream → `{bytes, sha256}` |
-| `fs.mkdir_all` | fs | fs | no | single | `{path}` → `{created}` |
+| `io.flexserv.base.host.info` | host | host | yes | single | `{}` → `HostInfo` (including sandbox probes) |
+| `io.flexserv.base.host.metrics` | host | host | yes | single | `{}` → `HostMetrics` |
+| `io.flexserv.base.fs.list` | fs | fs | yes | single | `{path, depth, glob}` → `[Entry]` |
+| `io.flexserv.base.fs.stat` | fs | fs | yes | single | `{path}` → `Meta` (size, mtime, mode, free bytes) |
+| `io.flexserv.base.fs.find` | fs | fs | yes | single | `{root, name_glob, max_results}` → `[path]` |
+| `io.flexserv.base.fs.read_text` | fs | fs | yes | single | `{path, max_bytes}` → `{text, truncated}` |
+| `io.flexserv.base.fs.write_text` | fs | fs | no | single | `{path, text, mode}` → `{bytes}` |
+| `io.flexserv.base.fs.read_bytes` | fs | fs | no | single | `{path, offset, len}` → stream |
+| `io.flexserv.base.fs.write_bytes` | fs | fs | no | single | `{path, mode}` + stream → `{bytes, sha256}` |
+| `io.flexserv.base.fs.mkdir_all` | fs | fs | no | single | `{path}` → `{created}` |
 | `hf_hub.list_files` | hf\_hub | http | yes | rank0 | `{repo_id, revision, hf_token}` → `{commit, files, total_bytes}` |
 | `hf_hub.download_shard` | hf\_hub | http, fs | yes | all | Section 13 schema → `DownloadReport` (long-running) |
 | `hf_hub.verify` | hf\_hub | fs | yes | rank0 | `{dir, commit, files}` → `{ok, missing, mismatched}` |
@@ -2692,26 +2692,26 @@ FlexServ-FCS-Pack ships each namespace as its own pack root with its own `pack.y
 | `plan.resources` | plan | none | yes | single | `{observations, allocations}` → `ClusterResources` |
 | `plan.strategies` | plan | none | yes | single | `{recipe, variant, features, cluster}` → `[FeasibleStrategy]` |
 | `plan.compose` | plan | none | yes | single | `{recipe, variant, features, strategy, cluster, model_dir}` → `{targets: [{ranks, input: LaunchSpec}], provenance}` |
-| `proc.start` | proc | exec | yes | single | `LaunchSpec` → `Handle` |
-| `proc.status` | proc | exec | yes | single | `{handle}` → `{state, pid, exit, uptime}` |
-| `proc.wait_ready` | proc | exec, http (loopback) | yes | rank0 | `{handle, probe, timeout}` → `{ready, after_s}` (long-running) |
-| `proc.logs` | proc | fs | yes | single | `{handle, tail_bytes}` → `{text}` (redacted) |
-| `proc.stop` | proc | exec | yes | single | `{handle, grace_s}` → `ExitInfo` |
-| `data.for_rank` | data | none | no | single | `{targets: [{ranks, input}]}` → the `input` of the part that names this rank |
-| `deploy.observe_rank` | deploy | `host.info`, `host.metrics` | yes | all | `{}` → per rank `{info, metrics}` |
-| `deploy.start_rank` | deploy | `data.for_rank`, `proc.start` | yes | all, `world: fixed` | `{targets: [{ranks, input: LaunchSpec}]}` → per rank `Handle` |
-| `task.status` | core | none | yes | single | `{handle}` → progress, partial or final result |
-| `script.run` | script | bashkit | no | single | `{script, mounts}` → `{stdout, stderr, exit}` |
-| `fcs.admin.set_enabled` | admin | none | admin only | single | `{tool, enabled}` → `{tool, enabled, blocked_by}` |
-| `fcs.shutdown` | admin | exec | admin only | single | `{grace_s}` → `{stopped}` |
+| `io.flexserv.base.proc.start` | proc | exec | yes | single | `LaunchSpec` → `Handle` |
+| `io.flexserv.base.proc.status` | proc | exec | yes | single | `{handle}` → `{state, pid, exit, uptime}` |
+| `io.flexserv.base.proc.wait_ready` | proc | exec, http (loopback) | yes | rank0 | `{handle, probe, timeout}` → `{ready, after_s}` (long-running) |
+| `io.flexserv.base.proc.logs` | proc | fs | yes | single | `{handle, tail_bytes}` → `{text}` (redacted) |
+| `io.flexserv.base.proc.stop` | proc | exec | yes | single | `{handle, grace_s}` → `ExitInfo` |
+| `io.flexserv.base.data.for_rank` | data | none | no | single | `{targets: [{ranks, input}]}` → the `input` of the part that names this rank |
+| `deploy.observe_rank` | deploy | `io.flexserv.base.host.info`, `io.flexserv.base.host.metrics` | yes | all | `{}` → per rank `{info, metrics}` |
+| `deploy.start_rank` | deploy | `io.flexserv.base.data.for_rank`, `io.flexserv.base.proc.start` | yes | all, `world: fixed` | `{targets: [{ranks, input: LaunchSpec}]}` → per rank `Handle` |
+| `io.flexserv.base.task.status` | core | none | yes | single | `{handle}` → progress, partial or final result |
+| `io.flexserv.base.script.run` | script | bashkit | no | single | `{script, mounts}` → `{stdout, stderr, exit}` |
+| `io.flexserv.base.fcs.admin.set_enabled` | admin | none | admin only | single | `{tool, enabled}` → `{tool, enabled, blocked_by}` |
+| `io.flexserv.base.fcs.shutdown` | admin | exec | admin only | single | `{grace_s}` → `{stopped}` |
 
 The **Runs on** column is the tool's `fanout` (`single` or `rank0`), or `all` for a `distribute: all` tool. For an `all` tool FAE returns one result with each rank's output in `members` (Section 11).
 
 **Key contracts**
 
 - `plan.*` tools are pure: everything they need is input, and they touch no primitive. A recipe file and a `ClusterResources` value are a complete test case.
-- `proc.start` takes only a launch spec (Section 20). `program` must be in the policy's programs list; the model directory must hold `.flexserv-complete`.
-- A `Handle` is `{rank, epoch, id}`. If FAE restarts, it can query `proc.status` and `task.status` with stored handles as long as the FCS epoch is unchanged.
+- `io.flexserv.base.proc.start` takes only a launch spec (Section 20). `program` must be in the policy's programs list; the model directory must hold `.flexserv-complete`.
+- A `Handle` is `{rank, epoch, id}`. If FAE restarts, it can query `io.flexserv.base.proc.status` and `io.flexserv.base.task.status` with stored handles as long as the FCS epoch is unchanged.
 - Results are bounded: every tool has an output limit, and text results report `truncated: true` rather than failing.
 
 ## 23. Implementation plan
@@ -2981,7 +2981,7 @@ pub enum Piece { Text(Box<str>), Expr(Expr) }
 pub struct ParsedTemplate { pub pieces: Vec<Piece>, pub whole: bool }   // whole: keeps the value's type
 pub fn parse(t: &str) -> Result<ParsedTemplate, TemplateError>;           // one pass; $${{ escapes
 pub fn parse_value(v: &Value) -> Result<TemplateValue, TemplateError>;
-/// For templates that arrive in a call's input (proc.start): only fcs.port.* and fcs.world.*, which
+/// For templates that arrive in a call's input (io.flexserv.base.proc.start): only fcs.port.* and fcs.world.*, which
 /// FCS fills itself, may appear; host, params, steps, toolctx and secret are refused at step 4.
 pub fn parse_value_restricted(v: &Value) -> Result<TemplateValue, TemplateError>;
 pub struct RenderScope<'a> {
@@ -3364,14 +3364,14 @@ impl<'g> Http<'g> {
 // prim/exec.rs (new)
 #[derive(Clone, Copy)] pub struct Exec<'g> { grant: &'g Grant, backend: &'g dyn ProcessBackend, owner: &'g ProcessOwner, env: &'g LaunchEnv }
 /// Today's check_owner compares the principal (process_supervisor.rs:271). v2 keys on agent and epoch,
-/// so a later proc.status from the same agent passes, and a restarted rank's process ids are unknown.
+/// so a later io.flexserv.base.proc.status from the same agent passes, and a restarted rank's process ids are unknown.
 pub struct ProcessOwner { pub agent: Box<str>, pub epoch: Epoch }
 pub struct LaunchEnv { pub host: Value, pub fcs: Value }   // the host and fcs render scopes, once per call
 impl<'g> Exec<'g> {
     pub fn program(self, name: &str) -> Result<ExecBuilder<'g>, PrimError>;   // OutOfScope if not granted
     /// In order: reserve the template's fcs.port.* slots (ProcessBackend::reserve_ports), render with
     /// the numbers filled, check_launch, start. world_ports: numbers another rank already chose (master),
-    /// passed in the proc.start input; each must lie in this rank's policy port range. Templates in
+    /// passed in the io.flexserv.base.proc.start input; each must lie in this rank's policy port range. Templates in
     /// that input were parsed with parse_value_restricted, so they name only fcs.port.* and fcs.world.*.
     pub async fn start(self, spec: &LaunchSpecTemplate, scope: &RenderScope<'_>,
                        world_ports: &BTreeMap<PortName, u16>) -> Result<StartedProcess, PrimError>;
@@ -3464,7 +3464,7 @@ pub trait ScriptHttp: Send + Sync {                           // the script's HT
 }
 ```
 
-- **Who can make a Grant.** Native tools are in the same crate, so `pub(crate)` would not stop a tool from making one. Instead there is one `GrantIssuer` per process: `claim()` returns it once, and the server's wiring code moves it into the enforcement point before any tool can run. The enforcement point keeps it in a private field with no getter, so every grant, root or child, comes out of `admit` and passes steps 2 to 10 of Section 18. A tool that calls `claim()` gets `None`. Holding a `Resolved` or a `Requires` gives a tool nothing, because both are plain data and only `issue` and `narrow`, which need the issuer, turn them into a grant. The test issuer sits behind the `testing` feature, which also compiles the demo natives the test suites call (\`data.echo\`, \`io.flexserv.example.composite.arithmetic.native.multiply\`), and a `compile_error!` refuses that feature when `debug_assertions` is off, so `--all-features` cannot ship it. `cargo xtask layers` rejects `GrantIssuer::claim` outside `surface::server` and `GrantIssuer::for_tests` outside tests. Section 26 records whether native tools should move to their own crate, which would make these rules compile errors.
+- **Who can make a Grant.** Native tools are in the same crate, so `pub(crate)` would not stop a tool from making one. Instead there is one `GrantIssuer` per process: `claim()` returns it once, and the server's wiring code moves it into the enforcement point before any tool can run. The enforcement point keeps it in a private field with no getter, so every grant, root or child, comes out of `admit` and passes steps 2 to 10 of Section 18. A tool that calls `claim()` gets `None`. Holding a `Resolved` or a `Requires` gives a tool nothing, because both are plain data and only `issue` and `narrow`, which need the issuer, turn them into a grant. The test issuer sits behind the `testing` feature, which also compiles the demo natives the test suites call (\`io.flexserv.base.data.echo\`, \`io.flexserv.example.composite.arithmetic.native.multiply\`), and a `compile_error!` refuses that feature when `debug_assertions` is off, so `--all-features` cannot ship it. `cargo xtask layers` rejects `GrantIssuer::claim` outside `surface::server` and `GrantIssuer::for_tests` outside tests. Section 26 records whether native tools should move to their own crate, which would make these rules compile errors.
 - **Paths.** `CheckedPath` replaces the `ScopedPath` field type of Section 13, because validation (Section 18 step 4) runs before the grant exists (step 9). The check is lexical: the path must be absolute, normalized and under a root of the set, and no symlink is resolved by name. The `FsBackend` (`BeneathFs`) opens the set root as a directory fd and opens every path relative to it one component at a time, each with `O_NOFOLLOW`, so any symlink fails at the open itself, not at an earlier check that could go stale. This gives the guarantee of `openat2` with `RESOLVE_BENEATH | RESOLVE_NO_SYMLINKS | RESOLVE_NO_MAGICLINKS` on every platform. On every operation `Fs` finds the granted root that contains the path and checks that root's access, so a path checked for a parent is still refused by a narrower child. `join` builds paths under a checked directory, and a set's path globs are expanded to concrete roots at load.
 - **Rollout.** Grant checks go in one primitive at a time, as Section 11 says: `fs` and `exec` first, behind today's per-tool checks, which are deleted only when the primitive's tests cover each case they covered.
 - **Built.** `services/fs` (M4) holds `BeneathFs`, the `FsBackend`: stateless, it reopens the root for each operation rather than caching root fds, and needs no `openat2` support from the kernel. M3 does no OS I/O, and each primitive is tested against a fake backend. Today's `secure_fs.rs` stays only for the legacy deployment natives and is deleted with them.
@@ -3812,7 +3812,7 @@ pub enum Admission {
 impl EnforcementPoint {
     pub fn new(frozen: &Frozen, issuer: GrantIssuer, keys: Option<&Bootstrap>, job_dir: &Path, me: &RankIdentity) -> anyhow::Result<Self>;   // None: standalone, ask becomes deny
     /// Steps 2 to 10 of Section 18 in order; stops at the first refusal and audits it. Step 4 renders
-    /// the launch spec (program tools, proc.start) with fcs.port.* = 0 for check_launch; the at_most_once
+    /// the launch spec (program tools, io.flexserv.base.proc.start) with fcs.port.* = 0 for check_launch; the at_most_once
     /// claim follows step 8; step 9 sets the grant's launch_approved.
     pub async fn admit(&self, req: CallRequest<'_>, parent: Option<&Grant>) -> Result<Admission, ToolError>;
     // No issuer() and no results() getter: a child grant comes only from admit(req, Some(parent)),
@@ -3960,7 +3960,7 @@ async fn run_step(ctx: &ToolCtx<'_>, step: &CompiledStep, scope: &RenderScope<'_
 // exec/dispatcher.rs (change: from framework/tool_dispatcher.rs and framework/invocation.rs)
 pub struct Dispatcher { registry: Arc<Registry>, admit: Arc<dyn Admit>, tasks: TaskManager, backends: Backends,
                         trace: TraceSink, channels: ChannelTable, hooks: ShutdownHooks }
-pub struct ShutdownHooks { pub supervisor: Arc<ProcessSupervisor>, pub audit: AuditLog }   // what fcs.shutdown needs
+pub struct ShutdownHooks { pub supervisor: Arc<ProcessSupervisor>, pub audit: AuditLog }   // what io.flexserv.base.fcs.shutdown needs
 pub struct CallFrame {
     pub call_id: CallId, pub root: CallId, pub parent: Option<CallId>,
     pub entry: Arc<ToolEntry>, pub grant: Arc<Grant>,
@@ -3998,13 +3998,13 @@ impl TaskManager {
 
 // exec/builtin.rs (change: from framework/service_controls.rs, workflow_controls.rs, tools/workflow/)
 // Native tools that need dispatcher internals, so they live in exec rather than tools/:
-//   task.status, task.result, task.cancel   -> TaskManager, owner-checked
-//   fcs.admin.set_enabled                   -> Registry::set_enabled; admin profile only
-//   fcs.shutdown                            -> TaskManager::shutdown, then ShutdownHooks: supervisor, audit flush
-//   fcs.vault.put / get / metadata / revoke -> services/vault (was /fcs/v1/secrets)
-//   fcs.stream.open / status / cancel       -> services/logs; open returns a Channel (was /fcs/v1/streams/*)
-//   fcs.terminal.open / attach / close      -> services/terminal; attach returns a Channel (was /fcs/v1/terminals)
-//   fcs.host.metrics, fcs.svc.list, fcs.deploy.events, fcs.svc.relay
+//   io.flexserv.base.task.status, io.flexserv.base.task.result, io.flexserv.base.task.cancel   -> TaskManager, owner-checked
+//   io.flexserv.base.fcs.admin.set_enabled                   -> Registry::set_enabled; admin profile only
+//   io.flexserv.base.fcs.shutdown                            -> TaskManager::shutdown, then ShutdownHooks: supervisor, audit flush
+//   io.flexserv.base.fcs.vault.put / get / metadata / revoke -> services/vault (was /fcs/v1/secrets)
+//   io.flexserv.base.fcs.stream.open / status / cancel       -> services/logs; open returns a Channel (was /fcs/v1/streams/*)
+//   io.flexserv.base.fcs.terminal.open / attach / close      -> services/terminal; attach returns a Channel (was /fcs/v1/terminals)
+//   io.flexserv.base.fcs.host.metrics, io.flexserv.base.fcs.svc.list, io.flexserv.base.fcs.deploy.events, io.flexserv.base.fcs.svc.relay
 //                                           -> was /telemetry, /services, /deployment-observations, /service-relay
 // Each is admitted like any tool, so policy, budgets and audit cover what were bare routes.
 
@@ -4017,7 +4017,7 @@ impl ChannelTable {
     /// expires = min(requested, job_end, now + session_max); session_max is 8 h unless --terminal-session-max
     pub fn open(&self, agent: &str, kind: ChannelKind, requested: Option<Span>, grant: Arc<Grant>) -> (Uuid, Instant);
     pub fn check(&self, id: Uuid, agent: &str) -> Result<(ChannelKind, Arc<Grant>), ToolError>;   // live, same agent
-    pub fn close_for(&self, agent: &str);            // on fcs.shutdown, or when the agent's binding is gone
+    pub fn close_for(&self, agent: &str);            // on io.flexserv.base.fcs.shutdown, or when the agent's binding is gone
 }
 // When a channel expires its connection closes; the terminal keeps running, and attach opens a new channel.
 
@@ -4075,9 +4075,9 @@ impl rmcp::ServerHandler for FcsServer {
 //   Control operations moved to the fcs.* tools in exec/builtin.rs, called over /mcp.
 //   Data channels stay routes, each needing a signed request and a live Channel of the same agent:
 //     GET /fcs/v1/terminals/{channel}/stream (WebSocket)    GET /fcs/v1/streams/{channel} (event stream)
-//   The WebSocket is verified once, at the upgrade, and closes when its Channel expires, on fcs.shutdown,
+//   The WebSocket is verified once, at the upgrade, and closes when its Channel expires, on io.flexserv.base.fcs.shutdown,
 //   or when the agent's binding is gone. Frames are not signed one by one.
-//   /fcs/v1/service-relay/{dep}/{gen}/{*path} stays: each request is admitted as a call to fcs.svc.relay,
+//   /fcs/v1/service-relay/{dep}/{gen}/{*path} stays: each request is admitted as a call to io.flexserv.base.fcs.svc.relay,
 //   whose input is the deployment, generation, method and path; the body passes through unparsed.
 //   Removed: /fcs/v1/node (registration is pushed), /fcs/v1/mcp (use /mcp), /fcs/v1/catalog and
 //   /fcs/v1/skills* (tools/list and resources/*), /streams and /skill_directory/* (Section 26).
@@ -4092,7 +4092,7 @@ pub struct ServeConfig { pub mode: ServeMode, pub site: SiteConfig, pub bind: So
 pub async fn serve(cfg: ServeConfig) -> anyhow::Result<()>;
 // load_identity (job mode: wait for the files) -> read_packs -> load_all -> GrantIssuer::claim
 // -> EnforcementPoint::new -> backends -> Dispatcher::new -> check_runners -> BashkitHost::warm_up
-// -> bind -> register (job mode: push to FAE) -> accept signed calls; SIGTERM -> fcs.shutdown path
+// -> bind -> register (job mode: push to FAE) -> accept signed calls; SIGTERM -> io.flexserv.base.fcs.shutdown path
 
 // surface/cli.rs and src/bin/fcs.rs (new; replaces bin/flexserv-capability-server's flag parsing)
 #[derive(clap::Parser)] pub struct Cli {
@@ -4259,7 +4259,7 @@ The items marked *recommended* are written into this document as proposed; each 
   The question is how a policy limits the *value* of an option, not just whether the option may appear. Typed rules cover most cases in one word each: `--tensor-parallel-size: { min: 1, max: "${{host.gpus}}" }`, `--dtype: { enum: [bfloat16, float16] }`, `--download-dir: deny`. They are easy to read and FCS checks them exactly. A few vLLM options take a whole JSON object, such as `--speculative-config '{"method": "eagle", "model": "/models/draft", "num_speculative_tokens": 5}'`. For those, a JSON pointer reaches one field inside the object (`paths: { /model: "@model_store" }`), and a CEL `where` expresses anything the typed rules cannot (`where: 'value.num_speculative_tokens <= 8'`). Proposal: write typed rules wherever they fit, and use pointers and `where` only for the rare cases they cannot express (Section 20, JSON-valued options).
 - [x] Port placeholders ($`{{fcs.port.api}}`) filled by the FCS on each node, rather than ports chosen up front by `plan.compose` (*decided*).
 
-  The question is who picks the TCP port numbers a launch needs: vLLM's API port, and the master (rendezvous) port that every rank of a multi-node run connects to. `plan.compose` runs before anything starts, so if it wrote numbers such as 8000 and 29500, they could already be taken on a shared node by the time `proc.start` runs, and the launch would fail. The proposal is that `plan.compose` writes a placeholder instead, such as `${{fcs.port.api}}`. At launch, the FCS on that node picks a free port from the policy's port range, checks it by binding it, puts the number into the command, and returns it in the `proc.start` result, so FAE learns the real endpoint. The master port is shared by all ranks, so the launch input names one number in `world_ports.master` for every rank: rank 0's FCS binds it, and the other ranks connect to it.
+  The question is who picks the TCP port numbers a launch needs: vLLM's API port, and the master (rendezvous) port that every rank of a multi-node run connects to. `plan.compose` runs before anything starts, so if it wrote numbers such as 8000 and 29500, they could already be taken on a shared node by the time `io.flexserv.base.proc.start` runs, and the launch would fail. The proposal is that `plan.compose` writes a placeholder instead, such as `${{fcs.port.api}}`. At launch, the FCS on that node picks a free port from the policy's port range, checks it by binding it, puts the number into the command, and returns it in the `io.flexserv.base.proc.start` result, so FAE learns the real endpoint. The master port is shared by all ranks, so the launch input names one number in `world_ports.master` for every rank: rank 0's FCS binds it, and the other ranks connect to it.
 - [x] `@system_ro` and default symlinks from FlexServ's site configuration, with probing only as a check (*recommended*).
 - [x] A fixed in-sandbox path for a tool's own files, `/fcs/tool` (*decided*).
 - [x] BashKit settings in a separate `bashkit:` block rather than as a sandbox backend (*decided*).
@@ -4272,7 +4272,7 @@ The items marked *recommended* are written into this document as proposed; each 
 
 - [x] Should `plan.*` run inside FAE instead of on FCS rank 0, since they touch no primitives? They need the installed vLLM's argument spec and the local `config.json`, which argues for staying on FCS.
 
-  **Decided: `plan.*` runs on FCS.** Planning belongs with the native tools that feed it: `recipe.fetch` gets the model's vLLM recipe, `plan.strategies` filters out the deployment layouts this allocation cannot run, and `plan.compose` applies the recipe's arguments to build each rank's launch spec. They need the installed vLLM's argument spec, the local `config.json` and `host.info`, all of which live on the node. FAE only chooses among the feasible strategies and calls `deploy.start_rank` with the result.
+  **Decided: `plan.*` runs on FCS.** Planning belongs with the native tools that feed it: `recipe.fetch` gets the model's vLLM recipe, `plan.strategies` filters out the deployment layouts this allocation cannot run, and `plan.compose` applies the recipe's arguments to build each rank's launch spec. They need the installed vLLM's argument spec, the local `config.json` and `io.flexserv.base.host.info`, all of which live on the node. FAE only chooses among the feasible strategies and calls `deploy.start_rank` with the result.
 - [x] Does Horizon allow unprivileged user namespaces on compute nodes? If so, a FlexServ bwrap build in a shared directory works there.
 
   **Answered: yes.** Horizon compute nodes allow unprivileged user namespaces, so the FlexServ bwrap build from the shared directory is a valid backend there. The startup probe still runs it once to confirm on each node.

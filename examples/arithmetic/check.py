@@ -150,9 +150,9 @@ def serve(fcs, packs, site, directory, unsigned, job_policy=None):
 def wait_for_task(call, handle):
     deadline = monotonic() + 15
     while monotonic() < deadline:
-        state = call("task.status", {"handle": handle})
+        state = call("io.flexserv.base.task.status", {"handle": handle})
         if state["done"]:
-            return call("task.result", {"handle": handle})["report"]
+            return call("io.flexserv.base.task.result", {"handle": handle})["report"]
         sleep(0.025)
     raise TimeoutError("Arithmetic task did not complete")
 
@@ -163,7 +163,7 @@ def verify_cancellation(call, provider):
     try:
         handle = call(ARITHMETIC + "workflows.expression", OPERANDS)["handle"]
         assert provider.square_requested.wait(timeout=5), "The background call never reached square"
-        result = call("task.cancel", {"handle": handle})
+        result = call("io.flexserv.base.task.cancel", {"handle": handle})
         assert result["workflow_id"] == handle["id"]
     finally:
         provider.resume_square.set()
@@ -233,7 +233,7 @@ def verify_skill_scope(fcs, root, invalid, site):
     workflow = invalid / namespace_dir(invalid) / ".skills/arithmetic/workflow.yaml"
     text = workflow.read_text()
     assert "call: workflows.expression_steps@1" in text
-    workflow.write_text(text.replace("call: workflows.expression_steps@1", "call: .task.status@1"))
+    workflow.write_text(text.replace("call: workflows.expression_steps@1", "call: io.flexserv.base.task.status@1"))
     refresh(invalid)
     args = [str(fcs), "pack", "lint", str(invalid), "--site", str(site), "--allow-unsigned"]
     result = subprocess.run(args, text=True, capture_output=True, timeout=30)

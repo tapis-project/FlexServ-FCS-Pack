@@ -156,7 +156,7 @@ class ReleasePacks(unittest.TestCase):
         self.assertEqual(tool['runtime']['world'], 'fixed')
         self.assertEqual(tool['roles'], {'launch': 'params.targets.exists(t, fcs.rank in t.ranks)'})
         self.assertEqual([step['tool'] for step in tool['steps']],
-                         ['.data.for_rank@1', '.proc.start@1'])
+                         ['io.flexserv.base.data.for_rank@1', 'io.flexserv.base.proc.start@1'])
         launch = tool['spec']['input']['properties']['targets']['items']['properties']['input']
         self.assertEqual(launch['properties']['program'], {'const': 'vllm'})
 

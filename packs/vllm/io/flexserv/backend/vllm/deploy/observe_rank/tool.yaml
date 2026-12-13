@@ -11,6 +11,6 @@ runtime:
   distribute: all
   requires: {host: read}
 steps:
-  - {id: info, kind: call, tool: .host.info@1, input: {}}
-  - {id: metrics, kind: call, tool: .host.metrics@1, input: {}}
+  - {id: info, kind: call, tool: io.flexserv.base.host.info@1, input: {}}
+  - {id: metrics, kind: call, tool: io.flexserv.base.host.metrics@1, input: {}}
 result: {info: "${{steps.info}}", metrics: "${{steps.metrics}}"}
