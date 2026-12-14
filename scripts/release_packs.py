@@ -50,7 +50,7 @@ def build(source, output, commit, signing_key=None, scan_reports=None):
                 report = path.read_bytes()
                 scan_extension.require_pass(json.loads(report), extension)
                 # The record ships in the extension, listed in the inventory, so the signature
-                # covers it and the Gateway can check it before it publishes the screens.
+                # covers it and the Gateway can check it before it publishes the extension.
                 (Path(extension) / scan_extension.SCAN_RECORD).write_bytes(report)
                 refresh(root, extension=extension)
                 document = check(root)

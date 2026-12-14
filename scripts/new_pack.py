@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write a new pack that works as it stands: one tool, one view, one screen.
+"""Write a new pack that works as it stands: one tool, a tree view, a webview tab, commands.
 
     python3 scripts/new_pack.py edu.example.network --title Network --publisher developer
 
@@ -9,15 +9,20 @@ writes, under the repository (or --root):
     packs/<...>/<id as a path>/main/toolset.yaml            one toolset
     packs/<...>/<id as a path>/main/hello/tool.yaml         one tool: <id>.main.hello, which
                                                             needs `host: read` in the site's ceiling
-    extensions/<id>/package.json                            the workbench extension
-    extensions/<id>/extension.js                            its (empty) web extension entry
+    extensions/<id>/package.json                            the workbench extension: a view
+                                                            container, a tree view, commands
+    extensions/<id>/extension.js                            its script: the tree view lists the
+                                                            tool's answer per rank; a command
+                                                            opens the tab
     extensions/<id>/media/icon.svg                          its activity bar icon
-    extensions/<id>/screens/index.js                        its screen, which calls the tool
-    extensions/<id>/screens/style.css                       its style sheet
+    extensions/<id>/webview/main.js                         the tab's page, drawn with FlexServ's
+                                                            components (@flexserv/ui)
+    extensions/<id>/webview/style.css                       the page's style sheet
 
-Every name the extension contributes starts with the pack id, its screens are written
-against @flexserv/workbench contract 1, and the inventory lists every file
-(docs/developer/FORMAT.md). Run scripts/dev_pack.py to try it on a running cluster.
+The extension is a plain VS Code web extension that uses the FlexServ API of flexserv.core
+(docs/developer/WRITING_A_PACK_UI.md). Every name it contributes starts with the pack id, and
+the inventory lists every file (docs/developer/FORMAT.md). Run scripts/dev_pack.py to try it
+on a running cluster.
 """
 
 import argparse
@@ -64,44 +69,122 @@ result:
 ICON = """<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.5"></circle><path d="M5.5 8 L7.5 10 L10.5 6"></path></svg>
 """
 
-SCREEN = """// The screens of {id}. They import only react, @flexserv/workbench and their own files.
-import React from "react";
-import {{ defineScreens, useWorkbench }} from "@flexserv/workbench";
-
-function Main() {{
-  const workbench = useWorkbench();
-  const [rows, setRows] = React.useState([]);
-  const [error, setError] = React.useState(null);
-  const hello = async () => {{
-    setError(null);
-    try {{ setRows(await workbench.callTool("{id}.main.hello", {{}})); }}
-    catch (reason) {{ setError(String(reason.message || reason)); }}
-  }};
-  return React.createElement("section", {{ className: "{css}", "aria-label": "{title}" }},
-    React.createElement("button", {{ type: "button", className: "btn", onClick: hello }}, "Say hello"),
-    error && React.createElement("p", {{ role: "alert" }}, error),
-    React.createElement("ul", null, rows.map(row => React.createElement("li", {{ key: row.rank }},
-      `rank ${{row.rank}}: ${{row.status === "succeeded" ? row.output.message : row.error}}`))));
-}}
-
-export default defineScreens({{
-  contract: 1,
-  screens: {{ "{id}.main": Main }},
-}});
-"""
-
-EXTENSION = """// {id}: a web extension. Its screens are the modules under screens/, which the workbench
-// page loads and the FlexServ application draws; commands of its own would be added here.
+EXTENSION = """// {id}: the extension's script. The tree view lists what the tool {id}.main.hello
+// answers on each rank; a rank's item, or the view's Open button, opens the tab, whose page is
+// webview/main.js. Everything reaches the ranks through the FlexServ API of flexserv.core.
 'use strict';
+const vscode = require('vscode');
 
-function activate() {{ }}
+const TOOL = '{id}.main.hello';
+const TAB = '{id}.hello';
+
+function activate(context) {{
+	const flexserv = vscode.extensions.getExtension('flexserv.core').exports;
+	const file = path => vscode.Uri.joinPath(context.extensionUri, 'webview', path);
+	let rows = [];
+	let tab = null;
+	const changed = new vscode.EventEmitter();
+
+	// One row per rank: {{ instance_id, rank, node, status, output, error }}.
+	async function refresh() {{
+		try {{
+			rows = await flexserv.tools.call(TOOL, {{}});
+		}} catch (error) {{
+			rows = [];
+			void vscode.window.showErrorMessage(`${{TOOL}}: ${{error.message}}`);
+		}}
+		changed.fire();
+		if (tab) void tab.panel.webview.postMessage({{ type: 'rows', rows }});
+	}}
+
+	/** Show the page in `panel` and answer its messages. */
+	function adopt(panel, selected) {{
+		const connection = flexserv.showWebview(panel.webview, {{
+			script: file('main.js'), styles: [file('style.css')], surface: `tab:${{TAB}}`, state: {{ rows, selected }},
+		}});
+		const messages = panel.webview.onDidReceiveMessage(message => {{
+			if (message?.type === 'refresh') void refresh();
+		}});
+		tab = {{ panel }};
+		panel.onDidDispose(() => {{ connection.dispose(); messages.dispose(); tab = null; }});
+	}}
+
+	function open(row) {{
+		const selected = row?.rank ?? null;
+		if (tab) {{
+			tab.panel.reveal();
+			void tab.panel.webview.postMessage({{ type: 'rows', rows, selected }});
+			return;
+		}}
+		const panel = vscode.window.createWebviewPanel(TAB, '{title}', vscode.ViewColumn.One, {{ retainContextWhenHidden: true }});
+		panel.iconPath = new vscode.ThemeIcon('globe');
+		adopt(panel, selected);
+	}}
+
+	const view = vscode.window.createTreeView('{id}.ranks', {{
+		treeDataProvider: {{
+			onDidChangeTreeData: changed.event,
+			getChildren: () => rows,
+			getTreeItem: row => {{
+				const item = new vscode.TreeItem(`rank ${{row.rank}}`);
+				item.description = row.status === 'succeeded' ? row.output?.message : row.error;
+				item.iconPath = new vscode.ThemeIcon(row.status === 'succeeded' ? 'pass' : 'error');
+				item.command = {{ command: '{id}.open', title: 'Open', arguments: [row] }};
+				return item;
+			}},
+		}},
+	}});
+	// The tool is called once the view is first shown, and on Refresh.
+	let asked = false;
+	context.subscriptions.push(
+		view,
+		view.onDidChangeVisibility(() => {{ if (view.visible && !asked) {{ asked = true; void refresh(); }} }}),
+		vscode.commands.registerCommand('{id}.refresh', refresh),
+		vscode.commands.registerCommand('{id}.open', open),
+		// The tab comes back with its rows after the extension is replaced (a new release).
+		vscode.window.registerWebviewPanelSerializer(TAB, {{
+			async deserializeWebviewPanel(panel, saved) {{
+				rows = Array.isArray(saved?.state?.rows) ? saved.state.rows : rows;
+				adopt(panel, saved?.state?.selected ?? null);
+			}},
+		}}),
+	);
+	if (view.visible) {{ asked = true; void refresh(); }}
+}}
 
 function deactivate() {{ }}
 
 module.exports = {{ activate, deactivate }};
 """
 
-STYLE = """.{css} {{ display: flex; flex-direction: column; gap: 8px; padding: 8px; }}
+PAGE = """// The page of {id}'s tab. It imports only react, @flexserv/ui, @flexserv/webview and its own
+// files. It draws the rows its extension sends, and asks the extension to call the tool again.
+import React from "react";
+import {{ mount }} from "@flexserv/ui";
+import {{ connect }} from "@flexserv/webview";
+
+const extension = connect();
+
+function Hello({{ initial }}) {{
+  const [rows, setRows] = React.useState(initial?.rows || []);
+  const [selected, setSelected] = React.useState(initial?.selected ?? null);
+  React.useEffect(() => extension.onMessage(message => {{
+    if (message?.type !== "rows") return;
+    setRows(message.rows);
+    if ("selected" in message) setSelected(message.selected);
+  }}), []);
+  return React.createElement("section", {{ className: "{css}", "aria-label": "{title}" }},
+    React.createElement("h2", null, "{title}"),
+    React.createElement("button", {{ type: "button", className: "btn", onClick: () => extension.post({{ type: "refresh" }}) }}, "Say hello again"),
+    React.createElement("ul", null, rows.map(row => React.createElement("li", {{ key: row.rank, className: row.rank === selected ? "selected" : undefined }},
+      `rank ${{row.rank}}: ${{row.status === "succeeded" ? row.output?.message : row.error}}`))));
+}}
+
+mount(({{ state }}) => React.createElement(Hello, {{ initial: state }}));
+"""
+
+STYLE = """.{css} {{ display: flex; flex-direction: column; gap: 8px; padding: 16px; }}
+.{css} .selected {{ font-weight: 600; }}
 """
 
 
@@ -121,34 +204,35 @@ def scaffold(pack_id, title, publisher, root=ROOT):
     files = {
         namespace / "main/toolset.yaml": TOOLSET.format(title=title),
         namespace / "main/hello/tool.yaml": TOOL.format(id=pack_id),
-        extension / "extension.js": EXTENSION.format(id=pack_id),
+        extension / "extension.js": EXTENSION.format(id=pack_id, title=title),
         extension / "media/icon.svg": ICON,
-        extension / "screens/index.js": SCREEN.format(id=pack_id, title=title, css=css),
-        extension / "screens/style.css": STYLE.format(css=css),
+        extension / "webview/main.js": PAGE.format(id=pack_id, title=title, css=css),
+        extension / "webview/style.css": STYLE.format(css=css),
         extension / "package.json": json.dumps({
             "name": pack_id.replace(".", "-"),
             "publisher": re.sub(r"[^A-Za-z0-9-]", "-", publisher).lower(),
             "displayName": title,
-            "description": f"The workbench screens of the {pack_id} pack.",
+            "description": f"The workbench views of the {pack_id} pack.",
             "version": "1.0.0",
             "engines": {"vscode": "^1.150.0"},
             "categories": ["Other"],
             "extensionDependencies": ["flexserv.core"],
             "browser": "./extension.js",
+            "activationEvents": ["onStartupFinished"],
             "contributes": {
                 # VS Code allows no dots in a view container's id: it takes the hyphenated id.
                 "viewsContainers": {"activitybar": [{"id": f"{css}-box", "title": title, "icon": "media/icon.svg"}]},
-                "views": {f"{css}-box": [{"type": "webview", "id": f"{pack_id}.main", "name": title,
-                                               "when": f"!flexserv.hide.{pack_id}.main"}]},
+                "views": {f"{css}-box": [{"id": f"{pack_id}.ranks", "name": title}]},
+                "commands": [
+                    {"command": f"{pack_id}.refresh", "title": "Refresh", "category": title, "icon": "$(refresh)"},
+                    {"command": f"{pack_id}.open", "title": f"Open {title}", "category": title, "icon": "$(open-preview)"},
+                ],
+                "menus": {"view/title": [
+                    {"command": f"{pack_id}.refresh", "when": f"view == {pack_id}.ranks", "group": "navigation"},
+                    {"command": f"{pack_id}.open", "when": f"view == {pack_id}.ranks", "group": "navigation"},
+                ]},
             },
-            "flexserv": {
-                "contract": 1,
-                "pack": pack_id,
-                "surfaces": {f"{pack_id}.main": f"{pack_id}.main"},
-                "screens": "./screens/index.js",
-                "styles": ["./screens/style.css"],
-                "tools": [],
-            },
+            "flexserv": {"pack": pack_id},
         }, indent=2) + "\n",
     }
     for path, text in files.items():

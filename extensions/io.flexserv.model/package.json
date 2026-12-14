@@ -2,7 +2,7 @@
   "name": "io-flexserv-model",
   "publisher": "tacc",
   "displayName": "FlexServ Models",
-  "description": "The model catalog and the downloaded model pools. Ships inside the io.flexserv.model pack.",
+  "description": "The model catalog and the downloaded model pools: a side bar view and editor tabs. Ships inside the io.flexserv.model pack.",
   "version": "1.0.0",
   "license": "BSD-3-Clause",
   "engines": {
@@ -24,8 +24,7 @@
         {
           "type": "webview",
           "id": "io.flexserv.model.catalog",
-          "name": "Models",
-          "when": "!flexserv.hide.io.flexserv.model.catalog"
+          "name": "Models"
         }
       ]
     },
@@ -35,6 +34,12 @@
         "title": "Refresh Model List",
         "category": "FlexServ",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "io.flexserv.model.showDownloaded",
+        "title": "Show Downloaded Models",
+        "category": "FlexServ",
+        "icon": "$(layers)"
       }
     ],
     "menus": {
@@ -48,11 +53,6 @@
     }
   },
   "flexserv": {
-    "contract": 1,
-    "pack": "io.flexserv.model",
-    "surfaces": {
-      "io.flexserv.model.catalog": "io.flexserv.model.catalog"
-    },
-    "screens": "./screens/index.js"
+    "pack": "io.flexserv.model"
   }
 }

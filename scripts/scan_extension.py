@@ -46,16 +46,22 @@ PATTERNS = [
      re.compile(r"""\b(?:https?|wss?|ftp)://(?!www\.w3\.org/)[^\s'"`<>)]*|["'`(=]\s*//[A-Za-z0-9][^\s'"`<>)]*""")),
     ("C1", "builds code from data",
      re.compile(r"\beval\s*\(|\bnew\s+Function\b|\bdocument\s*\.\s*write(ln)?\s*\(")),
-    ("C3", "opens a page of its own instead of a screen the application draws",
-     re.compile(r"\b(createWebviewPanel|registerWebviewViewProvider|registerCustomEditorProvider)\b")),
+    ("C3", "shows a page other than through showWebview of the FlexServ API",
+     re.compile(r"\.\s*html\s*=(?!=)|\bregisterCustomEditorProvider\b")),
+    ("C4", "replaces a global or a prototype",
+     re.compile(r"\b(?:globalThis|window|self)\s*\.\s*[\w$]+\s*=(?!=)|\.\s*prototype\s*\.\s*[\w$]+\s*=(?!=)"
+                r"|\bObject\s*\.\s*defineProperty\s*\(\s*(?:globalThis|window|self)\b|\bObject\s*\.\s*defineProperty\s*\(\s*[\w$.]+\.prototype\b")),
     ("S1", "names a credential of the operator", re.compile(r"flexserv\.(api|admin|mcp)Token")),
     ("S2", "uses browser storage",
      re.compile(r"\b(localStorage|sessionStorage|indexedDB)\b|\bdocument\s*\.\s*cookie\b")),
     ("F4", "holds a long encoded run", re.compile(r"[A-Za-z0-9+/=]{200,}")),
 ]
-# What a JavaScript file may import: the application's two modules, and files of its own extension.
-IMPORTS = {"react", "@flexserv/workbench"}
+# What a page's module may import: React, FlexServ's two modules, and files of its own extension.
+IMPORTS = {"react", "@flexserv/ui", "@flexserv/webview"}
 IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*)(["'])([^"']+)\1|\bimport\s*\(""")
+# What a script may require: VS Code, and files of its own extension.
+REQUIRES = {"vscode"}
+REQUIRE = re.compile(r"""\brequire\s*\(\s*(?:(["'])([^"']+)\1)?""")
 REVIEW_SCHEMA = {
     "type": "object",
     "properties": {
@@ -184,6 +190,12 @@ def static_findings(files):
                     found.append(finding("F6", name, number, "loads a module while running; import it at the top of the file"))
                 elif specifier not in IMPORTS and not own_file(name, specifier, files):
                     found.append(finding("F6", name, number, f"imports from outside the extension: {specifier[:80]}"))
+            for match in REQUIRE.finditer(line) if suffix == ".js" else ():
+                specifier = match.group(2)
+                if specifier is None:
+                    found.append(finding("F6", name, number, "requires a computed name; name the module"))
+                elif specifier not in REQUIRES and not own_file(name, specifier, files) and not own_file(name, f"{specifier}.js", files):
+                    found.append(finding("F6", name, number, f"requires from outside the extension: {specifier[:80]}"))
     return found
 
 

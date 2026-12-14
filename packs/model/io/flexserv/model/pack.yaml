@@ -28,11 +28,11 @@ files:
   "pools/promote/tool.yaml": 89074d9b80085bd02a40e3db590d681323ae47f96f1596c4b16cc1d54519583e
   "pools/toolset.yaml": 303b55a5c6bcdac6eb64c629ede07910f42c0e4c18eae5ae5de3f67829e9e066
 ui:
-  "extension.js": 432637ed8ef3f06baa8e95410a2d2714a90e1be4d0399a68ce5c922fdfa87aee
-  "package.json": cd7b4ddb81167066c58076bfa6c5753bd8eaa746a388b7b51008f5b32877137f
+  "extension.js": f302c409b0259d19f5fa1e84412444d8f71c542884fabb18a0fb254241045c67
+  "package.json": aec17e11479cb17633b2d9a906d7ed6a77e6d6dd1fedb1d07d117a2d05a1a10e
   "package.nls.json": ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356
-  "screens/domain/model-catalog.js": b93eacff0eb9173f552286bcbc15d1f772aa263dfee01844549c3fbf6eb04de6
-  "screens/index.js": 97fe9335e294c66a7713001547f2e2adfa306be69737b5b133d39af8f943fe78
-  "screens/ui/fetch-panel.js": 2ccd36ea7d5633b7702ef533c0b792b0ed6ed7de3fb665d417c90e53f832964c
-  "screens/ui/model-catalog.js": b2ddefc56a9cbc07369ec2c3dbc85628b17e4c64b5beb9bfd4d1c9f6512bbfa4
-  "screens/ui/model-mgmt.js": 54cfa33f883412d28eabbcf98d35b9bd790a047bd9b6cd1961335a13481f28c7
+  "webview/domain/model-catalog.js": 14b39c3ff30febc63526ec155acefaf40bc45b06fd3f5ac21cee8d8e869a3a5c
+  "webview/main.js": 7cf4a56733c4eda1a51164141f4964b340ec10c82c96b33c9645e2813cd9d9de
+  "webview/ui/fetch-panel.js": bfba4fb15c51139fcb21fac45f4df3087ef582388e5430927fc9691558214ab8
+  "webview/ui/model-catalog.js": 9dc25dd5c83c97ece69cdfcb752c123c5cbd6fc1a7e4f7a6ab09b7dcec474bd5
+  "webview/ui/model-mgmt.js": c802004518c427dd042d9c9e0bef1a613fa7bc840bd615b823d11f6a235333d1

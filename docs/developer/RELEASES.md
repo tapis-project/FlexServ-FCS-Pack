@@ -64,7 +64,7 @@ The recipe source lock records both Git blob contents and RFC 8785 digests of th
 ## Packs with an extension
 
 A pack whose repository has `extensions/<pack id>/` is released as a `.vsix`
-instead of a `.zip`: one file with the pack for FCS and its screens for the
+instead of a `.zip`: one file with the pack for FCS and its extension for the
 FlexServ workbench. `pack.yaml` of such a pack lists the extension's files under
 `ui`, so refreshing the inventory after changing the extension is required, and
 the extension's `package.json` must carry the pack's version.
@@ -82,7 +82,7 @@ two places:
   rules being signed. The report is published in the release as
   `<root>-pack-scan.json`, and it also ships inside the package as
   `extension/scan.json`, listed under `ui` in the signed `pack.yaml`. A
-  Gateway publishes a pack's screens only with a passing record under scan
+  Gateway publishes a pack's extension only with a passing record under scan
   rules its site accepts (the `scan` section of the site's `packs.yaml`).
 
 The scan job runs in the `fcs-extension-scan` GitHub environment, which holds

@@ -199,8 +199,9 @@ An option:
 ## A pack as a VS Code extension package
 
 A pack may be shipped as a `.vsix`, the package format of VS Code extensions,
-so that one file carries the pack's tools for FCS and its screens for the
-FlexServ workbench. A `.vsix` is a ZIP archive.
+so that one file carries the pack's tools for FCS and its UI for the FlexServ
+workbench, a VS Code web extension ([writing a pack's UI](WRITING_A_PACK_UI.md)).
+A `.vsix` is a ZIP archive.
 
 ```
 <publisher>.<name>-<version>.vsix
@@ -209,8 +210,8 @@ FlexServ workbench. A `.vsix` is a ZIP archive.
 └── extension/
     ├── package.json                  the extension manifest the workbench reads
     ├── extension.js                  the extension's script
-    ├── screens/                      the extension's screens, as ES modules
-    │   └── index.js ...
+    ├── webview/                      its pages, as ES modules (optional)
+    │   └── main.js ...
     ├── ...                           icons and other files the extension shows
     └── fcs/                          the pack, exactly as described above
         └── io/flexserv/model/
@@ -227,7 +228,7 @@ Rules:
   lists each of them under `ui`, keyed by its path relative to `extension/`,
   with its SHA-256. A file that is not listed, a listed file that is missing,
   or a digest that differs makes the package invalid. The publisher's
-  signature over `pack.yaml` therefore covers the screens as well as the tools.
+  signature over `pack.yaml` therefore covers the extension as well as the tools.
 - `extension.vsixmanifest` and `[Content_Types].xml` are the only files allowed
   outside `extension/`. They are packaging metadata: nothing serves or runs
   them, and they are not listed.
@@ -241,41 +242,20 @@ The extension is named after the pack: its `name` is the pack id with each `.`
 replaced by `-` (`io-flexserv-model`). Every view, command and other id it
 contributes starts with the pack id and a dot (`io.flexserv.model.catalog`),
 except a view container, whose id VS Code allows no dots in: it starts with the
-hyphenated id and a `-` (`edu-example-network-box`). The Gateway refuses to
-publish an extension that names anything outside its pack. `flexserv.tools`
-lists the other packs' tools its screens may call; its own it may always call.
-It names its screens under `flexserv` in `package.json`:
+hyphenated id and a `-` (`edu-example-network-box`). Its script is a `browser`
+entry, it lists `flexserv.core` under `extensionDependencies`, and it names its
+pack under `flexserv`, with nothing else there:
 
 ```json
-"flexserv": {
-  "contract": 1,
-  "pack": "io.flexserv.model",
-  "surfaces": { "io.flexserv.model.catalog": "io.flexserv.model.catalog" },
-  "screens": "./screens/index.js",
-  "styles": ["./screens/models.css"]
-}
+"flexserv": { "pack": "io.flexserv.model" }
 ```
 
-- `contract` is the version of the `@flexserv/workbench` contract the screens
-  are written for. A workbench that offers another version does not load them.
-- `surfaces` maps each view the extension declares to the screen drawn in it.
-- `screens` names an ES module. The workbench page loads it before the
-  application starts. Its default export is `defineScreens({ contract, Provider,
-  screens, tabs })` of `@flexserv/workbench`: the components by screen name and
-  by editor tab kind, every name starting with the pack id and a dot. The pack
-  named in `pack` owns them, whatever the module says. Screen files import only
-  `react`, `@flexserv/workbench` and each other, and are shipped as readable
-  source: see the [security rules](EXTENSION_SECURITY.md).
-- `styles` (optional) names style sheets. They load into this pack's surfaces
-  only.
+The Gateway refuses to publish an extension that breaks one of these rules.
 
-A view in the pack's `workbench.json` with `"component": "screen"` is drawn by
-the pack's screen of the same name: view `downloaded` of `io.flexserv.model`
-is drawn by screen `io.flexserv.model.downloaded`. Any pack may declare one.
-
-The model pack's screen files are written from their source in the FlexServ
-repository by `newui/scripts/pack-screens.mjs` there; each file says so in its
-first line.
+The model pack's page files (`webview/`) are written from their source in the
+FlexServ repository by `newui/scripts/pack-webview.mjs` there, because the
+Gateway's own page shows the same components; each file says so in its first
+line.
 
 ```yaml
 apiVersion: fcs.flexserv.tacc/v1
@@ -288,7 +268,7 @@ files:
 ui:
   "package.json": 41ab...
   "extension.js": c07d...
-  "screens/index.js": 7be0...
+  "webview/main.js": 7be0...
 ```
 
 `scripts/package_pack.py --vsix` builds such a package from a pack and an

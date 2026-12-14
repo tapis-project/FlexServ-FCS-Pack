@@ -1,4 +1,4 @@
-// Generated from FlexServ newui/src/domain/model-catalog.js by newui/scripts/pack-screens.mjs.
+// Generated from FlexServ newui/src/domain/model-catalog.js by newui/scripts/pack-webview.mjs.
 // Change the source there and run the script again.
 const ROUTE_KEYS = Object.freeze({
   taskType: "catalog_task",

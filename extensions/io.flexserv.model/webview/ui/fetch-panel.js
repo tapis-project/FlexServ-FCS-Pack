@@ -1,8 +1,8 @@
-// Generated from FlexServ newui/src/ui/fetch-panel.jsx by newui/scripts/pack-screens.mjs.
+// Generated from FlexServ newui/src/ui/fetch-panel.jsx by newui/scripts/pack-webview.mjs.
 // Change the source there and run the script again.
 import React from "react";
-import { Icon } from "@flexserv/workbench";
-import { modelsApi } from "@flexserv/workbench";
+import { Icon } from "@flexserv/ui";
+import { modelsApi } from "@flexserv/ui";
 const MODEL_OPERATION_POLL_INTERVAL_MS = 3e3;
 const MODEL_OPERATION_MAX_POLLS = 500;
 function FetchSection({ title, subtitle, open, onToggle, icon, children }) {

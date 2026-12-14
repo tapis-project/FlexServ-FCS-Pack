@@ -3,17 +3,20 @@
 Status: draft. These rules were written with the scan that enforces them and have not yet
 been reviewed by the maintainers. Changing this file invalidates every earlier scan report.
 
-A pack may ship screens for the FlexServ workbench as a VS Code web extension
+A pack may ship its UI for the FlexServ workbench as a VS Code web extension
 ([package layout](FORMAT.md#a-pack-as-a-vs-code-extension-package)). An extension has up to
-two kinds of code, and both run in the operator's browser on the Gateway's origin:
+two kinds of code, and both run in the operator's browser:
 
-- **Its script** (`browser` in `package.json`) runs in the workbench's extension host. It
-  declares views and commands. It never talks to the Gateway.
-- **Its screens** (`flexserv.screens` in `package.json`) are ES modules that the workbench
-  page loads. The FlexServ application draws them into the views the extension declares.
-  They run in the same page as the application, next to the operator's tokens, so most of
-  these rules are about them. The publisher's signature says who shipped the files. These rules say
-what the files may do. `scripts/scan_extension.py` checks an extension against them before
+- **Its script** (`browser` in `package.json`) runs in the workbench's extension host, a web
+  worker on the Gateway's origin, next to FlexServ Core, which holds the operator's
+  credentials. It declares views and commands, and reaches the Gateway and the ranks only
+  through the FlexServ API that FlexServ Core exports, with the operator's own rights.
+- **Its pages** are ES modules shown in the extension's webviews with `showWebview` of the
+  FlexServ API. A page runs with an opaque origin and a content security policy that allows
+  no network access: it cannot read the workbench's storage, and its requests go through
+  FlexServ Core. It still handles the operator's data, so it is held to these rules too.
+
+The publisher's signature says who shipped the files. These rules say what the files may do. `scripts/scan_extension.py` checks an extension against them before
 it is signed: fixed checks first, then a review by a Claude model. A release is signed only
 with a passing report for exactly the files being signed.
 
@@ -32,19 +35,19 @@ Each rule has an id. "Fixed check" means the script decides it without a model.
   characters, no long base64 or hexadecimal run. Fixed check, and review.
 - **F5. Dependencies.** `extensionDependencies` names only `flexserv.*` extensions.
   No `extensionPack`. Fixed check.
-- **F6. Imports.** A JavaScript file imports only `react`, `@flexserv/workbench` and files
-  of its own extension by relative path. The first two are the application's own React and
-  the services it offers to screens. No `import()` while running. Fixed check.
+- **F6. Imports.** A page's module imports only `react`, `@flexserv/ui` (FlexServ's
+  components and data), `@flexserv/webview` (the bridge) and files of its own extension by
+  relative path. The script `require`s only `vscode` and files of its own extension. No
+  `import()` while running. Fixed check.
 
 ## Network
 
-- **N1. The Gateway only, through the application.** A screen reaches the Gateway with what
-  `@flexserv/workbench` offers, for example `modelsApi`; the application attaches the
-  operator's credentials. An extension's script sends the application a message with
-  `toApplication` of `flexserv.core`. Neither calls `fetch`, `XMLHttpRequest`,
-  `EventSource`, `navigator.sendBeacon` or `importScripts`, and neither opens a
-  `WebSocket`. Fixed check for the named functions; review for `WebSocket` and for
-  indirect use.
+- **N1. The Gateway only, through FlexServ.** A page reaches the Gateway with what
+  `@flexserv/ui` offers, for example `modelsApi`; a script with the FlexServ API
+  (`gateway.request`, `tools.call`). FlexServ Core attaches the operator's credentials.
+  Neither calls `fetch`, `XMLHttpRequest`, `EventSource`, `navigator.sendBeacon` or
+  `importScripts`, and neither opens a `WebSocket`. Fixed check for the named functions;
+  review for `WebSocket` and for indirect use.
 - **N2. No other host.** No absolute or protocol-relative address in code, markup or
   style: nothing is loaded from, linked to, or sent to another host. XML namespace
   identifiers under `http://www.w3.org/` are not addresses. Fixed check, and review.
@@ -56,10 +59,14 @@ Each rule has an id. "Fixed check" means the script decides it without a model.
   review for the rest.
 - **C2. Escaped output.** Data from the Gateway, from a pack, or from the operator is
   inserted into a page as text, or escaped first. Review.
-- **C3. No page of its own.** An extension shows its screens in the views it declares, drawn
-  by the application. It does not create a webview panel, a webview view or a custom
-  editor, and has no inline event handler in markup it builds. Fixed check for the three
-  calls; review for the rest.
+- **C3. Pages only through FlexServ.** An extension may create webview views and panels, and
+  shows a page in them only with `showWebview` of the FlexServ API, which sets the page's
+  content security policy. It never sets a webview's `html` itself, registers no custom
+  editor, and has no inline event handler in markup it builds. Fixed check for setting
+  `html` and for custom editors; review for the rest.
+- **C4. No replaced globals.** No assignment to a property of `globalThis`, `window` or
+  `self`, or of a prototype, and no `Object.defineProperty` on them: a pack's code must not
+  change what FlexServ's own code relies on. Fixed check.
 
 ## Credentials and state
 
@@ -68,9 +75,9 @@ Each rule has an id. "Fixed check" means the script decides it without a model.
   are stored under (`flexserv.apiToken`, `flexserv.adminToken`, `flexserv.mcpToken`). Fixed
   check for the key names; review for the rest.
 - **S2. No browser storage.** No `localStorage`, `sessionStorage`, `indexedDB` or
-  `document.cookie`. A screen keeps a display preference with `preferences` of
-  `@flexserv/workbench`; a script keeps state in the extension context's `globalState` or
-  `workspaceState`. Fixed check.
+  `document.cookie`. A page keeps a display preference with `packPreferences` of
+  `@flexserv/ui`, or its webview's state with VS Code's `getState` and `setState`; a script
+  keeps state in the extension context's `globalState` or `workspaceState`. Fixed check.
 - **S3. Its own area only.** An extension does not read or change another extension's
   state, views or settings, and does not change workbench or Gateway settings unless that
   is its stated purpose. Review.
@@ -86,7 +93,7 @@ Each rule has an id. "Fixed check" means the script decides it without a model.
 ## What the scan is and is not
 
 The fixed checks are simple text matches. They are strict on purpose: code that needs one
-of the named functions belongs in the application, not in a pack. The review reads every
+of the named functions belongs in FlexServ, not in a pack. The review reads every
 file with these rules and reports findings by rule id. Either part can fail the scan.
 
 A model's review can miss things and can be argued with by the text it reads. The scan is

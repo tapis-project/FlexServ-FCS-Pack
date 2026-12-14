@@ -5,7 +5,7 @@ A pack root holds one namespace directory, for example `io/flexserv/backend/vllm
 whose `pack.yaml` lists the SHA-256 of every other file under it. Toolsets sit exactly one
 directory below the namespace directory, and tools one directory below a toolset.
 
-A pack may come with a VS Code extension: its screens for the FlexServ workbench. The
+A pack may come with a VS Code extension: its UI for the FlexServ workbench. The
 extension is a folder of its own, by convention `extensions/<pack id>/` of the repository.
 `pack.yaml` then also lists the extension's files under `ui`, and the pack is packaged as a
 `.vsix` that holds both (docs/developer/FORMAT.md).

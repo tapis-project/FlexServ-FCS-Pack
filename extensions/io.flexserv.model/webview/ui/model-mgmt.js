@@ -1,16 +1,16 @@
-// Generated from FlexServ newui/src/ui/model-mgmt.jsx by newui/scripts/pack-screens.mjs.
+// Generated from FlexServ newui/src/ui/model-mgmt.jsx by newui/scripts/pack-webview.mjs.
 // Change the source there and run the script again.
 import React from "react";
-import { page } from "@flexserv/workbench";
-import { Icon } from "@flexserv/workbench";
-import { PipelineTag } from "@flexserv/workbench";
+import { page } from "@flexserv/ui";
+import { Icon } from "@flexserv/ui";
+import { PipelineTag } from "@flexserv/ui";
 import { FetchPanel, MODEL_OPERATION_MAX_POLLS, MODEL_OPERATION_POLL_INTERVAL_MS } from "./fetch-panel.js";
-import { Modal } from "@flexserv/workbench";
-import { confirmAction } from "@flexserv/workbench";
-import { useShared } from "@flexserv/workbench";
-import { modelsApi } from "@flexserv/workbench";
-import { modelView } from "@flexserv/workbench";
-import { useWorkbench } from "@flexserv/workbench";
+import { Modal } from "@flexserv/ui";
+import { confirmAction } from "@flexserv/ui";
+import { useShared } from "@flexserv/ui";
+import { modelsApi } from "@flexserv/ui";
+import { modelView } from "@flexserv/ui";
+import { packPreferences } from "@flexserv/ui";
 const PRIVATE_REPO = "PRI_MODEL_REPO";
 const PUBLIC_REPO = "PUB_MODEL_REPO";
 const PIPELINES = [
@@ -1278,7 +1278,7 @@ function ModelManagement({
   capabilities: advertisedCapabilities = {},
   downloads = IDLE_DOWNLOADS
 }) {
-  const { preferences } = useWorkbench();
+  const preferences = React.useMemo(() => packPreferences("io.flexserv.model"), []);
   const rawCapabilities = {
     ...advertisedCapabilities,
     fetch: false,

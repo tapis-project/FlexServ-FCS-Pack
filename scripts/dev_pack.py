@@ -9,8 +9,10 @@ version has a patch number from the clock, so every push is newer than the last 
 Gateway takes it as an upgrade. The copy is scanned with the fixed checks (its record says
 "unreviewed", so the site must not require a passing scan, as a development site does not),
 signed with your key and put into the watched directory under a temporary name, then
-renamed into place. The Gateway checks it, every rank loads it, and the workbench redraws
-its screens. With --watch it pushes again whenever a file of the pack or extension changes.
+renamed into place. The Gateway checks it, every rank loads it, and the workbench replaces
+the extension in place, without a page reload: its views draw again and its open tabs come
+back through their serializers. With --watch it pushes again whenever a file of the pack or
+extension changes.
 
 The working tree is never changed. The site must trust the key's publisher for the pack's
 namespace (`trusted_publishers` in its packs.yaml).
