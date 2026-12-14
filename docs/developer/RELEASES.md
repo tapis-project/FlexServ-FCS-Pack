@@ -1,5 +1,7 @@
 # Publish independent Pack releases
 
+The order of the three releases (FCS, then the packs, then the Gateway), step by step, and what is still missing before they run: `FlexServ/docs/RELEASE_FLOW.md`.
+
 The [v2 release contract (§§14–15)](../FCS-DESIGN-V2.md) assigns separate roles to the publisher, the approving site and the job bootstrap. A tag signs the inventory, the site approves its exact identity and primitive ceiling, and FAE pins the approved pack for each participating rank.
 
 The Pack workflow qualifies the release pack roots against the FCS commit identified by the
