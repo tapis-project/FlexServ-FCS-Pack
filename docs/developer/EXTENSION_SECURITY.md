@@ -76,7 +76,7 @@ Each rule has an id. "Fixed check" means the script decides it without a model.
   check for the key names; review for the rest.
 - **S2. No browser storage.** No `localStorage`, `sessionStorage`, `indexedDB` or
   `document.cookie`. A page keeps a display preference with `packPreferences` of
-  `@flexserv/ui`, or its webview's state with VS Code's `getState` and `setState`; a script
+  `@flexserv/ui`, or its webview's state with `savePageState` of `@flexserv/ui`; a script
   keeps state in the extension context's `globalState` or `workspaceState`. Fixed check.
 - **S3. Its own area only.** An extension does not read or change another extension's
   state, views or settings, and does not change workbench or Gateway settings unless that

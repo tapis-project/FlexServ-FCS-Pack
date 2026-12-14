@@ -130,6 +130,7 @@ What a page has:
 | --- | --- |
 | `mount(render)` | Draws the page. `render({ surface, state })` returns what to show; `surface` and `state` are what the extension passed to `showWebview`. A surface named `tab:...` is drawn as FlexServ's editor tabs are, any other as its side views. |
 | `useFlexServ()` | `{ models, backends, capabilities, rankKey, refresh(), notify(message, tone) }`, kept current by FlexServ. A page starts no polling of its own. |
+| `savePageState(values)` | Keeps what the page itself changed (a view angle, a selection) in its `state`: the extension's serializer gets it back after a new release and shows the page with it. |
 | `packPreferences(owner)` | `get(name)` and `set(name, value)` for display preferences under the pack's name. |
 | `confirmAction(message)`, `askText(message, value)` | VS Code's own modal question and input box. |
 | `Icon`, `Modal`, `PipelineTag`, `modelsApi`, ... | The Gateway page's components and API clients (`newui/src/runtime/api.js` in FlexServ lists them). |
@@ -152,7 +153,7 @@ be unloaded, so the workbench restarts the extension host without a page reload,
 restarts every extension. Write the extension to come back by itself:
 
 - a webview panel has a serializer (`registerWebviewPanelSerializer`), and its page keeps what
-  it needs in the `state` it was shown with, or in VS Code's `getState` and `setState`;
+  it needs in the `state` it was shown with and, for what it changes itself, `savePageState`;
 - a tree view provides its data again on activation;
 - a setting is read again on activation.
 

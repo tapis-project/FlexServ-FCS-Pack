@@ -1,14 +1,20 @@
 # Tutorial: a network view of the cluster
 
-You build one pack, `edu.example.network`, from nothing to a second release. It has tools
-that run on every FCS rank and a workbench screen that draws every node and every network
-joining them as a 3D scene. Along the way you use every step a pack goes through: scaffold,
-tools, screens, the edit-and-see loop, packaging, signing, the security scan, release,
-download, install through the Gateway, and a hot upgrade.
+You build one pack, `edu.example.network`, from nothing to a second release. It has tools that
+run on every FCS rank, and a workbench extension with a tree view of every node's network
+interfaces and a 3D scene of every node and every network joining them. Along the way you use
+every step a pack goes through: scaffold, tools, the extension, the edit-and-see loop,
+packaging, signing, the security scan, release, download, install through the Gateway, and a hot
+upgrade.
+
+The extension is a plain VS Code web extension: if you know how to write the UI part of one,
+you know most of this. FlexServ adds the `flexserv.core` dependency. Its API calls the ranks'
+tools with the operator's rights and shows pages drawn with FlexServ's own look
+([Writing a pack's UI](WRITING_A_PACK_UI.md)).
 
 This pack is not shipped: you build it. It was built once, exactly as written here, on a
 three-rank local stack (`FlexServ/run-local-with-fcs.sh` in hot pack mode), and checked by
-`FlexServ/newui/scripts/workbench-tutorial.mjs`.
+`FlexServ/newui/scripts/workbench-tutorial.mjs`, the hot upgrade included.
 
 What you need:
 
@@ -17,16 +23,10 @@ What you need:
   `XDG_STATE_HOME=<dir> FLEXSERV_LOCAL_PACK_DIR=<watched dir> ./run-local-with-fcs.sh` in
   FlexServ. Its site trusts the publisher `developer` (the local demo key,
   `<XDG_STATE_HOME>/flexserv/local-demo/publisher.ed25519`) for `edu.example.*` with the
-  ceiling `host: read`, does not require a scan for screens, and grants the local user
+  ceiling `host: read`, does not require a scan for extensions, and grants the local user
   `edu.example.*`.
 - On a real cluster, ask the site to do the same for your key: a `trusted_publishers` entry
   with `namespaces` and `ceiling` in its `packs.yaml` (FCS `docs/user_guide/PACKS.md`).
-
-Words used below: a **view** is a slot in the VS Code frame, declared in the extension's
-`package.json`; a **webview** is the frame VS Code puts in it, which FlexServ owns; a
-**screen** is the React component your pack supplies, drawn into that webview. The manifest,
-commands, menus and settings are ordinary VS Code extension work; the screen replaces the
-webview HTML an ordinary extension writes.
 
 ## 1. Create the pack; try it on the cluster
 
@@ -35,15 +35,20 @@ python3 scripts/new_pack.py edu.example.network --title Network --publisher deve
 python3 scripts/dev_pack.py packs/network --key <publisher key> --into <watched dir> --watch
 ```
 
-The scaffold writes `packs/network/` (the pack: one toolset `main` with a tool `hello`) and
-`extensions/edu.example.network/` (the extension: a **Network** container in the activity
-bar, one view, one screen). `dev_pack.py --watch` packages a new release of your working
-tree every time a file changes and drops it into the Gateway's watched directory; the
-Gateway checks it with FCS's own checks, every rank loads it, and the workbench redraws.
-Each push is a newer version (`1.0.<seconds>`), so it is always taken as an upgrade.
+The scaffold writes two folders:
 
-Open the workbench, choose **Network** in the activity bar, and press **Say hello**: one line
-per rank. If nothing appears, open **Packs** (administrators): the pack's bar says why.
+- `packs/network/`: the pack, with one toolset `main` and a tool `hello`;
+- `extensions/edu.example.network/`: the extension, with a **Network** container in the
+  activity bar, a tree view, two commands and an editor tab.
+
+`dev_pack.py --watch` packages a new release of your working tree every time a file changes
+and drops it into the Gateway's watched directory. The Gateway checks it with FCS's own
+checks, every rank loads it, and the workbench replaces the extension in place, without a page
+reload. Each push is a newer version (`1.0.<seconds>`), so it is always taken as an upgrade.
+
+Open the workbench and choose **Network** in the activity bar: one row per rank with its
+answer. Click a row and a tab shows the same rows, drawn with FlexServ's look. If nothing
+appears, open **Packs** (administrators): the pack's bar says why.
 
 ## 2. A tool that reads the node's interfaces
 
@@ -93,27 +98,249 @@ result:
   rdma_interface: "${{steps.info.network.shortcuts.rdma_interface}}"
 ```
 
-A toolset's `requires` is the most any of its tools may require; the site's ceiling for
-your publisher must cover it. Every file of a pack is listed in its `pack.yaml`; the
-development command refreshes that list in its copy, and for your own tree:
+A toolset's `requires` is the most any of its tools may require; the site's ceiling for your
+publisher must cover it. Every file of a pack is listed in its `pack.yaml`. The development
+command refreshes that list in its copy; for your own tree:
 
 ```bash
 python3 scripts/package_pack.py packs/network --refresh
 ```
 
-Call `edu.example.network.nodes.interfaces` from the **Tool Playground** on one rank and
-read its result.
+Call `edu.example.network.nodes.interfaces` from the **Tool Playground** on one rank and read
+its result.
 
-## 3. The view lists every node's networks
+## 3. The manifest: a tree view, commands, a menu and a setting
 
-The screen calls the tool on every rank through its handle: `useWorkbench().callTool(name,
-args)` answers one row per rank, `{ rank, node, status, output, error }`. A screen may
-call its own pack's tools, and other tools only if its manifest lists them under
-`flexserv.tools`.
+The extension's `package.json` declares what VS Code shows. Replace the scaffold's with:
+
+```json
+{
+  "name": "edu-example-network",
+  "publisher": "developer",
+  "displayName": "Network",
+  "description": "Every node of the cluster and every network that joins them: a tree view and a 3D scene.",
+  "version": "1.0.0",
+  "engines": {
+    "vscode": "^1.150.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "extensionDependencies": [
+    "flexserv.core"
+  ],
+  "browser": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        { "id": "edu-example-network-box", "title": "Network", "icon": "media/icon.svg" }
+      ]
+    },
+    "views": {
+      "edu-example-network-box": [
+        { "id": "edu.example.network.nodes", "name": "Network" }
+      ]
+    },
+    "commands": [
+      { "command": "edu.example.network.refresh", "title": "Refresh", "category": "Network", "icon": "$(refresh)" },
+      { "command": "edu.example.network.openScene", "title": "Open the Network Scene", "category": "Network", "icon": "$(globe)" }
+    ],
+    "menus": {
+      "view/title": [
+        { "command": "edu.example.network.refresh", "when": "view == edu.example.network.nodes", "group": "navigation" },
+        { "command": "edu.example.network.openScene", "when": "view == edu.example.network.nodes", "group": "navigation" }
+      ],
+      "view/item/context": [
+        { "command": "edu.example.network.openScene", "when": "view == edu.example.network.nodes && viewItem == node", "group": "inline" }
+      ]
+    },
+    "configuration": {
+      "title": "Network",
+      "properties": {
+        "edu.example.network.defaultLayer": {
+          "type": "string",
+          "default": "",
+          "description": "The network the scene shows first, as an IPv4 /24 such as 10.0.0.0/24. Empty: the first network."
+        }
+      }
+    }
+  },
+  "flexserv": {
+    "pack": "edu.example.network"
+  }
+}
+```
+
+- `views` puts the tree view `edu.example.network.nodes` in the Network container.
+- `commands` and `menus` give the view a Refresh and an Open button. `view/item/context` with
+  `"group": "inline"` also puts Open on each rank's row: `viewItem == node` matches the rows
+  the script marks with `contextValue = 'node'`.
+- `configuration` adds the setting of chapter 7.
+- Every id starts with the pack id (the view container takes the hyphenated id), and `flexserv`
+  holds only `pack`. The Gateway refuses an extension that breaks these rules.
+
+## 4. The script: the tree view lists every node's interfaces
+
+`extension.js` reads every rank's interfaces with `tools.call` of the FlexServ API, which
+answers one row per rank, `{ instance_id, rank, node, status, output, error }`. The tree shows
+one item per rank and, under it, each usable address of its interfaces. The Open command shows
+the scene (chapter 5) with the rank selected. Replace the scaffold's script with:
+
+```js
+// edu.example.network: the Network view lists the node of every rank and, under each, its network
+// interfaces; the scene tab (webview/main.js) draws every node and every network joining them in
+// 3D. Everything reaches the ranks through the FlexServ API of flexserv.core.
+'use strict';
+const vscode = require('vscode');
+
+const TOOL = 'edu.example.network.nodes.interfaces';
+const SCENE = 'edu.example.network.scene';
+// Loopback and link-local addresses join no two nodes.
+const usable = address => /^\d+\.\d+\.\d+\.\d+$/.test(address) && !address.startsWith('127.') && !address.startsWith('169.254.');
+
+function activate(context) {
+	const flexserv = vscode.extensions.getExtension('flexserv.core').exports;
+	const file = path => vscode.Uri.joinPath(context.extensionUri, 'webview', path);
+	const changed = new vscode.EventEmitter();
+	let nodes = [];   // [{ rank, hostname, interfaces, rdma_interface }], one per rank
+	let failure = null;
+	let scene = null; // the open scene tab: { panel }
+
+	/** Read every rank's interfaces; the tree and the scene show them. */
+	async function refresh() {
+		try {
+			const rows = await flexserv.tools.call(TOOL, {});
+			nodes = rows.filter(row => row.status === 'succeeded').map(row => ({ ...row.output, rank: row.rank }));
+			failure = null;
+		} catch (error) {
+			nodes = [];
+			failure = error.message;
+		}
+		changed.fire();
+		if (scene) void scene.panel.webview.postMessage({ type: 'nodes', nodes });
+	}
+
+	const tree = vscode.window.createTreeView('edu.example.network.nodes', {
+		treeDataProvider: {
+			onDidChangeTreeData: changed.event,
+			getChildren: entry => {
+				if (!entry) return failure ? [{ failure }] : nodes;
+				return (entry.interfaces || []).flatMap(item => (item.ip_addresses || []).filter(usable)
+					.map(address => ({ node: entry, item, address })));
+			},
+			getParent: entry => entry.node,
+			getTreeItem: entry => {
+				if (entry.failure) return new vscode.TreeItem(`The interfaces could not be read: ${entry.failure}`);
+				if (entry.item) {
+					const item = new vscode.TreeItem(`${entry.item.name} · ${entry.address}`);
+					item.description = (entry.item.interface_type || 'unknown') + (entry.node.rdma_interface === entry.item.name ? ' · RDMA' : '');
+					item.iconPath = new vscode.ThemeIcon('plug');
+					return item;
+				}
+				const item = new vscode.TreeItem(`rank ${entry.rank}`, vscode.TreeItemCollapsibleState.Collapsed);
+				item.id = `rank:${entry.rank}`;
+				item.description = entry.hostname;
+				item.iconPath = new vscode.ThemeIcon('server');
+				item.contextValue = 'node'; // the inline Open button (package.json, view/item/context)
+				return item;
+			},
+		},
+	});
+
+	/** Show the scene page in `panel` with `state`, and answer its messages. */
+	function show(panel, state) {
+		const connection = flexserv.showWebview(panel.webview, {
+			script: file('main.js'), styles: [file('style.css')], surface: `tab:${SCENE}`, state,
+		});
+		const messages = panel.webview.onDidReceiveMessage(message => {
+			// A node selected in the scene is selected in the tree too.
+			if (message?.type === 'select') {
+				const node = nodes.find(item => item.rank === message.rank);
+				if (node) void tree.reveal(node, { select: true, focus: false });
+			}
+			if (message?.type === 'refresh') void refresh();
+		});
+		scene = { panel };
+		panel.onDidDispose(() => { connection.dispose(); messages.dispose(); scene = null; });
+	}
+
+	const defaultLayer = () => vscode.workspace.getConfiguration('edu.example.network').get('defaultLayer') || null;
+
+	/** Open the scene, or show it, with `node` (from the tree) selected. */
+	function openScene(node) {
+		const focus = node?.rank ?? null;
+		if (scene) {
+			scene.panel.reveal();
+			void scene.panel.webview.postMessage({ type: 'focus', rank: focus });
+			return;
+		}
+		const panel = vscode.window.createWebviewPanel(SCENE, 'Network', vscode.ViewColumn.One, { retainContextWhenHidden: true });
+		panel.iconPath = new vscode.ThemeIcon('globe');
+		show(panel, { nodes, layer: defaultLayer(), focus });
+		firstRead();
+	}
+
+	// The interfaces are read when the tree or the scene is first shown, and on Refresh.
+	let asked = false;
+	function firstRead() { if (!asked) { asked = true; void refresh(); } }
+	context.subscriptions.push(
+		tree,
+		tree.onDidChangeVisibility(() => { if (tree.visible) firstRead(); }),
+		vscode.commands.registerCommand('edu.example.network.refresh', refresh),
+		vscode.commands.registerCommand('edu.example.network.openScene', openScene),
+		// The scene comes back after a new release with the state it saved (savePageState).
+		vscode.window.registerWebviewPanelSerializer(SCENE, {
+			async deserializeWebviewPanel(panel, saved) {
+				show(panel, saved?.state ?? { nodes, layer: defaultLayer(), focus: null });
+				firstRead();
+			},
+		}),
+		vscode.workspace.onDidChangeConfiguration(event => {
+			if (scene && event.affectsConfiguration('edu.example.network.defaultLayer')) {
+				void scene.panel.webview.postMessage({ type: 'layer', layer: defaultLayer() });
+			}
+		}),
+	);
+	if (tree.visible) firstRead();
+}
+
+function deactivate() { }
+
+module.exports = { activate, deactivate };
+```
+
+This is ordinary VS Code extension code: a tree data provider, commands, a webview panel
+with a serializer, a configuration listener. Two things are FlexServ's:
+
+- `flexserv.tools.call` reaches the ranks with the operator's MCP credential;
+- `flexserv.showWebview` shows the page, with its content security policy, FlexServ's style
+  sheet and theme.
+
+The serializer is what brings the scene back, as it was, when a new release replaces the
+extension (chapter 12).
+
+## 5. The scene page
+
+The page is the extension's own module, `webview/main.js`. It runs in a sandbox with no
+network access of its own, and imports three modules:
+
+- `react`;
+- `@flexserv/ui`: `mount`, which draws the page as FlexServ's own tabs are drawn, and
+  `savePageState`;
+- `@flexserv/webview`: `connect`, for messages to and from its extension and for the bridge.
+
+It is shown with the `state` the script passed: the nodes, the default network, and the
+rank to select. It talks with its extension in plain messages:
+
+- `nodes`, `focus` and `layer` arrive from the extension;
+- `select` and `refresh` go to it.
 
 Interfaces are grouped into networks by subnet: the /24 of each IPv4 address, leaving out
 loopback and link-local addresses. Several ranks may share one host, so a node is a rank.
-Add `extensions/edu.example.network/screens/networks.js`:
+`webview/networks.js`:
 
 ```js
 // Turning each node's interfaces into networks: interfaces on the same IPv4 /24 are one network.
@@ -144,10 +371,8 @@ export function networks(nodes) {
 }
 ```
 
-## 4. Nodes in four columns; one network as a web
-
-The scene needs no 3D library: a point is turned, tilted and divided by its distance. Add
-`screens/projection.js`:
+The scene needs no 3D library: a point is turned, tilted and divided by its distance.
+`webview/projection.js`:
 
 ```js
 // A small 3D projection, enough to draw the network layers without a 3D library.
@@ -174,29 +399,34 @@ export function nodePosition(index, count, spacing = 2) {
 }
 ```
 
-## 5 to 7. Layers, dragging, selection and style
+## 6. Layers, dragging, selection and style
 
-`screens/index.js` puts it together. The side view (`Summary`) lists the networks and opens
-the scene in an editor tab (`workbench.openTab` with a tab kind of your pack); the tab
-(`Network`) draws each network as a layer above the last, a web between the ranks on it.
-Dragging the background turns the scene; clicking a node or a link shows its addresses,
-fabric and RDMA. Links are drawn first and nodes over them, far things before near ones.
-For the first release, leave out the lines marked `Release 2`.
+`webview/main.js` puts it together. Each network is a layer above the last, drawn as a web
+between the ranks on it. The network chosen in the page's list is drawn strongly, the others
+faintly. Dragging the background turns the scene. Clicking a node or a link shows its
+addresses, fabric and RDMA, and selecting a node selects its rank in the tree. The view angle
+and the chosen network are kept with `savePageState`: the serializer gets them back.
+
+For the first release, leave out the lines marked `Release 2` and the `speeds` the scene is
+given.
 
 ```js
-// The Network view: every node FCS manages and every network that joins them, as a 3D scene.
-// Nodes stand in four columns; each network is a layer above the last, drawn as a web between
-// the nodes that have an interface on it. Drag to turn the scene; select a node or a link.
+// The Network scene: every node FCS manages and every network that joins them, in 3D. Nodes stand
+// in four columns; each network is a layer above the last, drawn as a web between the nodes that
+// have an interface on it. The chosen layer is drawn strongly, the others faintly. Drag to turn
+// the scene; select a node or a link to see its addresses. The extension sends the nodes; the
+// page tells it which node is selected.
 import React from "react";
-import { defineScreens, useWorkbench } from "@flexserv/workbench";
+import { mount, savePageState } from "@flexserv/ui";
+import { connect } from "@flexserv/webview";
 import { nodePosition, project } from "./projection.js";
 import { networks } from "./networks.js";
 
 const h = React.createElement;
+const extension = connect();
 const LAYER_GAP = 1.6;
 
-function Scene({ nodes, layers, selected, onSelect, speeds }) {
-  const [view, setView] = React.useState({ yaw: 0.6, pitch: 0.45 });
+function Scene({ nodes, layers, chosen, selected, onSelect, view, onTurn, speeds }) {
   const drag = React.useRef(null);
   const size = { width: 640, height: 420 };
   const camera = { ...view, scale: 70, distance: 12, ...size };
@@ -208,6 +438,7 @@ function Scene({ nodes, layers, selected, onSelect, speeds }) {
   };
   const shapes = [];
   layers.forEach((layer, index) => {
+    const dim = layer.subnet === chosen ? "" : " net-dim";
     // One mark per rank on this network, holding every interface it has there.
     const byRank = new Map();
     for (const member of layer.members) byRank.set(member.rank, [...(byRank.get(member.rank) || []), member]);
@@ -216,17 +447,16 @@ function Scene({ nodes, layers, selected, onSelect, speeds }) {
       for (let b = a + 1; b < stations.length; b += 1) {
         const from = at(stations[a][0].rank, index), to = at(stations[b][0].rank, index);
         const key = `${layer.subnet}:${stations[a][0].rank}-${stations[b][0].rank}`;
-        // Release 2: the tested network's links show their speed.
-        const speed = speeds?.subnet === layer.subnet
-          ? Math.min(speeds.of(stations[a]), speeds.of(stations[b])) : null;
+        // Release 2: the tested network's links show their speed, the slower end's.
+        const speed = speeds?.subnet === layer.subnet ? Math.min(speeds.of(stations[a]), speeds.of(stations[b])) : null;
         if (speed != null) {
           shapes.push({ depth: (from.depth + to.depth) / 2, element: h("text", {
             key: `${key}:speed`, x: (from.x + to.x) / 2 + 4, y: (from.y + to.y) / 2, className: "net-speed",
           }, Number.isFinite(speed) ? `${speed} Mb/s` : "unknown") });
         }
         shapes.push({ depth: (from.depth + to.depth) / 2, element: h("line", {
-          key, x1: from.x, y1: from.y, x2: to.x, y2: to.y, className: selected?.key === key ? "net-link net-selected" : "net-link",
-          "data-layer": index, onClick: () => onSelect({ key, kind: "link", layer, members: [...stations[a], ...stations[b]] }),
+          key, x1: from.x, y1: from.y, x2: to.x, y2: to.y, className: `net-link${dim}${selected?.key === key ? " net-selected" : ""}`,
+          onClick: () => onSelect({ key, layer, members: [...stations[a], ...stations[b]] }),
         }) });
       }
     }
@@ -235,15 +465,16 @@ function Scene({ nodes, layers, selected, onSelect, speeds }) {
       const key = `${layer.subnet}:${members[0].rank}`;
       shapes.push({ depth: point.depth, element: h("circle", {
         key, cx: point.x, cy: point.y, r: 7,
-        className: `net-node${members.some(member => member.rdma) ? " net-rdma" : ""}${selected?.key === key ? " net-selected" : ""}`,
-        "data-layer": index, role: "button", "aria-label": `${members[0].node} on ${layer.subnet}`,
-        onClick: () => onSelect({ key, kind: "node", layer, members }),
+        className: `net-node${dim}${members.some(member => member.rdma) ? " net-rdma" : ""}${selected?.key === key ? " net-selected" : ""}`,
+        role: "button", "aria-label": `${members[0].node} on ${layer.subnet}`,
+        onClick: () => onSelect({ key, layer, members, rank: members[0].rank }),
       }) });
     }
   });
   // Links first, then nodes, so a node is never hidden under a link; within each, far things
   // first, so near things are drawn over them.
-  shapes.sort((left, right) => (left.element.type === "circle") - (right.element.type === "circle") || right.depth - left.depth);
+  const order = shape => ({ line: 0, text: 1, circle: 2 })[shape.element.type];
+  shapes.sort((left, right) => order(left) - order(right) || right.depth - left.depth);
   return h("svg", {
     className: "net-scene", viewBox: `0 0 ${size.width} ${size.height}`, role: "img", "aria-label": "Network layers",
     // Dragging the background turns the scene; a click on a node or a link selects it.
@@ -255,7 +486,7 @@ function Scene({ nodes, layers, selected, onSelect, speeds }) {
     onPointerMove: event => {
       if (!drag.current) return;
       const { x, y, view: start } = drag.current;
-      setView({ yaw: start.yaw + (event.clientX - x) / 150, pitch: Math.max(-1.4, Math.min(1.4, start.pitch + (event.clientY - y) / 150)) });
+      onTurn({ yaw: start.yaw + (event.clientX - x) / 150, pitch: Math.max(-1.4, Math.min(1.4, start.pitch + (event.clientY - y) / 150)) });
     },
     onPointerUp: () => { drag.current = null; },
   }, shapes.map(shape => shape.element));
@@ -263,103 +494,116 @@ function Scene({ nodes, layers, selected, onSelect, speeds }) {
 
 function Details({ selected }) {
   if (!selected) return h("p", { className: "net-hint" }, "Select a node or a link to see its addresses, fabric and RDMA.");
-  const row = member => h("li", { key: member.address }, `${member.node} · ${member.name} · ${member.address} · ${member.type} · RDMA ${member.rdma ? "yes" : "no"}`);
+  const row = member => h("li", { key: `${member.rank}:${member.address}` },
+    `${member.node} · ${member.name} · ${member.address} · ${member.type} · RDMA ${member.rdma ? "yes" : "no"}`);
   return h("div", { className: "net-details", "aria-label": "Selection" },
     h("strong", null, selected.layer.subnet),
     h("ul", null, selected.members.map(row)));
 }
 
-// Reads every rank's interfaces once; both screens use it.
-function useNodes() {
-  const workbench = useWorkbench();
-  const [state, setState] = React.useState({ nodes: null, error: null });
-  React.useEffect(() => {
-    workbench.callTool("edu.example.network.nodes.interfaces", {})
-      .then(rows => setState({ nodes: rows.filter(row => row.status === "succeeded").map(row => ({ ...row.output, rank: row.rank })), error: null }))
-      .catch(reason => setState({ nodes: null, error: String(reason.message || reason) }));
-  }, []);
-  return state;
-}
-
-// The side view: what was found, and the way into the scene.
-function Summary() {
-  const workbench = useWorkbench();
-  const { nodes, error } = useNodes();
-  if (error) return h("p", { role: "alert" }, error);
-  if (!nodes) return h("p", null, "Reading the nodes' interfaces…");
-  const layers = networks(nodes);
-  return h("section", { className: "net-view", "aria-label": "Network summary" },
-    h("p", { className: "net-hint" }, `${nodes.length} nodes · ${layers.length} networks`),
-    h("ul", { className: "net-list" }, layers.map(layer => h("li", { key: layer.subnet },
-      `${layer.subnet}: ${new Set(layer.members.map(member => member.rank)).size} nodes`))),
-    h("button", { type: "button", className: "btn", onClick: () => workbench.openTab({
-      id: "edu.example.network.scene", label: "Network", kind: "edu.example.network.scene", icon: "globe",
-    }) }, "Open the network scene"));
-}
-
-// The editor tab: the scene, the selection, and the link speed test of one network.
-function Network() {
-  const workbench = useWorkbench();
-  const { nodes, error } = useNodes();
+function Network({ initial }) {
+  const [nodes, setNodes] = React.useState(initial?.nodes || []);
+  // What the page changes itself is saved, so that the scene comes back as it was after a new release.
+  const [view, setView] = React.useState(initial?.view || { yaw: 0.6, pitch: 0.45 });
+  const [chosen, setChosen] = React.useState(initial?.chosen ?? initial?.layer ?? null);
   const [selected, setSelected] = React.useState(null);
+  const [focus, setFocus] = React.useState(initial?.focus ?? null);
   const [speeds, setSpeeds] = React.useState(null); // Release 2
-  if (error) return h("p", { role: "alert" }, error);
-  if (!nodes) return h("p", null, "Reading the nodes' interfaces…");
+  const [failure, setFailure] = React.useState(null); // Release 2
+  React.useEffect(() => { savePageState({ view, chosen }); }, [view, chosen]);
+  React.useEffect(() => extension.onMessage(message => {
+    if (message?.type === "nodes") setNodes(message.nodes);
+    if (message?.type === "focus") setFocus(message.rank);
+    if (message?.type === "layer" && message.layer) setChosen(message.layer);
+  }), []);
   const layers = networks(nodes);
-  const layer = selected?.layer || layers[0];
-  // Release 2: read every interface's negotiated speed and keep the tested network's.
+  const layer = layers.find(item => item.subnet === chosen) || layers[0];
+  // A node chosen in the tree is selected on the chosen network.
+  React.useEffect(() => {
+    if (focus == null || !layer) return;
+    const members = layer.members.filter(member => member.rank === focus);
+    if (members.length) setSelected({ key: `${layer.subnet}:${focus}`, layer, members, rank: focus });
+  }, [focus, layer?.subnet, nodes]);
+  // Release 2: read every interface's negotiated speed on every rank, through the bridge, and
+  // keep the chosen network's.
   const test = async () => {
-    const rows = await workbench.callTool("edu.example.network.nodes.link_speed", {});
-    // The speed of a rank's interface with an address on the tested network.
+    let rows;
+    try {
+      rows = await extension.call("tools.call", { name: "edu.example.network.nodes.link_speed", args: {} });
+      setFailure(null);
+    } catch (error) {
+      // A new tool is callable once the Gateway's catalog lists it, seconds after the release is active.
+      setFailure(error.message);
+      return;
+    }
     const byAddress = new Map();
-    for (const row of rows.filter(row => row.status === "succeeded")) {
+    for (const row of rows.filter(item => item.status === "succeeded")) {
       for (const item of row.output.interfaces || []) {
         for (const address of item.ip_addresses || []) byAddress.set(`${row.rank}:${address}`, item.link_speed_mbps ?? NaN);
       }
     }
     setSpeeds({ subnet: layer.subnet, of: members => Math.max(...members.map(member => byAddress.get(`${member.rank}:${member.address}`) ?? NaN)) });
   };
+  const select = item => {
+    setSelected(item);
+    if (item.rank != null) extension.post({ type: "select", rank: item.rank });
+  };
+  if (!nodes.length) {
+    return h("section", { className: "net-view", "aria-label": "Network" },
+      h("p", { className: "net-hint" }, "No node has reported its interfaces yet."),
+      h("button", { type: "button", className: "btn", onClick: () => extension.post({ type: "refresh" }) }, "Read again"));
+  }
   return h("section", { className: "net-view", "aria-label": "Network" },
     h("p", { className: "net-hint" }, `${nodes.length} nodes · ${layers.length} networks · drag to turn`),
-    // Release 2: the test button.
-    layer && h("button", { type: "button", className: "btn", onClick: test }, `Test link speed of ${layer.subnet}`),
-    h(Scene, { nodes, layers, selected, onSelect: setSelected, speeds }),
-    // Release 2: each interface's speed on the tested network.
+    h("div", { className: "net-bar" },
+      h("label", null, "Network ",
+        h("select", { value: layer?.subnet || "", onChange: event => setChosen(event.target.value) },
+          layers.map(item => h("option", { key: item.subnet, value: item.subnet }, item.subnet)))),
+      h("button", { type: "button", className: "btn btn-sm", onClick: () => extension.post({ type: "refresh" }) }, "Read again"),
+      // Release 2: the test button.
+      layer && h("button", { type: "button", className: "btn btn-sm", onClick: test }, `Test link speed of ${layer.subnet}`)),
+    h(Scene, { nodes, layers, chosen: layer?.subnet, selected, onSelect: select, view, onTurn: setView, speeds }),
+    // Release 2: a failed test, and each interface's speed on the tested network.
+    failure && h("p", { role: "alert" }, failure),
     speeds && h("ul", { className: "net-list", "aria-label": "Link speeds" },
       layers.find(item => item.subnet === speeds.subnet).members.map(member => h("li", { key: `${member.rank}:${member.address}` },
         `${member.node} · ${member.address} · ${Number.isFinite(speeds.of([member])) ? `${speeds.of([member])} Mb/s` : "unknown"}`))),
     h(Details, { selected }));
 }
 
-export default defineScreens({
-  contract: 1,
-  screens: { "edu.example.network.main": Summary },
-  tabs: { "edu.example.network.scene": Network },
-});
+mount(({ state }) => h(Network, { initial: state }));
 ```
 
-The style sheet loads into your pack's surfaces only and follows the workbench theme
-through its colour variables. `screens/style.css`:
+The style sheet is the extension's own, passed to `showWebview` as `styles`, and follows the
+workbench theme through FlexServ's colour variables. `webview/style.css`:
 
 ```css
-/* The Network view follows the workbench theme through its colour variables. */
-.net-view { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
-.net-scene { width: 100%; height: auto; cursor: grab; touch-action: none; user-select: none; }
+/* The Network scene follows the workbench theme through FlexServ's colour variables. */
+.net-view { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+.net-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.net-scene { width: 100%; height: auto; max-height: 70vh; cursor: grab; touch-action: none; user-select: none; }
+.net-layer { fill: none; stroke: var(--border); stroke-dasharray: 3 3; }
 .net-link { stroke: var(--accent); stroke-width: 1.5; opacity: 0.7; cursor: pointer; }
-.net-node { fill: var(--surface, #fff); stroke: var(--text, #222); stroke-width: 1.5; cursor: pointer; }
+.net-dim { opacity: 0.2; }
+.net-node { fill: var(--bg-elevated); stroke: var(--text); stroke-width: 1.5; cursor: pointer; }
 .net-rdma { fill: var(--accent); }
-.net-selected { stroke: var(--danger, #c0392b); stroke-width: 3; opacity: 1; }
+.net-selected { stroke: var(--danger); stroke-width: 3; opacity: 1; }
 .net-hint { margin: 0; color: var(--text-muted); font-size: 12px; }
-.net-details ul { margin: 4px 0 0; padding-left: 18px; font-size: 12px; }
-.net-scene { max-height: 70vh; }
-.net-list { margin: 0; padding-left: 18px; font-size: 12px; }
+.net-details ul, .net-list { margin: 4px 0 0; padding-left: 18px; font-size: 12px; }
 .net-speed { fill: var(--text-muted); font-size: 11px; pointer-events: none; }
 ```
 
-The screen names its tab kind under `tabs` in `defineScreens`, every name starting with the
-pack id. Pack screens import only `react`, `@flexserv/workbench` and their own files, and
-ship as readable source (`docs/developer/EXTENSION_SECURITY.md`); the fixed checks run on
-every push.
+A page imports only `react`, `@flexserv/ui`, `@flexserv/webview` and its own files, is shown
+only through `showWebview`, and ships as readable source ([security rules](EXTENSION_SECURITY.md)).
+The fixed checks run on every push.
+
+## 7. A setting for the default network
+
+`edu.example.network.defaultLayer` in `package.json` (chapter 3) is an ordinary VS Code
+setting: it appears in the settings editor (**Preferences: Open User Settings**, then search for
+`edu.example.network`). The script passes it to the scene when the scene opens, and sends it
+again when it changes (`onDidChangeConfiguration`). Set it to one of your networks, such as
+`192.168.1.0/24`, and open the scene: that network is the chosen one.
 
 ## 8. Package, sign, scan and release
 
@@ -373,12 +617,12 @@ python3 scripts/release_packs.py --source packs --output dist \
     --signing-key <publisher key.pem> --scan-reports scan-reports
 ```
 
-`release_packs.py` signs a pack with screens only if its report passed for exactly those
-files under today's rules; it writes the report into the extension as `scan.json`, lists it
-in the signed inventory, and writes `dist/network-pack.vsix`, the report beside it, and `dist/release-assets.sha256`, the
-checksums of every asset. In this repository the release workflow does
-these steps on a `pack-v*` tag (`docs/developer/RELEASES.md`). Publish the files of `dist/`
-as release assets.
+`release_packs.py` signs a pack with an extension only if its report passed for exactly those
+files under today's rules. It writes the report into the extension as `scan.json` and lists it
+in the signed inventory. It then writes `dist/network-pack.vsix`, the report beside it, and
+`dist/release-assets.sha256` with the checksums of every asset. In this repository the release
+workflow does these steps on a `pack-v*` tag (`docs/developer/RELEASES.md`). Publish the files
+of `dist/` as release assets.
 
 ## 9. Download and verify
 
@@ -392,8 +636,8 @@ shasum -a 256 -c release-assets.sha256 --ignore-missing
 As an administrator, open **Packs** in the workbench and drop `network-pack.vsix` into the
 pool (or `POST /admin/packs?filename=network-pack.vsix` with the admin credential). The
 Gateway checks it against the site and the packs in use, every rank fetches it and loads it,
-and its bar turns **Active** with "3 of 3 ranks". The Gateway publishes the screens only if
-the scan record passed under rules the site accepts.
+and its bar turns **Active** with "3 of 3 ranks". The Gateway publishes the extension only if
+the scan record passed under rules the site accepts, and the workbench adds it in place.
 
 ## 11. Second release: link speed
 
@@ -424,9 +668,13 @@ result:
   interfaces: "${{steps.info.network.data}}"
 ```
 
-Put back the lines marked `Release 2` in `screens/index.js`: a **Test link speed** button
-for the selected network, and the speed on each link of that layer. Raise the version in
-`pack.yaml` and `package.json`:
+Put back the lines marked `Release 2` in `webview/main.js`. They add a **Test link speed**
+button for the chosen network, the speed on each link of that layer, and a list of each
+interface's speed. The page calls the new tool itself, through the bridge:
+`connect().call("tools.call", { name, args })` answers the same rows as the script's
+`tools.call`.
+
+Raise the version in `pack.yaml` and `package.json`:
 
 ```bash
 python3 scripts/package_pack.py packs/network --refresh --version 1.1.0
@@ -437,9 +685,15 @@ and set `"version": "1.1.0"` in `extensions/edu.example.network/package.json`.
 ## 12. Install the new release: the hot upgrade
 
 Release and install as in chapters 8 to 10. Calls running on 1.0 finish on it; new calls use
-1.1. Because the manifest changed (its version), the workbench reloads the page, keeping open
-tabs and credentials; a release that changes only screens is swapped in place. **Reload** on
-the pack's bar loads it anew on every rank and redraws its screens without a page reload.
+1.1. The workbench replaces the extension in place, without a page reload:
+
+- the Network view draws again;
+- the scene tab stays open and comes back on the new release, with its view angle and chosen
+  network (the serializer and `savePageState`), now with the **Test link speed** button.
+
+A new tool is callable once the Gateway's catalog lists it, a few seconds after the release is
+active; until then the page shows the Gateway's answer, and pressing the button again works.
+**Reload** on the pack's bar in **Packs** loads it anew on every rank in the same way.
 
 Interface details come from Linux system files. On a Mac (the local stack) the fabric type is
 what macOS reports and the link speed is "unknown".
