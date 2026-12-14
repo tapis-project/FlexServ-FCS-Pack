@@ -6,6 +6,8 @@ import { Icon } from "@flexserv/workbench";
 import { PipelineTag } from "@flexserv/workbench";
 import { FetchPanel, MODEL_OPERATION_MAX_POLLS, MODEL_OPERATION_POLL_INTERVAL_MS } from "./fetch-panel.js";
 import { Modal } from "@flexserv/workbench";
+import { confirmAction } from "@flexserv/workbench";
+import { useShared } from "@flexserv/workbench";
 import { modelsApi } from "@flexserv/workbench";
 import { modelView } from "@flexserv/workbench";
 import { useWorkbench } from "@flexserv/workbench";
@@ -1151,9 +1153,9 @@ const IDLE_DOWNLOADS = Object.freeze({ session: null, items: [], active: false, 
 } });
 const liveDownload = (detail) => Boolean(detail) && !detail.done;
 function useModelDownload({ enabled, onRefresh }) {
-  const [download, setDownload] = React.useState(null);
-  const [stored, setStored] = React.useState([]);
-  const [removing, setRemoving] = React.useState(null);
+  const [download, setDownload] = useShared("io.flexserv.model.download", null);
+  const [stored, setStored] = useShared("io.flexserv.model.stored", []);
+  const [removing, setRemoving] = useShared("io.flexserv.model.removing", null);
   const starting = React.useRef(false);
   const downloadId = enabled && !download?.detail?.done && !download?.error ? download?.detail?.request_id : null;
   const refreshRef = React.useRef(onRefresh);
@@ -1404,8 +1406,8 @@ function ModelManagement({
     if (sessionDownloadId) setOpenDownload(sessionDownloadId);
   }, [sessionDownloadId]);
   const openDownloadView = packDownloads.find((view) => view.requestId === openDownload);
-  const downloadAction = (action, view) => {
-    if (action === "discard" && !confirm(`Delete the unfinished download of ${view.id}? Its partial files are removed.`)) return;
+  const downloadAction = async (action, view) => {
+    if (action === "discard" && !await confirmAction(`Delete the unfinished download of ${view.id}? Its partial files are removed.`)) return;
     void Promise.resolve(downloads[action]?.(view.requestId)).catch((error) => notify?.(error.message, "error"));
   };
   const downloadRows = packDownloads.length > 0 && packDownloads.map((view) => React.createElement(
@@ -1495,7 +1497,7 @@ function ModelManagement({
       setDragging(null);
       return;
     }
-    if (globalThis.confirm?.(`Copy ${source.model.id} to ${targetRepo === PRIVATE_REPO ? "private" : "public"} storage?`) === false) {
+    if (!await confirmAction(`Copy ${source.model.id} to ${targetRepo === PRIVATE_REPO ? "private" : "public"} storage?`)) {
       setDragging(null);
       return;
     }
@@ -1532,7 +1534,7 @@ function ModelManagement({
     const question = cached ?
       `Delete ${model.id} from the Hugging Face cache? Every cached revision of it is removed. This cannot be undone.` :
         `Delete ${model.id}? This cannot be undone.`;
-    if (globalThis.confirm?.(question) === false) return;
+    if (!await confirmAction(question)) return;
     setBusyModelId(model.id);
     setDeletion({ id: model.id, done: false });
     try {

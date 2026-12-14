@@ -35,4 +35,4 @@ ui:
   "screens/index.js": 97fe9335e294c66a7713001547f2e2adfa306be69737b5b133d39af8f943fe78
   "screens/ui/fetch-panel.js": 2ccd36ea7d5633b7702ef533c0b792b0ed6ed7de3fb665d417c90e53f832964c
   "screens/ui/model-catalog.js": b2ddefc56a9cbc07369ec2c3dbc85628b17e4c64b5beb9bfd4d1c9f6512bbfa4
-  "screens/ui/model-mgmt.js": cf6bc694924d4a8b2a587a6f0c661dd5f5818ca255935662008b5084635ee1f0
+  "screens/ui/model-mgmt.js": 54cfa33f883412d28eabbcf98d35b9bd790a047bd9b6cd1961335a13481f28c7
