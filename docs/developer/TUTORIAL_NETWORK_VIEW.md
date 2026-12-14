@@ -532,7 +532,7 @@ function Network({ initial }) {
       rows = await extension.call("tools.call", { name: "edu.example.network.nodes.link_speed", args: {} });
       setFailure(null);
     } catch (error) {
-      // A new tool is callable once the Gateway's catalog lists it, seconds after the release is active.
+      // The Gateway's answer, such as a tool this caller may not use, is shown in place of the table.
       setFailure(error.message);
       return;
     }
@@ -691,8 +691,8 @@ Release and install as in chapters 8 to 10. Calls running on 1.0 finish on it; n
 - the scene tab stays open and comes back on the new release, with its view angle and chosen
   network (the serializer and `savePageState`), now with the **Test link speed** button.
 
-A new tool is callable once the Gateway's catalog lists it, a few seconds after the release is
-active; until then the page shows the Gateway's answer, and pressing the button again works.
+A new tool is callable as soon as the release is shown active: the Gateway reads each rank's
+tool catalog again the moment the rank has loaded the new release.
 **Reload** on the pack's bar in **Packs** loads it anew on every rank in the same way.
 
 Interface details come from Linux system files. On a Mac (the local stack) the fabric type is
