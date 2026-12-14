@@ -669,8 +669,7 @@ trusts, when you install it.
 ## 10. Install it through the Gateway
 
 As an administrator, open **Packs** in the workbench and drop `network-pack.vsix` onto
-**Activated Packs**, or choose it with **Install Packs…** in the view's title (the file picker
-opens in Chromium-based browsers; elsewhere, drop the file), or
+**Activated Packs**, or choose it with **Install Packs…** in the view's title, or
 `POST /admin/packs?filename=network-pack.vsix` with the admin credential. The Gateway checks it
 against the site and the packs in use, every rank fetches it and loads it, and its row reads
 **Active** with "3 of 3 ranks". The Gateway publishes the extension only if
