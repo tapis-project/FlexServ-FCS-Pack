@@ -16,7 +16,7 @@ packaging lists it under `ui` and the publisher's signature covers it. The Gatew
 there before it publishes the extension (the site's `scan` rule in packs.yaml). `scan.json`
 is never one of the files a scan reads.
 
-Usage: scan_extension.py [--source packs] [--output scan-reports] [--no-review] [--into]
+Usage: scan_extension.py [--source <directory of pack roots>] [--output scan-reports] [--no-review] [--into]
 
 The review needs the `anthropic` package and credentials for the Claude API
 (`ANTHROPIC_API_KEY`, or a profile from `ant auth login`).
@@ -30,7 +30,7 @@ import re
 import secrets
 import sys
 
-from package_pack import default_extension, digests, identity
+from package_pack import default_extension, digests, identity, released_roots
 
 GUIDELINES = Path(__file__).resolve().parents[1] / "docs/developer/EXTENSION_SECURITY.md"
 MODEL = "claude-opus-5-5"
@@ -281,14 +281,16 @@ def require_pass(report, folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--source", type=Path, default=Path("packs"))
+    parser.add_argument("--source", type=Path, help="scan only the pack roots in this directory; default: every pack a release publishes")
     parser.add_argument("--output", type=Path, default=Path("scan-reports"), help="one <pack id>.json per extension")
     parser.add_argument("--no-review", action="store_true", help="fixed checks only; such a report cannot be signed on")
     parser.add_argument("--into", action="store_true", help="also write each report into its extension as scan.json")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     failed = False
-    for root in sorted(path for path in args.source.iterdir() if path.is_dir()):
+    roots = (sorted(path for path in args.source.iterdir() if path.is_dir()) if args.source
+             else [root for _, root, _ in released_roots(Path(__file__).resolve().parents[1])])
+    for root in roots:
         pack_id = identity(root)[1]["id"]
         folder = default_extension(root, pack_id)
         if folder is None:

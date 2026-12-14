@@ -21,8 +21,24 @@ The signer covers the exact bytes of each checked-in `pack.yaml`. Each release Z
 contains the 64-byte detached signature as `pack.sig` next to the inventory. The
 inventory lists each other payload file and its SHA-256. ZIP file modes are 0755 for
 a tool's `bin/` entries and 0644 for data. Each archive has a whole-file SHA-256 sidecar.
-`pack-source.json` records the source commit, pack ids and versions. `release-assets.sha256`
-covers the published assets.
+`release-assets.sha256` covers the published assets.
+
+A release publishes three groups, listed in `pack-source.json` with the source commit and, per
+asset file name, the pack id, version and publisher:
+
+| Group | Source | Asset name | Publisher |
+| --- | --- | --- | --- |
+| `packs`, the official packs | each root under `packs/` | `<root>-pack.zip`, or `.vsix` with an extension | `TACC` |
+| `examples` | `examples/tapis-upload/pack` | `<pack id>.zip` | `FlexServ tutorial` |
+| `tutorials` | `examples/arithmetic/four-additions`, `examples/arithmetic/composition`, `examples/network-view/packs/network` | `<pack id>.zip`, or `.vsix` (`edu.example.network.vsix`) | `FlexServ tutorial` |
+
+The list of examples and tutorials is `RELEASED_EXAMPLES` and `RELEASED_TUTORIALS` in
+`scripts/package_pack.py`. The same key signs all three groups. A site that runs an example or
+tutorial trusts the `FlexServ tutorial` publisher with the release's public key and approves
+the pack with the ceiling its example site shows (`examples/*/site/packs.yaml`). Qualification
+loads each example and tutorial beside the official packs, from its source and from its signed
+archive, at a site that approves it that way, and the tag's extension scan covers the
+tutorial's extension too.
 
 Pull-request jobs in both repositories sign the test archives with a new temporary key and verify the same site policy, namespace ceilings and effective connection fingerprints.
 

@@ -84,9 +84,26 @@ class ReleasePacks(unittest.TestCase):
             source = json.loads((Path(directory) / 'pack-source.json').read_text())
             self.assertEqual(source['commit'], 'a' * 40)
             self.assertEqual(
-                {pack: value['id'] for pack, value in source['packs'].items()},
+                {pack.rsplit('.', 1)[0]: value['id'] for pack, value in source['packs'].items()},
                 {f'{root}-pack': namespace.replace('/', '.') for root, namespace in NAMESPACES.items()},
             )
+            self.assertEqual((source['examples'], source['tutorials']), ({}, {}))
+
+    def test_a_release_also_publishes_the_examples_and_tutorials_under_their_pack_ids(self):
+        extras = release.released_extras(ROOT)
+        with tempfile.TemporaryDirectory() as directory:
+            outputs = release.build(PACKS, Path(directory), 'a' * 40, extras=extras)
+            source = json.loads((Path(directory) / 'pack-source.json').read_text())
+        self.assertEqual({group: {name: value['id'] for name, value in source[group].items()}
+                          for group in ('examples', 'tutorials')}, {
+            'examples': {'io.flexserv.example.tapis_upload.zip': 'io.flexserv.example.tapis_upload'},
+            'tutorials': {
+                'io.flexserv.tutorial.zip': 'io.flexserv.tutorial',
+                'io.flexserv.example.composite.arithmetic.zip': 'io.flexserv.example.composite.arithmetic',
+                'edu.example.network.vsix': 'edu.example.network',
+            },
+        })
+        self.assertEqual(len(outputs), len(NAMESPACES) + len(extras))
 
     def test_signing_an_extension_needs_a_passing_scan_of_the_same_files(self):
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey

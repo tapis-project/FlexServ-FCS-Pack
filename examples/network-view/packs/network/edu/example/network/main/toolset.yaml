@@ -1,0 +1,8 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Toolset
+metadata: { version: 1.0.0, description: "Network: the pack's first tools." }
+spec:
+  uses_sets: {}
+runtime:
+  visible: true
+  requires: { host: read }   # the most any tool here may require

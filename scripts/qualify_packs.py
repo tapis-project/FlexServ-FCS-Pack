@@ -16,7 +16,7 @@ from zipfile import ZipFile
 
 import yaml
 
-from package_pack import PACK_FILE, archive_name, check, namespace_dir, package
+from package_pack import PACK_FILE, archive_name, check, namespace_dir, package, released_extras
 
 
 REPOSITORY = Path(__file__).resolve().parents[1]
@@ -350,6 +350,47 @@ def qualify_signed(fcs, roots, archives, publisher_key, temp, export_contracts=N
 
 
 
+def example_ceilings():
+    """The ceilings the examples' own sites grant their packs, by pack id."""
+    ceilings = {}
+    for site in sorted(REPOSITORY.glob("examples/*/site/packs.yaml")):
+        ceilings.update({entry["id"]: entry["ceiling"] for entry in yaml.safe_load(site.read_text())["packs"]})
+    return ceilings
+
+
+def qualify_released_extras(fcs, roots, archives, publisher_key, temp):
+    """Load each released example and tutorial in FCS beside the official packs `roots` (an
+    example may call their tools): from its source and from its archive, and with an approved
+    signature at a site that trusts its publisher with the release key."""
+    ceilings = {**yaml.safe_load((FIXTURE_SITE / "pack-ceilings.yaml").read_text()), **example_ceilings()}
+    official = [(root, check(root), hashlib.sha256((root / namespace_dir(root) / PACK_FILE).read_bytes()).hexdigest())
+                for root in roots]
+    official_archives = [released(archives, root.name) for root in roots]
+    for group, root, filename in released_extras(REPOSITORY):
+        document = check(root)
+        digest = hashlib.sha256((root / namespace_dir(root) / PACK_FILE).read_bytes()).hexdigest()
+        archive = archives / filename
+        if not archive.is_file():
+            raise ValueError(f"The release lacks {filename}")
+        pins = [item[2] for item in official] + [digest]
+        if registry(fcs, [*roots, root], pins) != registry(fcs, [*official_archives, archive], pins):
+            raise ValueError(f"The directory and archive manifests differ for {filename}")
+        site = temp / f"site-{document['id']}"
+        shutil.copytree(FIXTURE_SITE, site)
+        approved = [{"id": item["id"], "version": item["version"], "sha256": pin, "publisher": item["publisher"],
+                     "ceiling": ceilings.get(item["id"], {})} for _, item, pin in official + [(root, document, digest)]]
+        (site / "packs.yaml").write_text(yaml.safe_dump({
+            "trusted_publishers": {name: {"ed25519": publisher_key} for name in {item["publisher"] for item in approved}},
+            "packs": approved,
+        }, sort_keys=False))
+        report = json.loads(subprocess.check_output(
+            [str(fcs), "pack", "lint", *map(str, official_archives), str(archive), "--site", str(site)]))
+        resolved = next(pack for pack in report["packs"] if pack["id"] == document["id"])
+        if resolved["trust"] != "site-approved-signature":
+            raise ValueError(f"{filename} did not load with an approved signature")
+        print(f"{group} {filename}: {document['id']} {document['version']}, signed by {document['publisher']}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fcs", required=True, type=Path, help="Public fcs executable for lint, discovery and calls")
@@ -372,7 +413,10 @@ def main():
             archives.mkdir()
             for root in roots:
                 package(root, released(archives, root.name), signing_key=key)
+            for _, root, filename in released_extras(REPOSITORY):
+                package(root, archives / filename, signing_key=key)
         qualify_signed(fcs, roots, archives, publisher_key, temp, args.export_contracts)
+        qualify_released_extras(fcs, roots, archives, publisher_key, temp)
 
 
 if __name__ == "__main__":

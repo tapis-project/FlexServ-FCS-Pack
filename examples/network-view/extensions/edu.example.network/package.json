@@ -1,0 +1,58 @@
+{
+  "name": "edu-example-network",
+  "publisher": "developer",
+  "displayName": "Network",
+  "description": "Every node of the cluster and every network that joins them: a tree view and a 3D scene.",
+  "version": "1.0.0",
+  "engines": {
+    "vscode": "^1.150.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "extensionDependencies": [
+    "flexserv.core"
+  ],
+  "browser": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        { "id": "edu-example-network-box", "title": "Network", "icon": "media/icon.svg" }
+      ]
+    },
+    "views": {
+      "edu-example-network-box": [
+        { "id": "edu.example.network.nodes", "name": "Network" }
+      ]
+    },
+    "commands": [
+      { "command": "edu.example.network.refresh", "title": "Refresh", "category": "Network", "icon": "$(refresh)" },
+      { "command": "edu.example.network.openScene", "title": "Open the Network Scene", "category": "Network", "icon": "$(globe)" }
+    ],
+    "menus": {
+      "view/title": [
+        { "command": "edu.example.network.refresh", "when": "view == edu.example.network.nodes", "group": "navigation" },
+        { "command": "edu.example.network.openScene", "when": "view == edu.example.network.nodes", "group": "navigation" }
+      ],
+      "view/item/context": [
+        { "command": "edu.example.network.openScene", "when": "view == edu.example.network.nodes && viewItem == node", "group": "inline" }
+      ]
+    },
+    "configuration": {
+      "title": "Network",
+      "properties": {
+        "edu.example.network.defaultLayer": {
+          "type": "string",
+          "default": "",
+          "description": "The network the scene shows first, as an IPv4 /24 such as 10.0.0.0/24. Empty: the first network."
+        }
+      }
+    }
+  },
+  "flexserv": {
+    "pack": "edu.example.network"
+  }
+}

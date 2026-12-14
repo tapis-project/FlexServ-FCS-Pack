@@ -5,7 +5,9 @@ run on every FCS rank, and a workbench extension with a tree view of every node'
 interfaces and a 3D scene of every node and every network joining them. Along the way you use
 every step a pack goes through: scaffold, tools, the extension, the edit-and-see loop,
 packaging, signing, the security scan, release, download, install through the Gateway, and a hot
-upgrade.
+upgrade. The finished pack, as at the end of the second release, is in
+[examples/network-view](../../examples/network-view/README.md); each release of this repository
+also publishes it, signed, as `edu.example.network.vsix`.
 
 The extension is a plain VS Code web extension: if you know how to write the UI part of one,
 you know most of this. FlexServ adds the `flexserv.core` dependency. Its API calls the ranks'

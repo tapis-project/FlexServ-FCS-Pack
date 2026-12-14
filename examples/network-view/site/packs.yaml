@@ -1,0 +1,12 @@
+# Approve the released network view tutorial at a site: supply the publisher key and the
+# inventory digest (the SHA-256 of pack.yaml in the release's edu.example.network.vsix).
+trusted_publishers:
+  FlexServ tutorial:
+    ed25519: "<base64url Ed25519 public key>"
+packs:
+  - id: edu.example.network
+    version: 1.0.0
+    publisher: FlexServ tutorial
+    sha256: "<SHA-256 hex of pack.yaml>"
+    ceiling:
+      host: read

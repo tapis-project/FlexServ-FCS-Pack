@@ -1,0 +1,18 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata: { version: 1.0.0, description: "Say hello from each rank, with its node's name." }
+spec:
+  input: { type: object, additionalProperties: false }
+  output:
+    type: object
+    required: [message]
+    properties:
+      message: { type: string }
+runtime:
+  visible: true
+  idempotency: idempotent
+  requires: { host: read }
+steps:
+  - { id: info, kind: call, tool: io.flexserv.base.host.info@1, input: {} }
+result:
+  message: "Hello from ${{steps.info.hostname}}"

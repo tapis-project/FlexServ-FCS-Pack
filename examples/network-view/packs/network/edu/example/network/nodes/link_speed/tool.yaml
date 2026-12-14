@@ -1,0 +1,21 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Tool
+metadata: { version: 1.0.0, description: "The negotiated link speed of each network interface of this rank's node, in Mb/s (null when the system does not say)." }
+spec:
+  input: { type: object, additionalProperties: false }
+  output:
+    type: object
+    required: [interfaces]
+    properties:
+      interfaces:
+        type: array
+        items: { type: object }
+runtime:
+  visible: true
+  idempotency: idempotent
+  requires: { host: read }
+steps:
+  # FCS reads the speed the interface negotiated; it runs no transfer between nodes.
+  - { id: info, kind: call, tool: io.flexserv.base.host.info@1, input: {} }
+result:
+  interfaces: "${{steps.info.network.data}}"

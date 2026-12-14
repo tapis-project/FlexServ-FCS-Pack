@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Package every pack root under `packs/` into a release archive, with source provenance.
+"""Package every released pack into a release archive, with source provenance.
+
+A release publishes the official packs (each root under `packs/`, as `<root>-pack.zip` or
+`.vsix`), the examples and the tutorials (as `<pack id>.zip` or `.vsix`); `pack-source.json`
+lists them by group.
 
 Each signed release covers the exact checked-in inventory. Development builds can package the
 same source trees without a publisher key.
@@ -16,26 +20,26 @@ from pathlib import Path
 import subprocess
 
 import package_pack
-from package_pack import archive_name, check, default_extension, package, refresh
+from package_pack import archive_name, check, default_extension, package, refresh, released_extras
 import scan_extension
 
 
-def build(source, output, commit, signing_key=None, scan_reports=None):
-    """Check and package each pack root; write `pack-source.json`. Return the archives.
+def build(source, output, commit, signing_key=None, scan_reports=None, extras=()):
+    """Check and package each pack root under `source`, and `extras` (`(group, root, file name)`,
+    the examples and tutorials); write `pack-source.json`. Return the archives.
 
     `scan_reports` is the directory of `<pack id>.json` reports. Signing a pack that has an
     extension requires its report; the report is published beside the package.
     """
     source, output = Path(source), Path(output)
-    roots = sorted(path for path in source.iterdir() if path.is_dir())
     stray = [path for path in source.iterdir() if path.is_file()]
     if stray:
         raise ValueError(f"files outside every pack root: {sorted(map(str, stray))}")
     output.mkdir(parents=True, exist_ok=True)
-    archives, versions = [], {}
-    for root in roots:
+    archives, groups = [], {"packs": {}, "examples": {}, "tutorials": {}}
+    roots = sorted(path for path in source.iterdir() if path.is_dir())
+    for group, root, filename in [("packs", root, archive_name(root)) for root in roots] + list(extras):
         document = check(root)
-        name = root.name + "-pack"
         extension = default_extension(root, document["id"])
         report = None
         if extension:
@@ -54,17 +58,14 @@ def build(source, output, commit, signing_key=None, scan_reports=None):
                 (Path(extension) / scan_extension.SCAN_RECORD).write_bytes(report)
                 refresh(root, extension=extension)
                 document = check(root)
-        archives.append(package(root, output / archive_name(root), signing_key=signing_key))
+        archives.append(package(root, output / filename, signing_key=signing_key))
+        name = filename.rsplit(".", 1)[0]
         if report is not None:
             (output / (name + "-scan.json")).write_bytes(report)
-        versions[name] = {"id": document["id"], "version": str(document["version"])}
+        groups[group][filename] = {"id": document["id"], "version": str(document["version"]),
+                                   "publisher": document["publisher"]}
     (output / "pack-source.json").write_text(
-        json.dumps(
-            dict(repository="tapis-project/FlexServ-FCS-Pack", commit=commit,
-                 packs=versions),
-            indent=2,
-        )
-        + "\n"
+        json.dumps(dict(repository="tapis-project/FlexServ-FCS-Pack", commit=commit, **groups), indent=2) + "\n"
     )
     return archives
 
@@ -89,7 +90,8 @@ def main():
         if not isinstance(signing_key, Ed25519PrivateKey):
             parser.error("the publisher key must be Ed25519")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    build(args.source, args.output, commit, signing_key=signing_key, scan_reports=args.scan_reports)
+    build(args.source, args.output, commit, signing_key=signing_key, scan_reports=args.scan_reports,
+          extras=released_extras(Path(__file__).resolve().parents[1]))
     inventory = "".join(
         f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n"
         for p in sorted(args.output.iterdir())

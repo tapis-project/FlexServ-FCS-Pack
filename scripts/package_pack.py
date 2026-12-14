@@ -70,6 +70,35 @@ def archive_name(root):
     return root.name + "-pack" + (".vsix" if extension else ".zip")
 
 
+# What a release of this repository publishes besides the official packs under `packs/`, by
+# group. They are released under their pack id, so their file names never collide with the
+# official packs' or each other's.
+RELEASED_EXAMPLES = ("examples/tapis-upload/pack",)
+RELEASED_TUTORIALS = (
+    "examples/arithmetic/four-additions",
+    "examples/arithmetic/composition",
+    "examples/network-view/packs/network",
+)
+
+
+def released_extras(repository):
+    """The examples and tutorials a release publishes, as `(group, root, file name)`."""
+    extras = []
+    for group, paths in (("examples", RELEASED_EXAMPLES), ("tutorials", RELEASED_TUTORIALS)):
+        for path in paths:
+            root = Path(repository) / path
+            pack_id = identity(root)[1]["id"]
+            extras.append((group, root, pack_id + (".vsix" if default_extension(root, pack_id) else ".zip")))
+    return extras
+
+
+def released_roots(repository):
+    """Every pack root a release publishes, as `(group, root, file name)`: the official packs
+    under `packs/`, then the examples and tutorials."""
+    packs = sorted(path for path in (Path(repository) / "packs").iterdir() if path.is_dir())
+    return [("packs", root, archive_name(root)) for root in packs] + released_extras(repository)
+
+
 def inventory_text(directory, pack_id, version, publisher, extension=None):
     """The canonical `pack.yaml` for `directory`, byte for byte what FCS writes and reads.
     With `extension`, it also lists that folder's files under `ui`."""

@@ -1,0 +1,19 @@
+apiVersion: fcs.flexserv.tacc/v1
+kind: Pack
+id: edu.example.network
+version: 1.0.0
+publisher: FlexServ tutorial
+files:
+  "main/hello/tool.yaml": 1162b6ea84f90761f4ce6ed3d08fd6f24acee4b8c16155f301bd78fe5e51eb50
+  "main/toolset.yaml": e3012a77fcc41bef3a6ff295efeb7bd0b4fcad95be7236b425d3219263962006
+  "nodes/interfaces/tool.yaml": c67fe7c045f385d7521ac7d2831fcf4ed6008a8cdd3144f68e14587c9bc3499c
+  "nodes/link_speed/tool.yaml": aa475510af5578d2c80c7143763b25215ca770b2fcd5f13e6227f8dc4f32643c
+  "nodes/toolset.yaml": 25f76509f6633fe54557cfd60ec0fc78cb7d1d234a127ce426f727eda8ac4f3b
+ui:
+  "extension.js": f00e98badb9cd8da728dacfacd352264b8ed2b082dcb09ca807c7543e0098ee2
+  "media/icon.svg": ae0332c0526562f7238339aa6b978931692205164e8b424deeae734217f29bc5
+  "package.json": 10d9e4dcb1e3a371f424cd9703282f724860306630c3c8654369461f41937faf
+  "webview/main.js": f45740976e1777279f9463d7b96b48201d6d5136c731d0b1cf8e5c825fb67a1f
+  "webview/networks.js": 4a800ccd14154d10aa54a2156b7b6c004da747b9845ea8f7847dc22701e833c7
+  "webview/projection.js": 2c83628e828d9c4192fc4bef18012d431ee2c306893acc174aeb5ed65dceb3f8
+  "webview/style.css": 467e927e6583d9ee455a6a2c670afcf5075ebc97e9d6275ff300b8c71f1d39d4
