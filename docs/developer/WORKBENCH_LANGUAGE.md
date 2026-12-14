@@ -5,7 +5,7 @@
 > work, on the Gateway's own page and as editor tabs in the workbench, until the Gateway's own
 > page is retired.
 
-A pack can give an operator a place to start, a form to fill out, a button that invokes an FCS tool, and a view of the result. This chapter follows a greeting from its signed pack to a running Gateway. The document language works with the existing Gateway on `feature/modular_ui`. The final exercise extends the Gateway itself with a React component.
+A pack can give an operator a place to start, a form to fill out, a button that invokes an FCS tool, and a view of the result. This chapter follows a greeting from its signed pack to a running Gateway. The document language works with the Gateway on `feature/vscode_ui`. The final exercise extends the Gateway itself with a React component.
 
 ## From signed pack to mounted view
 
