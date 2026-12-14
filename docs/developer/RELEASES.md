@@ -7,8 +7,12 @@ The [v2 release contract (§§14–15)](../FCS-DESIGN-V2.md) assigns separate ro
 The Pack workflow qualifies the release pack roots against the FCS commit identified by the
 repository variable `FCS_QUALIFICATION_REV`. FCS acceptance uses the reciprocal variable
 `FCS_PACK_QUALIFICATION_REV`. Set these to full reviewed commit SHAs once both revisions
-are available in their repositories. To qualify uncommitted paired checkouts locally, run
-`python3 scripts/qualify_packs.py --fcs ../FlexServ-FCS/target/debug/fcs`.
+are available in their repositories. To qualify uncommitted paired checkouts locally, build FCS
+twice in the FCS checkout, plain (`cargo build --bins`) and with the tutorial natives
+(`cargo build --bins --features arithmetic-tutorials --target-dir target/tutorials`), then run
+`python3 scripts/qualify_packs.py --fcs ../FlexServ-FCS/target/debug/fcs --tutorial-fcs ../FlexServ-FCS/target/tutorials/debug/fcs`.
+The official packs are qualified on the plain build, as a site runs FCS; the examples and
+tutorials on the second, because the arithmetic tutorials call its tutorial natives.
 Configure `FCS_QUALIFICATION_READ_TOKEN` with read-only Contents access for the private
 FCS checkout in the Pack workflow.
 

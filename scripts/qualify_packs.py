@@ -398,6 +398,9 @@ def main():
     parser.add_argument("--signed-archives", type=Path, help="directory containing signed release ZIPs")
     parser.add_argument("--publisher-key", help="approved base64url raw Ed25519 public key")
     parser.add_argument("--export-contracts", type=Path, help="export signed canonical tool contracts for release comparison")
+    parser.add_argument("--tutorial-fcs", type=Path,
+                        help="fcs built with --features arithmetic-tutorials, for the examples and tutorials: the "
+                             "arithmetic tutorials call its tutorial natives. Default: --fcs")
     args = parser.parse_args()
     if bool(args.signed_archives) != bool(args.publisher_key):
         parser.error("published archives require --signed-archives and --publisher-key together")
@@ -416,7 +419,9 @@ def main():
             for _, root, filename in released_extras(REPOSITORY):
                 package(root, archives / filename, signing_key=key)
         qualify_signed(fcs, roots, archives, publisher_key, temp, args.export_contracts)
-        qualify_released_extras(fcs, roots, archives, publisher_key, temp)
+        # The official packs load on a plain fcs, as a site runs it; the examples and tutorials on
+        # one with the tutorial natives.
+        qualify_released_extras((args.tutorial_fcs or args.fcs).resolve(), roots, archives, publisher_key, temp)
 
 
 if __name__ == "__main__":

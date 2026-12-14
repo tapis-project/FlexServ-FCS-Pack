@@ -12,7 +12,7 @@ files:
   ".skills/gateway-ui/workbench.json": ce1fee1cf675e098d075cee94b7664c5290e31b1e95dc2667f856e0b9131652f
   "deploy/cancel/skills/deployment-cancel/SKILL.md": 612f5adfc1ceaf7633f946404e57efebb262a384a8f675772ba8846fe83e5aae
   "deploy/cancel/tool.yaml": b4b9290cef7beae3dc53f51a71066b3f07ddac6e064a8e270e24c7b46886323d
-  "deploy/dummy_roles/tool.yaml": c235e94f7c201661edacce033099a938ba69bda78c58a931eb52261d0e3c8c92
+  "deploy/dummy_roles/tool.yaml": 8e06a8d0777f6ada07e59400da5f09a57b2a16fe54c46257af125da9f63e0534
   "deploy/environment_inspect/schemas/input.json": 0b0233b9173dd5430fe61f6db7b2a702ed800c970468bf5ccf303e47055f597d
   "deploy/environment_inspect/schemas/output.json": 28033d12bf54c3170df49912d226c9123130340dc3fc9c70e55e4c446cea0ac7
   "deploy/environment_inspect/skills/deployment-environment-inspect/SKILL.md": 7138f344e65b81c95437b79196f9164c600733eb6bfc94050c08dfd259ca05da

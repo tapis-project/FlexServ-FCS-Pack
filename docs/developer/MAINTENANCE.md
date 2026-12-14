@@ -88,10 +88,11 @@ the shipped `catalog.json`. Check a model's recipe identity with
 Use a fresh output directory so unrelated files cannot enter the release inventory:
 
 ```sh
-FCS="$PWD/../FlexServ-FCS/target/debug/fcs"
+FCS="$PWD/../FlexServ-FCS/target/debug/fcs"                          # cargo build --bins
+TUTORIAL_FCS="$PWD/../FlexServ-FCS/target/tutorials/debug/fcs"        # cargo build --bins --features arithmetic-tutorials --target-dir target/tutorials
 PACK_BUILD_DIR=$(mktemp -d "${TMPDIR:-/tmp}/fcs-pack-build.XXXXXX")
 python3 scripts/release_packs.py --source packs --output "$PACK_BUILD_DIR"
-python3 scripts/qualify_packs.py --fcs "$FCS"
+python3 scripts/qualify_packs.py --fcs "$FCS" --tutorial-fcs "$TUTORIAL_FCS"
 python3 -m unittest discover -s tests -p '*.py'
 ```
 

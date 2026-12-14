@@ -57,11 +57,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y protobuf-compiler libprotobuf-dev clang
           cargo build --locked --bins
+          # The arithmetic tutorials call natives compiled only with this feature; the official packs
+          # are qualified on the plain build above, as a site runs it.
+          cargo build --locked --bins --features arithmetic-tutorials --target-dir target/tutorials
       - name: Test and load pack roots and ZIPs
         run: |
           .ci-tools/python/bin/python -m unittest discover -s tests -p '*.py'
           FCS_RECIPE_CHECKOUT="$GITHUB_WORKSPACE/.ci-tools/vllm-recipes" cargo test --locked --manifest-path .ci-tools/FlexServ-FCS/Cargo.toml --test recipe_lock -- --ignored
-          .ci-tools/python/bin/python scripts/qualify_packs.py --fcs .ci-tools/FlexServ-FCS/target/debug/fcs
+          .ci-tools/python/bin/python scripts/qualify_packs.py --fcs .ci-tools/FlexServ-FCS/target/debug/fcs \
+            --tutorial-fcs .ci-tools/FlexServ-FCS/target/tutorials/debug/fcs
           .ci-tools/python/bin/python examples/tapis-upload/check.py --fcs .ci-tools/FlexServ-FCS/target/debug/fcs
           .ci-tools/python/bin/python scripts/qualify_runtime.py --fcs .ci-tools/FlexServ-FCS/target/debug/fcs \
             --recipes .ci-tools/vllm-recipes
@@ -82,6 +86,14 @@ jobs:
           name: fcs-qualification-binaries
           path: |
             .ci-tools/FlexServ-FCS/target/debug/fcs
+          include-hidden-files: true
+          if-no-files-found: error
+      - name: Retain the tutorial build for tag verification
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/pack-v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: fcs-tutorial-binary
+          path: .ci-tools/FlexServ-FCS/target/tutorials/debug/fcs
           include-hidden-files: true
           if-no-files-found: error
   measure-parser:
@@ -162,6 +174,10 @@ jobs:
         with:
           name: fcs-qualification-binaries
           path: .ci-tools/bin
+      - uses: actions/download-artifact@v4
+        with:
+          name: fcs-tutorial-binary
+          path: .ci-tools/tutorial-bin
       - name: Install release tools
         run: sudo apt-get update && sudo apt-get install -y python3-yaml python3-cryptography
       - uses: actions/download-artifact@v4
@@ -176,8 +192,8 @@ jobs:
         env:
           FCS_PACK_PUBLISHER_KEY: ${{ vars.FCS_PACK_PUBLISHER_KEY }}
         run: |
-          chmod +x .ci-tools/bin/fcs
-          /usr/bin/python3 scripts/qualify_packs.py --fcs .ci-tools/bin/fcs \
+          chmod +x .ci-tools/bin/fcs .ci-tools/tutorial-bin/fcs
+          /usr/bin/python3 scripts/qualify_packs.py --fcs .ci-tools/bin/fcs --tutorial-fcs .ci-tools/tutorial-bin/fcs \
             --signed-archives dist --publisher-key "${FCS_PACK_PUBLISHER_KEY:?}" --export-contracts dist/tool-contracts.json
       - uses: actions/download-artifact@v4
         with:

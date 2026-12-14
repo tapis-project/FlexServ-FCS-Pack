@@ -89,7 +89,7 @@ The greeting ZIP is an independently signed tutorial archive. Its private test s
 | Move the finished source under `packs/<slug>` and refresh that root's inventory. | `scripts/release_packs.py` emits `<slug>-pack.zip`, or `<slug>-pack.vsix` when it has an extension. Compare source and archive manifests with the same FCS binary. |
 | Register the namespace in `NAMESPACES` and maintain the exact tool list. | [Release catalog test](../../tests/test_release_packs.py) · [Expected tool IDs](../../tests/catalog-tools.txt) |
 | Include the root in `PACK_ROOTS`, add its reviewed primitive ceiling, and exercise a representative signed call from its own archive. | [Qualifier and signed call cases](../../scripts/qualify_packs.py) · [Fixture ceilings](../../tests/fixtures/qualification-site/pack-ceilings.yaml) |
-| Run pack tests and the release qualifier against a compatible FCS revision. | From the Pack checkout run `python3 -m unittest discover -s tests -p '*.py'` and `python3 scripts/qualify_packs.py --fcs "$FCS"`. Record the tested revisions, digests, and observed result. |
+| Run pack tests and the release qualifier against a compatible FCS revision. | From the Pack checkout run `python3 -m unittest discover -s tests -p '*.py'` and `python3 scripts/qualify_packs.py --fcs "$FCS" --tutorial-fcs "$TUTORIAL_FCS"`, with `$FCS` a plain FCS build and `$TUTORIAL_FCS` one built with `--features arithmetic-tutorials` ([Maintenance](MAINTENANCE.md)). Record the tested revisions, digests, and observed result. |
 
 The production publisher uses the protected tag workflow. A tutorial signature establishes trust only in its temporary site. [Release procedure](RELEASES.md) · [CI workflow](../../.github/workflows/build.yml)
 

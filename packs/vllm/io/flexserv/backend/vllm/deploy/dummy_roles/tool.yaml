@@ -34,11 +34,6 @@ by_role:
   api:
     steps:
       - {id: info, kind: call, tool: io.flexserv.base.host.info@1, input: {}}
-      # Only the api rank draws up the vLLM launch plan; no FCS coordinates another.
-      - id: plan
-        kind: call
-        tool: io.flexserv.base.data.echo@1
-        input: {engine: cpu-dummy, members: "${{fcs.size}}", workers_expected: "${{default(params.min_workers, 0)}}"}
     result:
       label: '${{default(params.label, "rehearsal")}}'
       role: "${{fcs.role}}"
@@ -47,7 +42,8 @@ by_role:
       node: "${{steps.info.hostname}}"
       architecture: "${{steps.info.architecture}}"
       action: serve the vLLM API
-      plan: "${{steps.plan}}"
+      # Only the api rank draws up the vLLM launch plan; no FCS coordinates another.
+      plan: {engine: cpu-dummy, members: "${{fcs.size}}", workers_expected: "${{default(params.min_workers, 0)}}"}
   worker:
     steps:
       - {id: info, kind: call, tool: io.flexserv.base.host.info@1, input: {}}
