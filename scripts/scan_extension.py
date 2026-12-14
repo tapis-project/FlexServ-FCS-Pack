@@ -4,8 +4,12 @@
 Two parts, either of which can fail the scan:
 
 1. Fixed checks: text matches for the rules marked "Fixed check". No model, no network.
-2. A review by a Claude model, which reads the rules and every file and reports findings
-   by rule id. It runs only when the fixed checks found nothing.
+2. A review by a model, which reads the rules and every file and reports findings by rule
+   id. It runs only when the fixed checks found nothing. Either this script asks the Claude
+   API (the release workflow does), or a reviewer of your choice answers a prompt the script
+   writes and the script reads the answer back: `--prompt` writes `<pack id>.prompt.md`, and
+   `--reviews <dir>` reads `<dir>/<pack id>.review.json`. The `fcs-extension-review` skill
+   (.agents/skills) runs that round in a Claude Code session, with no API key.
 
 The report records the SHA-256 of every scanned file and of the rules. `require_pass`
 accepts a report only for exactly those files and rules, which is how the release step
@@ -16,10 +20,11 @@ packaging lists it under `ui` and the publisher's signature covers it. The Gatew
 there before it publishes the extension (the site's `scan` rule in packs.yaml). `scan.json`
 is never one of the files a scan reads.
 
-Usage: scan_extension.py [--source <directory of pack roots>] [--output scan-reports] [--no-review] [--into]
+Usage: scan_extension.py [--source <directory of pack roots> | --pack <root> ...] [--output scan-reports]
+                         [--no-review | --prompt | --reviews <dir>] [--into]
 
-The review needs the `anthropic` package and credentials for the Claude API
-(`ANTHROPIC_API_KEY`, or a profile from `ant auth login`).
+Without --no-review, --prompt or --reviews, the review needs the `anthropic` package and
+credentials for the Claude API (`ANTHROPIC_API_KEY`, or a profile from `ant auth login`).
 """
 
 import argparse
@@ -240,7 +245,43 @@ def ask_reviewer(files, reviewer=None):
     return {"model": response.model, "findings": result["findings"]}
 
 
-def scan(folder, reviewer=None, review=True):
+ANSWER = """
+
+THE ANSWER
+
+Reply with one JSON object and nothing else, matching this JSON Schema. `reviewer` names who
+reviewed (for a model, its id).
+
+"""
+
+
+def review_prompt(files):
+    """The whole review as one text: the instructions, the rules, the files and the form of the
+    answer, for a reviewer that is not called through the API."""
+    schema = {**REVIEW_SCHEMA, "properties": {"reviewer": {"type": "string"}, **REVIEW_SCHEMA["properties"]},
+              "required": ["reviewer", *REVIEW_SCHEMA["required"]]}
+    return (INSTRUCTIONS + GUIDELINES.read_text() + "\n\nTHE FILES\n\n" + review_request(files)
+            + ANSWER + json.dumps(schema, indent=2) + "\n")
+
+
+def read_review(answer, files):
+    """Check a reviewer's answer to `review_prompt` and return it as `ask_reviewer` does."""
+    if not isinstance(answer, dict) or not isinstance(answer.get("reviewer"), str) or not answer["reviewer"].strip():
+        return {"model": None, "error": "the review does not say who reviewed"}
+    reviewer = answer["reviewer"].strip()
+    findings, covered = answer.get("findings"), answer.get("files_reviewed")
+    keys = set(REVIEW_SCHEMA["properties"]["findings"]["items"]["properties"])
+    if not isinstance(covered, list) or not isinstance(findings, list) or any(
+            not isinstance(item, dict) or set(item) != keys or item["severity"] not in ("block", "note")
+            or not isinstance(item["line"], int) for item in findings):
+        return {"model": reviewer, "error": "the review does not match the answer's form"}
+    missed = sorted(set(files) - set(covered))
+    if missed:
+        return {"model": reviewer, "error": f"the review did not cover: {', '.join(missed)}"}
+    return {"model": reviewer, "findings": findings}
+
+
+def scan(folder, reviewer=None, review=True, answer=None):
     """Scan one extension folder and return its report.
 
     The verdict is "pass" only with no fixed finding and a finished review without a
@@ -255,7 +296,7 @@ def scan(folder, reviewer=None, review=True):
     elif not review:
         verdict = "unreviewed"
     else:
-        reviewed = ask_reviewer(files, reviewer)
+        reviewed = read_review(answer, files) if answer is not None else ask_reviewer(files, reviewer)
         blocked = "error" in reviewed or any(item["severity"] == "block" for item in reviewed["findings"])
         verdict = "fail" if blocked else "pass"
     return {
@@ -281,21 +322,46 @@ def require_pass(report, folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--source", type=Path, help="scan only the pack roots in this directory; default: every pack a release publishes")
+    which = parser.add_mutually_exclusive_group()
+    which.add_argument("--source", type=Path, help="scan only the pack roots in this directory; default: every pack a release publishes")
+    which.add_argument("--pack", type=Path, action="append", help="scan only this pack root; repeatable")
     parser.add_argument("--output", type=Path, default=Path("scan-reports"), help="one <pack id>.json per extension")
-    parser.add_argument("--no-review", action="store_true", help="fixed checks only; such a report cannot be signed on")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--no-review", action="store_true", help="fixed checks only; such a report cannot be signed on")
+    mode.add_argument("--prompt", action="store_true",
+                      help="write <pack id>.prompt.md, the review for a reviewer of your choice, instead of a report")
+    mode.add_argument("--reviews", type=Path, help="read each review from <dir>/<pack id>.review.json instead of the API")
     parser.add_argument("--into", action="store_true", help="also write each report into its extension as scan.json")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     failed = False
-    roots = (sorted(path for path in args.source.iterdir() if path.is_dir()) if args.source
+    roots = (args.pack if args.pack else sorted(path for path in args.source.iterdir() if path.is_dir()) if args.source
              else [root for _, root, _ in released_roots(Path(__file__).resolve().parents[1])])
     for root in roots:
         pack_id = identity(root)[1]["id"]
         folder = default_extension(root, pack_id)
         if folder is None:
             continue
-        report = scan(folder, review=not args.no_review)
+        if args.prompt:
+            files = read_extension(folder)
+            fixed = static_findings(files)
+            if fixed:
+                failed = True
+                print(f"{pack_id}: fail; fix these before a review")
+                for item in fixed:
+                    print(f"  {item['severity']} {item['rule']} {item['file']}:{item['line']} {item['explanation']}")
+                continue
+            (args.output / f"{pack_id}.prompt.md").write_text(review_prompt(files))
+            print(f"{pack_id}: review prompt in {args.output / (pack_id + '.prompt.md')}")
+            continue
+        answer = None
+        if args.reviews:
+            path = args.reviews / f"{pack_id}.review.json"
+            try:
+                answer = json.loads(path.read_text())
+            except (OSError, ValueError) as error:
+                answer = {"error": str(error)}
+        report = scan(folder, review=not args.no_review, answer=answer)
         (args.output / f"{pack_id}.json").write_text(json.dumps(report, indent=2) + "\n")
         if args.into:
             (Path(folder) / SCAN_RECORD).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")

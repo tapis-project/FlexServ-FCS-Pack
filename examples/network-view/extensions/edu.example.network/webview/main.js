@@ -152,7 +152,8 @@ function Network({ initial }) {
     h(Scene, { nodes, layers, chosen: layer?.subnet, selected, onSelect: select, view, onTurn: setView, speeds }),
     // Release 2: a failed test, and each interface's speed on the tested network.
     failure && h("p", { role: "alert" }, failure),
-    speeds && h("ul", { className: "net-list", "aria-label": "Link speeds" },
+    // A refresh can take the tested network away; its list then goes with it.
+    speeds && layers.some(item => item.subnet === speeds.subnet) && h("ul", { className: "net-list", "aria-label": "Link speeds" },
       layers.find(item => item.subnet === speeds.subnet).members.map(member => h("li", { key: `${member.rank}:${member.address}` },
         `${member.node} · ${member.address} · ${Number.isFinite(speeds.of([member])) ? `${speeds.of([member])} Mb/s` : "unknown"}`))),
     h(Details, { selected }));

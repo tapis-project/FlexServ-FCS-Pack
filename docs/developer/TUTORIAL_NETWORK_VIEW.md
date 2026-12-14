@@ -352,7 +352,7 @@ const usable = address => /^\d+\.\d+\.\d+\.\d+$/.test(address) && !address.start
 
 /**
  * The networks among `nodes` (`[{ hostname, rank, interfaces, rdma_interface }]`), sorted by
- * subnet: `[{ subnet, members: [{ node, name, address, type, rdma, speed }] }]`.
+ * subnet: `[{ subnet, members: [{ node, name, address, type, rdma }] }]`.
  */
 export function networks(nodes) {
   const bySubnet = new Map();
@@ -364,7 +364,7 @@ export function networks(nodes) {
         if (!bySubnet.has(subnet)) bySubnet.set(subnet, []);
         bySubnet.get(subnet).push({
           node: `rank ${node.rank} (${node.hostname})`, rank: node.rank, name: item.name, address,
-          type: item.interface_type || "unknown", rdma: node.rdma_interface === item.name, speed: item.link_speed_mbps ?? null,
+          type: item.interface_type || "unknown", rdma: node.rdma_interface === item.name,
         });
       }
     }
@@ -567,7 +567,8 @@ function Network({ initial }) {
     h(Scene, { nodes, layers, chosen: layer?.subnet, selected, onSelect: select, view, onTurn: setView, speeds }),
     // Release 2: a failed test, and each interface's speed on the tested network.
     failure && h("p", { role: "alert" }, failure),
-    speeds && h("ul", { className: "net-list", "aria-label": "Link speeds" },
+    // A refresh can take the tested network away; its list then goes with it.
+    speeds && layers.some(item => item.subnet === speeds.subnet) && h("ul", { className: "net-list", "aria-label": "Link speeds" },
       layers.find(item => item.subnet === speeds.subnet).members.map(member => h("li", { key: `${member.rank}:${member.address}` },
         `${member.node} · ${member.address} · ${Number.isFinite(speeds.of([member])) ? `${speeds.of([member])} Mb/s` : "unknown"}`))),
     h(Details, { selected }));
@@ -609,29 +610,61 @@ again when it changes (`onDidChangeConfiguration`). Set it to one of your networ
 
 ## 8. Package, sign, scan and release
 
-A release is a signed `.vsix` with the scan record inside. Scan with a model review
-(`ANTHROPIC_API_KEY`, or `ant auth login`), then package and sign with your publisher key
-(an Ed25519 PKCS#8 PEM):
+A release is a signed `.vsix` with the scan record inside. `--pack packs/network` keeps each
+step to your pack; without it the scripts work on this repository's own release. The scan has two parts: fixed checks,
+which `scripts/scan_extension.py` runs on its own, and a review of every file against
+[the security rules](EXTENSION_SECURITY.md) by a model. You run the review in your own Claude
+Code session, with no API key: the `fcs-extension-review` skill of this repository
+(`.agents/skills/fcs-extension-review/SKILL.md`, which Claude Code finds through
+`.claude/skills`) does it. Ask Claude Code to review the extension of `packs/network`, or follow
+the skill by hand:
 
 ```bash
-python3 scripts/scan_extension.py --source packs --output scan-reports
-python3 scripts/release_packs.py --source packs --output dist \
+# 1. The fixed checks, then the review as a prompt: scan-reports/edu.example.network.prompt.md
+python3 scripts/scan_extension.py --pack packs/network --output scan-reports --prompt
+# 2. A reviewer that has not seen the extension being written answers the prompt with the JSON
+#    it asks for; save the answer, unchanged, as scan-reports/edu.example.network.review.json.
+# 3. The answer becomes the report, scan-reports/edu.example.network.json, with its verdict.
+python3 scripts/scan_extension.py --pack packs/network --output scan-reports --reviews scan-reports
+```
+
+The prompt holds the instructions, the rules, every file between markers no file can predict,
+and the form of the answer; any reviewer can answer it. The answer names its reviewer and lists
+every file it read; one that skipped a file, or does not have the asked form, fails. The
+verdict is `pass` with no fixed finding and no `block` finding. Notes do not fail a scan, but
+read them: when this tutorial's pack was reviewed, a note found that the link speed list broke
+the page when a refresh took the tested network away (chapter 11 has the fix).
+
+Then package and sign with your publisher key (an Ed25519 PKCS#8 PEM):
+
+```bash
+python3 scripts/release_packs.py --pack packs/network --output dist \
     --signing-key <publisher key.pem> --scan-reports scan-reports
 ```
 
 `release_packs.py` signs a pack with an extension only if its report passed for exactly those
 files under today's rules. It writes the report into the extension as `scan.json` and lists it
-in the signed inventory. It then writes `dist/network-pack.vsix`, the report beside it, and
-`dist/release-assets.sha256` with the checksums of every asset. In this repository the release
-workflow does these steps on a `pack-v*` tag (`docs/developer/RELEASES.md`). Publish the files
-of `dist/` as release assets.
+in the signed inventory. It then writes `dist/network-pack.vsix`, the report beside it
+(`dist/network-pack-scan.json`), a `.sha256` beside each archive, and
+`dist/release-assets.sha256` with the checksums of every asset. Publish the files of `dist/` as
+the assets of a release of your repository, for example with
+`gh release create <tag> dist/*`.
+
+This repository releases the finished pack itself: its release workflow, on a `pack-v*` tag,
+publishes it as `edu.example.network.vsix`, signed by the `FlexServ tutorial` publisher
+(`docs/developer/RELEASES.md`).
 
 ## 9. Download and verify
 
 ```bash
-gh release download <tag> --pattern 'network-pack*' --pattern 'release-assets.sha256'
+mkdir download && cd download
+gh release download <tag> --repo <your repository> --pattern 'network-pack*' --pattern 'release-assets.sha256'
 shasum -a 256 -c release-assets.sha256 --ignore-missing
 ```
+
+`shasum` prints `OK` for each file it finds and checked. The signature inside the `.vsix` is
+checked again where it counts: by the Gateway and by every rank, against the key the site
+trusts, when you install it.
 
 ## 10. Install it through the Gateway
 
@@ -682,7 +715,12 @@ Raise the version in `pack.yaml` and `package.json`:
 python3 scripts/package_pack.py packs/network --refresh --version 1.1.0
 ```
 
-and set `"version": "1.1.0"` in `extensions/edu.example.network/package.json`.
+and, in `extensions/edu.example.network/package.json`, set `"version": "1.1.0"` and say what the
+page now does, so the description matches what the extension does (rule H1):
+
+```json
+  "description": "Every node of the cluster and every network that joins them: a tree view, a 3D scene and a link speed test.",
+```
 
 ## 12. Install the new release: the hot upgrade
 

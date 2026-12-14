@@ -101,6 +101,13 @@ two places:
   Gateway publishes a pack's extension only with a passing record under scan
   rules its site accepts (the `scan` section of the site's `packs.yaml`).
 
+Before a tag, or for a pack you sign yourself, run the review without an API key: the
+`fcs-extension-review` skill (`.agents/skills/`, also found by Claude Code through
+`.claude/skills`) has `scan_extension.py --prompt` write the review as
+`<pack id>.prompt.md`, has a reviewer that did not write the extension answer it, and turns the
+saved answer into the report with `scan_extension.py --reviews`. `release_packs.py` accepts
+that report as it does the job's.
+
 The scan job runs in the `fcs-extension-scan` GitHub environment, which holds
 the secret `ANTHROPIC_API_KEY`. It has no access to the signing key, and the
 signing job does not install the API client.

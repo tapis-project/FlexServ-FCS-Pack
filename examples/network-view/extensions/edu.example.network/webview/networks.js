@@ -5,7 +5,7 @@ const usable = address => /^\d+\.\d+\.\d+\.\d+$/.test(address) && !address.start
 
 /**
  * The networks among `nodes` (`[{ hostname, rank, interfaces, rdma_interface }]`), sorted by
- * subnet: `[{ subnet, members: [{ node, name, address, type, rdma, speed }] }]`.
+ * subnet: `[{ subnet, members: [{ node, name, address, type, rdma }] }]`.
  */
 export function networks(nodes) {
   const bySubnet = new Map();
@@ -17,7 +17,7 @@ export function networks(nodes) {
         if (!bySubnet.has(subnet)) bySubnet.set(subnet, []);
         bySubnet.get(subnet).push({
           node: `rank ${node.rank} (${node.hostname})`, rank: node.rank, name: item.name, address,
-          type: item.interface_type || "unknown", rdma: node.rdma_interface === item.name, speed: item.link_speed_mbps ?? null,
+          type: item.interface_type || "unknown", rdma: node.rdma_interface === item.name,
         });
       }
     }

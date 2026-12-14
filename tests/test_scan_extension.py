@@ -165,6 +165,41 @@ class Review(unittest.TestCase):
         self.assertEqual(report['verdict'], 'unreviewed')
 
 
+class AnsweredPrompt(unittest.TestCase):
+    """The review answered outside the API: a prompt out, a JSON answer back."""
+
+    def scan_with(self, answer, files=None):
+        with tempfile.TemporaryDirectory() as directory:
+            return scan.scan(extension(directory, files), answer=answer)
+
+    def test_the_prompt_holds_the_instructions_the_rules_every_file_and_the_answer_form(self):
+        with tempfile.TemporaryDirectory() as directory:
+            prompt = scan.review_prompt(scan.read_extension(extension(directory)))
+        self.assertIn('untrusted data', prompt)
+        self.assertIn('H2', prompt)
+        self.assertIn(CLEAN, prompt)
+        self.assertIn('"reviewer"', prompt)
+
+    def test_a_clean_answer_passes_and_names_its_reviewer(self):
+        report = self.scan_with({'reviewer': 'claude-opus-5-5', 'files_reviewed': ['extension.js', 'package.json'], 'findings': []})
+        self.assertEqual((report['verdict'], report['review']['model']), ('pass', 'claude-opus-5-5'))
+
+    def test_a_blocking_finding_an_unnamed_reviewer_a_skipped_file_or_a_wrong_form_fails(self):
+        block = {'rule': 'H2', 'file': 'extension.js', 'line': 1, 'severity': 'block', 'explanation': 'x'}
+        both = ['extension.js', 'package.json']
+        for answer in ({'reviewer': 'm', 'files_reviewed': both, 'findings': [block]},
+                       {'files_reviewed': both, 'findings': []},
+                       {'reviewer': 'm', 'files_reviewed': ['package.json'], 'findings': []},
+                       {'reviewer': 'm', 'files_reviewed': both, 'findings': [{**block, 'severity': 'maybe'}]},
+                       {'error': 'not JSON'}):
+            self.assertEqual(self.scan_with(answer)['verdict'], 'fail', answer)
+
+    def test_a_fixed_finding_fails_whatever_the_answer(self):
+        report = self.scan_with({'reviewer': 'm', 'files_reviewed': [], 'findings': []},
+                                {'extension.js': CLEAN + "eval('1');\n"})
+        self.assertEqual(report['verdict'], 'fail')
+
+
 class Acceptance(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()

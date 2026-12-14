@@ -2,8 +2,8 @@
   "name": "edu-example-network",
   "publisher": "developer",
   "displayName": "Network",
-  "description": "Every node of the cluster and every network that joins them: a tree view and a 3D scene.",
-  "version": "1.0.0",
+  "description": "Every node of the cluster and every network that joins them: a tree view, a 3D scene and a link speed test.",
+  "version": "1.1.0",
   "engines": {
     "vscode": "^1.150.0"
   },

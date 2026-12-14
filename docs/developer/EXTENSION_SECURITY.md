@@ -17,7 +17,8 @@ two kinds of code, and both run in the operator's browser:
   FlexServ Core. It still handles the operator's data, so it is held to these rules too.
 
 The publisher's signature says who shipped the files. These rules say what the files may do. `scripts/scan_extension.py` checks an extension against them before
-it is signed: fixed checks first, then a review by a Claude model. A release is signed only
+it is signed: fixed checks first, then a review by a model, through the Claude API in this repository's release
+workflow, or in your own Claude Code session with the `fcs-extension-review` skill. A release is signed only
 with a passing report for exactly the files being signed.
 
 Each rule has an id. "Fixed check" means the script decides it without a model.

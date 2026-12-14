@@ -105,6 +105,13 @@ class ReleasePacks(unittest.TestCase):
         })
         self.assertEqual(len(outputs), len(NAMESPACES) + len(extras))
 
+    def test_a_release_of_named_roots_packages_only_those(self):
+        with tempfile.TemporaryDirectory() as directory:
+            outputs = release.build(None, Path(directory), 'a' * 40, roots=[PACKS / 'tapis'])
+            source = json.loads((Path(directory) / 'pack-source.json').read_text())
+        self.assertEqual([archive.name for archive in outputs], ['tapis-pack.zip'])
+        self.assertEqual(list(source['packs']), ['tapis-pack.zip'])
+
     def test_signing_an_extension_needs_a_passing_scan_of_the_same_files(self):
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
         import scan_extension

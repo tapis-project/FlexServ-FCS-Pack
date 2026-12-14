@@ -24,20 +24,23 @@ from package_pack import archive_name, check, default_extension, package, refres
 import scan_extension
 
 
-def build(source, output, commit, signing_key=None, scan_reports=None, extras=()):
-    """Check and package each pack root under `source`, and `extras` (`(group, root, file name)`,
-    the examples and tutorials); write `pack-source.json`. Return the archives.
+def build(source, output, commit, signing_key=None, scan_reports=None, extras=(), roots=None):
+    """Check and package each pack root under `source` (or the pack roots `roots`), and `extras`
+    (`(group, root, file name)`, the examples and tutorials); write `pack-source.json`. Return
+    the archives.
 
     `scan_reports` is the directory of `<pack id>.json` reports. Signing a pack that has an
     extension requires its report; the report is published beside the package.
     """
-    source, output = Path(source), Path(output)
-    stray = [path for path in source.iterdir() if path.is_file()]
-    if stray:
-        raise ValueError(f"files outside every pack root: {sorted(map(str, stray))}")
+    output = Path(output)
+    if roots is None:
+        source = Path(source)
+        stray = [path for path in source.iterdir() if path.is_file()]
+        if stray:
+            raise ValueError(f"files outside every pack root: {sorted(map(str, stray))}")
+        roots = sorted(path for path in source.iterdir() if path.is_dir())
     output.mkdir(parents=True, exist_ok=True)
     archives, groups = [], {"packs": {}, "examples": {}, "tutorials": {}}
-    roots = sorted(path for path in source.iterdir() if path.is_dir())
     for group, root, filename in [("packs", root, archive_name(root)) for root in roots] + list(extras):
         document = check(root)
         extension = default_extension(root, document["id"])
@@ -73,7 +76,11 @@ def build(source, output, commit, signing_key=None, scan_reports=None, extras=()
 def main():
     """Package without modifying any definition; signing adds each scan record to its inventory."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=Path("packs"))
+    which = parser.add_mutually_exclusive_group()
+    which.add_argument("--source", type=Path,
+                       help="release the pack roots in this directory; default: this repository's release, "
+                            "packs/ with the examples and tutorials")
+    which.add_argument("--pack", type=Path, action="append", help="release only this pack root; repeatable")
     parser.add_argument("--output", type=Path, default=Path("dist"))
     key = parser.add_mutually_exclusive_group()
     key.add_argument("--signing-key", type=Path, help="path to the publisher's Ed25519 PKCS#8 PEM")
@@ -90,8 +97,9 @@ def main():
         if not isinstance(signing_key, Ed25519PrivateKey):
             parser.error("the publisher key must be Ed25519")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    build(args.source, args.output, commit, signing_key=signing_key, scan_reports=args.scan_reports,
-          extras=released_extras(Path(__file__).resolve().parents[1]))
+    repository = args.source is None and args.pack is None
+    build(args.source or Path("packs"), args.output, commit, signing_key=signing_key, scan_reports=args.scan_reports,
+          extras=released_extras(Path(__file__).resolve().parents[1]) if repository else (), roots=args.pack)
     inventory = "".join(
         f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n"
         for p in sorted(args.output.iterdir())
