@@ -50,7 +50,7 @@ reload. Each push is a newer version (`1.0.<seconds>`), so it is always taken as
 
 Open the workbench and choose **Network** in the activity bar: one row per rank with its
 answer. Click a row and a tab shows the same rows, drawn with FlexServ's look. If nothing
-appears, open **Packs** (administrators): the pack's bar says why.
+appears, open **Packs** (administrators): the pack's row in Activated Packs, and its ranks below it, say why.
 
 ## 2. A tool that reads the node's interfaces
 
@@ -668,10 +668,12 @@ trusts, when you install it.
 
 ## 10. Install it through the Gateway
 
-As an administrator, open **Packs** in the workbench and drop `network-pack.vsix` into the
-pool (or `POST /admin/packs?filename=network-pack.vsix` with the admin credential). The
-Gateway checks it against the site and the packs in use, every rank fetches it and loads it,
-and its bar turns **Active** with "3 of 3 ranks". The Gateway publishes the extension only if
+As an administrator, open **Packs** in the workbench and drop `network-pack.vsix` onto
+**Activated Packs**, or choose it with **Install Packs…** in the view's title (the file picker
+opens in Chromium-based browsers; elsewhere, drop the file), or
+`POST /admin/packs?filename=network-pack.vsix` with the admin credential. The Gateway checks it
+against the site and the packs in use, every rank fetches it and loads it, and its row reads
+**Active** with "3 of 3 ranks". The Gateway publishes the extension only if
 the scan record passed under rules the site accepts, and the workbench adds it in place.
 
 ## 11. Second release: link speed
@@ -733,7 +735,7 @@ Release and install as in chapters 8 to 10. Calls running on 1.0 finish on it; n
 
 A new tool is callable as soon as the release is shown active: the Gateway reads each rank's
 tool catalog again the moment the rank has loaded the new release.
-**Reload** on the pack's bar in **Packs** loads it anew on every rank in the same way.
+**Reload**, on the pack's row in **Packs** (it shows when you point at the row), loads it anew on every rank in the same way.
 
 Interface details come from Linux system files. On a Mac (the local stack) the fabric type is
 what macOS reports and the link speed is "unknown".
