@@ -10,7 +10,7 @@ A tool publishes a callable contract. A runtime skill tells a client when and ho
 | `<set>/.skills/<skill>/` | `skill://<namespace>/<set>/<skill>` | Tools in the owning toolset |
 | `<set>/<tool>/skills/<skill>/` | `skill://<namespace>/<set>/<tool>/<skill>` | The owning tool |
 
-Choose the narrowest owner that can describe the task. Make the frontmatter name match its directory, and keep skill names distinct from sibling tools or toolsets. For calls that need a native primitive outside the namespace, expose an appropriately scoped pack tool and call that tool from the workflow. A workflow must also satisfy the caller's grants. [FCS scope and admission rules](https://github.com/tapis-project/FlexServ-FCS/blob/feature/modular_ui/docs/developer/PACK_FORMAT.md#skills-and-workflow-scope)
+Choose the narrowest owner that can describe the task. Make the frontmatter name match its directory, and keep skill names distinct from sibling tools or toolsets. For calls that need a native primitive outside the namespace, expose an appropriately scoped pack tool and call that tool from the workflow. A workflow must also satisfy the caller's grants. [FCS scope and admission rules](https://github.com/tapis-project/FlexServ-FCS/blob/feature/vscode_ui/docs/developer/PACK_FORMAT.md#skills-and-workflow-scope)
 
 ## Lab: publish a greeting workflow
 
@@ -61,7 +61,7 @@ The step ID names the result. `catalog.greet@1` resolves relative to the namespa
 | `targets` | Optional routing on a call step. A literal list contains groups with nonempty `ranks` and optionally per-group `input`. An expression can provide groups from an earlier result. Choose only targets the tool and job admit. Consult the tool's dispatch contract before supplying a selection. |
 | `guided.ask_user.choose_one`, `automated.first_match` | The choice form supplies both policies in one step. Guided mode presents the options. Automated mode matches `prefs` against `in`. Later steps can use the selected value. Copy the strategy-selection step of `deploy-vllm` for a working example. |
 
-For the exact accepted structure inspect the [generated workflow schema](https://github.com/tapis-project/FlexServ-FCS/blob/feature/modular_ui/schemas/fcs-workflow.v1.schema.json). For task handles, rank aggregation, path inputs and secrets, trace the inputs and outputs across the [Model download skill](../../packs/model/io/flexserv/model/.skills/download-model/SKILL.md) and its [workflow](../../packs/model/io/flexserv/model/.skills/download-model/workflow.yaml).
+For the exact accepted structure inspect the [generated workflow schema](https://github.com/tapis-project/FlexServ-FCS/blob/feature/vscode_ui/schemas/fcs-workflow.v1.schema.json). For task handles, rank aggregation, path inputs and secrets, trace the inputs and outputs across the [Model download skill](../../packs/model/io/flexserv/model/.skills/download-model/SKILL.md) and its [workflow](../../packs/model/io/flexserv/model/.skills/download-model/workflow.yaml).
 
 ## Verify the published bytes
 

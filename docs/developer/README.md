@@ -20,4 +20,4 @@ Commands run from the FlexServ-FCS-Pack repository root unless stated otherwise.
 | [Recipe browser projection](../../tools/io.flexserv.backend.vllm.recipes/PLANNING.md) | Build and verify the vLLM model and hardware indexes. |
 
 The [user guide](../user_guide/README.md) covers loading and operation. Tool
-implementation details are in the [FCS developer guide](https://github.com/tapis-project/FlexServ-FCS/blob/feature/modular_ui/docs/developer/README.md).
+implementation details are in the [FCS developer guide](https://github.com/tapis-project/FlexServ-FCS/blob/feature/vscode_ui/docs/developer/README.md).

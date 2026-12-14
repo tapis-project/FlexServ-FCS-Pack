@@ -17,7 +17,7 @@ For a working first view, use the greeting lab. It creates the namespace-level s
 4. The UI re-lists on first connection, on a fresh rank/catalog change, on **Refresh discovery** and approximately 30 seconds after the last discovery pass finishes. It caches verified content per caller session and rechecks resource visibility on each pass. A replacement at the same URI is read again when the digest changes. Removing or losing access to a pack removes its contributions after the updated inventory reaches the UI. The filesystem change, FCS scan, rank report, Gateway discovery and React update are separate events. The Settings button requests browser discovery of the catalog FCS is currently reporting.
 5. A view grants placement. Executing a tool additionally requires a published tool, an authorized caller and a supported operation at the chosen site. A visible model manager, for example, can coexist with an FCS tool error during download. Inspect the requested tool and its result separately from the list of UI packs.
 
-[Gateway resource reader](https://github.com/tapis-project/FlexServ/blob/feature/modular_ui/newui/src/api/workbench.js) · [Discovery lifecycle](https://github.com/tapis-project/FlexServ/blob/feature/modular_ui/newui/src/state/workbench.jsx) · [Gateway view resolver](https://github.com/tapis-project/FlexServ/blob/feature/modular_ui/newui/src/domain/workbench.js)
+[Gateway resource reader](https://github.com/tapis-project/FlexServ/blob/feature/vscode_ui/newui/src/api/workbench.js) · [Discovery lifecycle](https://github.com/tapis-project/FlexServ/blob/feature/vscode_ui/newui/src/state/workbench.jsx) · [Gateway view resolver](https://github.com/tapis-project/FlexServ/blob/feature/vscode_ui/newui/src/domain/workbench.js)
 
 ## Manifest and view fields
 
@@ -74,7 +74,7 @@ For a live typed form, the Four additions pack calls `io.flexserv.tutorial.sum.s
 }
 ```
 
-The Gateway issues the call on explicit submission. It lists the current caller's MCP tools and checks that the matching tool's `_meta["flexserv.dev/aggregate-contract"].pack.name` equals the contributing owner. It sends the merged arguments through Gateway MCP. For an immediate response it displays `structuredContent` or `content`. For a successful admission with `done: false` and an `operation_id`, it follows `gateway.operations.status` and reads `gateway.operations.result` on completion. A failed status read offers **Resume operation status**. Removing the component or changing credentials aborts its browser requests and polling. The remote operation has its own lifecycle. [Tool form and operation follower](https://github.com/tapis-project/FlexServ/blob/feature/modular_ui/newui/src/ui/contributed-view.jsx)
+The Gateway issues the call on explicit submission. It lists the current caller's MCP tools and checks that the matching tool's `_meta["flexserv.dev/aggregate-contract"].pack.name` equals the contributing owner. It sends the merged arguments through Gateway MCP. For an immediate response it displays `structuredContent` or `content`. For a successful admission with `done: false` and an `operation_id`, it follows `gateway.operations.status` and reads `gateway.operations.result` on completion. A failed status read offers **Resume operation status**. Removing the component or changing credentials aborts its browser requests and polling. The remote operation has its own lifecycle. [Tool form and operation follower](https://github.com/tapis-project/FlexServ/blob/feature/vscode_ui/newui/src/ui/contributed-view.jsx)
 
 The v1 grammar exposes these three blocks. Put validation, branching, data transformations and multi-step calls in the pack tool. Bring the resulting structured output back through the action. Use a reviewed Gateway component when the interaction needs live charts, streaming output, a custom table, nested editable objects or client-side state shared across controls. CSS, scripts, JSX, URLs as navigation targets and arbitrary component props have no fields in the v1 grammar.
 
@@ -100,7 +100,7 @@ Every pack can use `document` with any valid local ID and region, and `screen` f
 
 The **Four additions** tutorial uses ordinary documents and a tool block. It is a different namespace from the composite arithmetic pack that owns `arithmetic-result`. **Settings** and **Secret Vault** belong to the Gateway shell. A document may choose the local ID `settings` because its resolved identity includes its namespace.
 
-[Trusted grant definitions](https://github.com/tapis-project/FlexServ/tree/feature/modular_ui/newui/src/registry/workbench) · [Gateway owner assignments](https://github.com/tapis-project/FlexServ/blob/feature/modular_ui/newui/src/registry/builtin-workbench.js) · [Pack examples](../../examples/arithmetic/README.md)
+[Trusted grant definitions](https://github.com/tapis-project/FlexServ/tree/feature/vscode_ui/newui/src/registry/workbench) · [Gateway owner assignments](https://github.com/tapis-project/FlexServ/blob/feature/vscode_ui/newui/src/registry/builtin-workbench.js) · [Pack examples](../../examples/arithmetic/README.md)
 
 ### Components available to Gateway developers
 
@@ -113,7 +113,7 @@ The Gateway also has a production React component ledger. Each entry records a s
 | A result, form or metric | `FetchResultTable` in `fetch-panel.jsx`, `ApiField` in `api-panels.jsx`, `MetricSparkline` in `metrics.jsx`. |
 | Existing tool behavior | `ContributedView` in `contributed-view.jsx` renders a resolved document and implements the caller checks and operation lifecycle described above. |
 
-Read the export's real props and tests before importing it. The source-qualified ledger maps components inherited from the earlier UI to their current implementations. A newly authored widget can be imported directly into a region renderer. It does not need an invented legacy source identity. [Complete component ledger](https://github.com/tapis-project/FlexServ/blob/feature/modular_ui/newui/src/registry/component-manifest.json) · [Production export registry](https://github.com/tapis-project/FlexServ/blob/feature/modular_ui/newui/src/registry/components.js)
+Read the export's real props and tests before importing it. The source-qualified ledger maps components inherited from the earlier UI to their current implementations. A newly authored widget can be imported directly into a region renderer. It does not need an invented legacy source identity. [Complete component ledger](https://github.com/tapis-project/FlexServ/blob/feature/vscode_ui/newui/src/registry/component-manifest.json) · [Production export registry](https://github.com/tapis-project/FlexServ/blob/feature/vscode_ui/newui/src/registry/components.js)
 
 ## Add a custom React editor
 
@@ -203,7 +203,7 @@ import { GreetingInspector } from "./greeting-inspector.jsx";
 "greeting-inspector": <GreetingInspector key={mcpToken} token={mcpToken} />,
 ```
 
-Choose the integration point corresponding to the granted region. The current app uses `leftWidgets` for the rail, `fixed` and `renderEditor` for editors, a selected-view branch for the right inspector, and `TerminalDock` in `workspace.jsx` for the bottom panel. Contextual result views additionally require their trigger and editor routing. Rendering a widget globally would give it a lifetime independent of the pack. If writing custom fetch, subscription or polling code, key it to the caller and current view, abort or unsubscribe on unmount, and check current tool ownership before dispatch. The example reuses the Gateway implementation of those behaviors. [Workspace routing](https://github.com/tapis-project/FlexServ/blob/feature/modular_ui/newui/src/ui/app.jsx) · [Dock renderer](https://github.com/tapis-project/FlexServ/blob/feature/modular_ui/newui/src/ui/workspace.jsx)
+Choose the integration point corresponding to the granted region. The current app uses `leftWidgets` for the rail, `fixed` and `renderEditor` for editors, a selected-view branch for the right inspector, and `TerminalDock` in `workspace.jsx` for the bottom panel. Contextual result views additionally require their trigger and editor routing. Rendering a widget globally would give it a lifetime independent of the pack. If writing custom fetch, subscription or polling code, key it to the caller and current view, abort or unsubscribe on unmount, and check current tool ownership before dispatch. The example reuses the Gateway implementation of those behaviors. [Workspace routing](https://github.com/tapis-project/FlexServ/blob/feature/vscode_ui/newui/src/ui/app.jsx) · [Dock renderer](https://github.com/tapis-project/FlexServ/blob/feature/vscode_ui/newui/src/ui/workspace.jsx)
 
 ### 3. Test the authorization and mounting boundary
 
@@ -261,7 +261,7 @@ npm run test:components -- tests/workbench-lifecycle.test.jsx tests/contributed-
 npm run build
 ```
 
-For a Gateway deployed from embedded assets, rebuild the Gateway with the generated `newui/dist` bundle and deploy that build. Refresh, sign, approve and install the updated pack separately. In a connected session open **Greeting inspector**, toggle **Show request**, then submit **Read greeting** and verify its message. Remove the pack and wait for catalog convergence. The tab should disappear while views belonging to other active packs remain. Reinstall the pack and verify that the tab reappears with its request toggle reset. [Gateway build contract](https://github.com/tapis-project/FlexServ/blob/feature/modular_ui/newui/README.md) · [Discovery and lifecycle tests](https://github.com/tapis-project/FlexServ/blob/feature/modular_ui/newui/tests/workbench-lifecycle.test.jsx)
+For a Gateway deployed from embedded assets, rebuild the Gateway with the generated `newui/dist` bundle and deploy that build. Refresh, sign, approve and install the updated pack separately. In a connected session open **Greeting inspector**, toggle **Show request**, then submit **Read greeting** and verify its message. Remove the pack and wait for catalog convergence. The tab should disappear while views belonging to other active packs remain. Reinstall the pack and verify that the tab reappears with its request toggle reset. [Gateway build contract](https://github.com/tapis-project/FlexServ/blob/feature/vscode_ui/newui/README.md) · [Discovery and lifecycle tests](https://github.com/tapis-project/FlexServ/blob/feature/vscode_ui/newui/tests/workbench-lifecycle.test.jsx)
 
 ### Extending the document grammar
 
@@ -279,4 +279,4 @@ A new reusable block type becomes a Gateway language feature. For example, addin
 | A button runs but returns an internal tool error | The view rendered and the call reached the tool path. Inspect the MCP result, operation status and rank logs for the failing tool and its provider or data dependencies. |
 | A returned view or model list looks stale | Check the active rank's pack digest and catalog generation, then use **Refresh discovery**. For model catalogs or transfers also inspect the separate model API/tool response and FCS transfer state. |
 
-[Workbench manifest validation tests](https://github.com/tapis-project/FlexServ/blob/feature/modular_ui/newui/tests/workbench.test.mjs) · [Discovery tests](https://github.com/tapis-project/FlexServ/blob/feature/modular_ui/newui/tests/workbench-discovery.test.jsx)
+[Workbench manifest validation tests](https://github.com/tapis-project/FlexServ/blob/feature/vscode_ui/newui/tests/workbench.test.mjs) · [Discovery tests](https://github.com/tapis-project/FlexServ/blob/feature/vscode_ui/newui/tests/workbench-discovery.test.jsx)

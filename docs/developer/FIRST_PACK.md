@@ -51,7 +51,7 @@ YAML
 | `publisher` | The name the site associates with the publisher's verification key. Use your own publisher for independently released packs. |
 | `files` | Paths relative to the namespace mapped to 64 lowercase hexadecimal SHA-256 digests. The packaging command below generates this map from the payload. The inventory itself and its detached signature are handled separately. |
 
-The runtime checks the document's structure and the bytes the release actually contains. [Inventory schema](https://github.com/tapis-project/FlexServ-FCS/blob/feature/modular_ui/schemas/fcs-pack.v1.schema.json) · [Packager](../../scripts/package_pack.py)
+The runtime checks the document's structure and the bytes the release actually contains. [Inventory schema](https://github.com/tapis-project/FlexServ-FCS/blob/feature/vscode_ui/schemas/fcs-pack.v1.schema.json) · [Packager](../../scripts/package_pack.py)
 
 ## Define the call
 
@@ -84,7 +84,7 @@ YAML
 printf '%s\n' '{"message":"Hello from FCS"}' > "$tool/greeting.json"
 ```
 
-The `@1` reference selects the dependency's major version. FCS resolves it against the target binary when it compiles the pack. To inspect the available native implementations for your next tool, run `"$FCS" export native-contracts`. [Tool definition reference](https://github.com/tapis-project/FlexServ-FCS/blob/feature/modular_ui/docs/developer/TOOL_DEFINITION.md)
+The `@1` reference selects the dependency's major version. FCS resolves it against the target binary when it compiles the pack. To inspect the available native implementations for your next tool, run `"$FCS" export native-contracts`. [Tool definition reference](https://github.com/tapis-project/FlexServ-FCS/blob/feature/vscode_ui/docs/developer/TOOL_DEFINITION.md)
 
 ## Build and compare the source and ZIP
 
