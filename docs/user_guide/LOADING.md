@@ -3,14 +3,14 @@
 Use the public `fcs` executable. The v2 design specifies the YAML identifier `fcs.flexserv.tacc/v1`. Validate the pack with the actual schemas and native contracts from the build that will serve it.
 At startup the registry resolves each declared polling dependency to its exact version and effective digest.
 
-A managed job can also reserve optional namespaces in `hot_pack_ids`. With the same `--pack-dir` on each rank, installing or withdrawing approved ZIPs updates the running catalog. The [hot-install exercise](../developer/QUALIFY_A_PACK.md#check-a-running-gateway) follows the change from the rank scan through Gateway discovery.
+With `fcs serve --pack-dir` on each rank, installing or withdrawing approved ZIPs or `.vsix` files updates the running catalog. The [hot-install exercise](../developer/QUALIFY_A_PACK.md#check-a-running-gateway) follows the change from the rank scan through Gateway discovery.
 
 ## Select a payload
 
-| Release ZIP | Source root | Namespace | Use it for |
+| Release file | Source root | Namespace | Use it for |
 | --- | --- | --- | --- |
 | `tapis-pack.zip` | `packs/tapis` | `io.tapis` | 59 tools for Tapis REST calls, SSH credentials and provisioning. |
-| `model-pack.zip` | `packs/model` | `io.flexserv.model` | Catalog discovery, engine coverage, and model management. |
+| `model-pack.vsix` | `packs/model` | `io.flexserv.model` | Catalog discovery, engine coverage, and model management. |
 | `vllm-pack.zip` | `packs/vllm` | `io.flexserv.backend.vllm` | vLLM recipe browsing, reviewed deployment and rank launch. |
 | `sglang-pack.zip` | `packs/sglang` | `io.flexserv.backend.sglang` | Read-only SGLang cookbook browsing. |
 
@@ -42,7 +42,7 @@ admission. Then validate each approved archive with the same FCS build the job u
 
 ```sh
 fcs pack lint tapis-pack.zip --site "$FCS_SITE"
-fcs pack lint model-pack.zip --site "$FCS_SITE"
+fcs pack lint model-pack.vsix --site "$FCS_SITE"
 fcs pack lint vllm-pack.zip --site "$FCS_SITE"
 fcs pack lint sglang-pack.zip --site "$FCS_SITE"
 ```

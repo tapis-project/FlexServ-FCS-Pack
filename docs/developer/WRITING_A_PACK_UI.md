@@ -51,7 +51,9 @@ Gateway checks before it publishes the extension:
 - `"flexserv": { "pack": "<pack id>" }`, and nothing else under `flexserv`.
 
 A view may also go in one of FlexServ's own view containers: `flexserv-cluster`,
-`flexserv-models`, `flexserv-tools`, `flexserv-vault`, `flexserv-settings`.
+`flexserv-models`, `flexserv-tools`, `flexserv-vault`, `flexserv-packs`, `flexserv-settings`
+in the activity bar, `flexserv-metrics` in the secondary side bar, and `flexserv-messages`
+and `flexserv-benchmark` in the panel.
 
 ## The script
 
@@ -182,7 +184,8 @@ Use the browser's developer tools:
 
 ## Packaging and release
 
-`scripts/package_pack.py --vsix` packages the pack and its extension as one `.vsix`. The
+`scripts/package_pack.py` packages the pack and its extension (`extensions/<pack id>/`, or
+the folder `--extension` names) as one `.vsix`. The
 pack's signed `pack.yaml` lists every file of the extension under `ui`, so one signature covers
 both ([package layout](FORMAT.md#a-pack-as-a-vs-code-extension-package)). A release is
 scanned, signed with the scan record inside, and published ([releases](RELEASES.md)).

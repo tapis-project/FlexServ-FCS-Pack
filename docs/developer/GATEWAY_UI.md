@@ -1,6 +1,6 @@
 # Contribute a gateway view
 
-The experimental `modular_ui` gateway discovers workbench descriptions in the same signed packs that publish tools and skills. A pack supplies labels, placement and interactions. The gateway supplies the panel chrome, theme, keyboard navigation and renderers.
+The Gateway's own page discovers workbench descriptions in the same signed packs that publish tools and skills. The VS Code based workbench shows them as editor tabs; a pack's own workbench UI is a VS Code extension ([writing a pack's UI](WRITING_A_PACK_UI.md)). A pack supplies labels, placement and interactions. The gateway supplies the panel chrome, theme, keyboard navigation and renderers.
 
 ## Add the two resource files
 

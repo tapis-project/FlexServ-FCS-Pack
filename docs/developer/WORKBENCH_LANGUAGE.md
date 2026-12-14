@@ -80,7 +80,7 @@ The v1 grammar exposes these three blocks. Put validation, branching, data trans
 
 ## Available components and their owners
 
-Every pack can use `document` with any valid local ID and region, and `screen` for a view its own screens draw (see [FORMAT.md](FORMAT.md)): the view's name is the pack namespace, a dot and its local ID. Each specialized renderer below has one reviewed placement. In the shipped grants the `component` value and required local `id` are identical. Use the exact pack namespace and region as well. The owning pack can change its label, supported icon, order and navigation policy in its signed manifest. Changing the renderer's behavior requires a Gateway build.
+Every pack can use `document` with any valid local ID and region, and `screen` for a view its own screens module draws on the Gateway's own page (`newui/src/state/screens.jsx` in FlexServ; today only the model pack has one): the view's name is the pack namespace, a dot and its local ID. Each specialized renderer below has one reviewed placement. In the shipped grants the `component` value and required local `id` are identical. Use the exact pack namespace and region as well. The owning pack can change its label, supported icon, order and navigation policy in its signed manifest. Changing the renderer's behavior requires a Gateway build.
 
 | Component and required local ID | Owner | Region | What the operator sees |
 | --- | --- | --- | --- |

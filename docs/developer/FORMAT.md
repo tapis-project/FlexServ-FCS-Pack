@@ -78,7 +78,7 @@ The catalog test compares the release trees against [`tests/catalog-tools.txt`](
 
 | Namespace | Toolsets | Release |
 | --- | --- | --- |
-| `io.flexserv.model` | `catalog`, `hf_hub`, `models`, `pools` | `model-pack.zip` |
+| `io.flexserv.model` | `catalog`, `hf_hub`, `models`, `pools` | `model-pack.vsix` |
 | `io.tapis` | `access`, `access_credentials`, `apps`, `artifacts`, `context`, `files`, `flexserv`, `jobs`, `jobs_outputs`, `paths`, `pods`, `responses`, `ssh_authorized_keys`, `ssh_keypair`, `ssh_target`, `systems`, `systems_credentials`, `workflows` | `tapis-pack.zip` |
 | `io.flexserv.backend.vllm` | `deploy`, `recipes` | `vllm-pack.zip` |
 | `io.flexserv.backend.sglang` | `recipes` | `sglang-pack.zip` |
@@ -271,6 +271,6 @@ ui:
   "webview/main.js": 7be0...
 ```
 
-`scripts/package_pack.py --vsix` builds such a package from a pack and an
-extension folder.
+`scripts/package_pack.py` builds such a package when the pack has an extension
+folder: `extensions/<pack id>/` by default, or the folder `--extension` names.
 

@@ -1,6 +1,6 @@
 # FlexServ Capability Server (FCS) Design Document v2
 
-> Canonical copy: `FlexServ_harness/spec/FCS-DESIGN-V2.md`. The copies in FlexServ-FCS and FlexServ-FCS-Pack are kept byte-identical to it.
+> Canonical copy: `FlexServ_harness/spec/FCS-DESIGN-V2.md`. This copy differs from it only in naming the built-in tools by their full `io.flexserv.base.*` ids.
 
 Nov 23, 2026 · @Wei Zhang
 
@@ -2670,7 +2670,7 @@ Eleven toolsets cover the workflow. Each tool is a thin typed wrapper over an L1
 
 **Namespaces.** The built-in tools ship in FCS and the rest in packs. The built-in toolsets `host`, `fs`, `proc`, `script`, `task` (the `core` row below) and `io.flexserv.base.fcs.admin` are top-level, in the empty namespace: they wrap primitives and serve every workflow. Everything specific to vLLM lives in the namespace `io.flexserv.backend.vllm`, the directory that holds its `pack.yaml` (Section 4). Every vLLM tool sits in a toolset inside that namespace, never directly in the namespace directory. The `recipe`, `plan` and `deploy` toolsets below are `io.flexserv.backend.vllm.recipe`, `io.flexserv.backend.vllm.plan` and `io.flexserv.backend.vllm.deploy`, the `hf_hub` toolset is `io.flexserv.model.hf_hub`, and the table uses their short names (calls between tools resolve a short name within the caller's namespace). Tapis REST callers and the workflows built on them live in the namespace `io.tapis`. Model download (`hf_hub`) lives in `io.flexserv.model` and SGLang in `io.flexserv.backend.sglang`; demo and tutorial tools ship only as examples.
 
-FlexServ-FCS-Pack ships each namespace as its own pack root with its own `pack.yaml`: `packs/vllm`, `packs/sglang`, `packs/model` and `packs/tapis`. The Tapis helpers are `io.tapis.ops`. `task` has `io.flexserv.base.task.status`, plus `io.flexserv.base.task.result` and `io.flexserv.base.task.cancel` for long-running calls, which return a `Handle`, and `io.flexserv.base.task.operation_status`, `io.flexserv.base.task.operation_events` and `io.flexserv.base.task.operation_cancel` for detached REST and MCP calls. No namespace ships its own status, result or cancel tools.
+FlexServ-FCS-Pack ships each namespace as its own pack root with its own `pack.yaml`: `packs/vllm`, `packs/sglang`, `packs/model`, `packs/tapis` and the three `packs/workbench-*` roots. The Tapis helpers are `io.tapis.ops`. `task` has `io.flexserv.base.task.status`, plus `io.flexserv.base.task.result` and `io.flexserv.base.task.cancel` for long-running calls, which return a `Handle`, and `io.flexserv.base.task.operation_status`, `io.flexserv.base.task.operation_events` and `io.flexserv.base.task.operation_cancel` for detached REST and MCP calls. No namespace ships its own status, result or cancel tools.
 
 | Tool | Toolset | Built on | Visible | Runs on | Input → output |
 | --- | --- | --- | --- | --- | --- |

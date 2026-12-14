@@ -99,4 +99,5 @@ file with these rules and reports findings by rule id. Either part can fail the 
 
 A model's review can miss things and can be argued with by the text it reads. The scan is
 one gate of three. The other two are the maintainers who approve the signing environment,
-and the site that approves each signed pack by its digest.
+and the site that approves each signed pack: by its publisher's key and the namespaces it
+grants that publisher (the default), or by the pack's exact digest.

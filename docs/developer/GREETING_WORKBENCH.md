@@ -81,7 +81,7 @@ Expected result is `Greetings opens Greeting reader and calls org.example.greeti
 
 ## Exercise the signed UI
 
-Sign the updated source in the [qualification lab](QUALIFY_A_PACK.md). On a managed test job, have the site approve the archive and reserve `org.example.greeting` as an optional namespace or pin it at startup. Give the Gateway caller access to the visible `org.example.greeting.catalog.greet` tool. Skill visibility follows the caller's access to the owner. For example, the shipping Cluster pack has a visible `catalog.views` tool. [Cluster example](../../packs/workbench-cluster/io/flexserv/ui/cluster/catalog/views/tool.yaml)
+Sign the updated source in the [qualification lab](QUALIFY_A_PACK.md). On a managed test job, have the site approve the archive, then install it into the ranks' watched pack directory or pin it at startup. Give the Gateway caller access to the visible `org.example.greeting.catalog.greet` tool. Skill visibility follows the caller's access to the owner. For example, the shipping Cluster pack has a visible `catalog.views` tool. [Cluster example](../../packs/workbench-cluster/io/flexserv/ui/cluster/catalog/views/tool.yaml)
 
 1. Install the approved archive on the watching ranks. In Gateway Settings expand pack discovery. Verify the pack's namespace and the absence of a discovery error for its resource.
 2. Open **Greetings → Open greeting reader → Read greeting**. The action should return an object containing `"message": "Hello from FCS"`. The signed-call lab checks the backend result independently.

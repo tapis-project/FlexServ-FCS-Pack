@@ -2,11 +2,11 @@
 
 This repository publishes signed packs for the FlexServ Capability Server (`fcs`). A site can pin fundamental packs at startup and hot-load approved optional packs into a running job.
 
-**New pack authors:** follow [The FCS Pack Author's Handbook](docs/developer/PACK_AUTHORING.md) from an empty directory to a signed tool, agent workflow and clickable Gateway view. It includes the YAML field reference, the Workbench component catalog, a custom React renderer exercise and four [coding-agent skills](.agents/skills).
+**New pack authors:** follow [The FCS Pack Author's Handbook](docs/developer/PACK_AUTHORING.md) from an empty directory to a signed tool, agent workflow and clickable Gateway view. It includes the YAML field reference, the Workbench component catalog, a custom React renderer exercise and five [coding-agent skills](.agents/skills).
 
 | Pack root | Namespace | Release | Capabilities |
 | --- | --- | --- | --- |
-| `packs/model` | `io.flexserv.model` | `model-pack.zip` | Model catalog, engine coverage and shared model management. |
+| `packs/model` | `io.flexserv.model` | `model-pack.vsix` | Model catalog, engine coverage and shared model management. |
 | `packs/vllm` | `io.flexserv.backend.vllm` | `vllm-pack.zip` | Parsed vLLM recipes, deployment, and rank observation, launch and readiness. |
 | `packs/sglang` | `io.flexserv.backend.sglang` | `sglang-pack.zip` | Read-only browsing of parsed SGLang cookbook recipes. |
 | `packs/tapis` | `io.tapis` | `tapis-pack.zip` | Tenant-scoped REST calls, SSH credential setup, generic Tapis provisioning and FlexServ job submission. |

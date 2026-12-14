@@ -86,7 +86,7 @@ The greeting ZIP is an independently signed tutorial archive. Its private test s
 
 | Contributor action | Evidence to review |
 | --- | --- |
-| Move the finished source under `packs/<slug>` and refresh that root's inventory. | `scripts/release_packs.py` emits `<slug>-pack.zip`. Compare source and archive manifests with the same FCS binary. |
+| Move the finished source under `packs/<slug>` and refresh that root's inventory. | `scripts/release_packs.py` emits `<slug>-pack.zip`, or `<slug>-pack.vsix` when it has an extension. Compare source and archive manifests with the same FCS binary. |
 | Register the namespace in `NAMESPACES` and maintain the exact tool list. | [Release catalog test](../../tests/test_release_packs.py) · [Expected tool IDs](../../tests/catalog-tools.txt) |
 | Include the root in `PACK_ROOTS`, add its reviewed primitive ceiling, and exercise a representative signed call from its own archive. | [Qualifier and signed call cases](../../scripts/qualify_packs.py) · [Fixture ceilings](../../tests/fixtures/qualification-site/pack-ceilings.yaml) |
 | Run pack tests and the release qualifier against a compatible FCS revision. | From the Pack checkout run `python3 -m unittest discover -s tests -p '*.py'` and `python3 scripts/qualify_packs.py --fcs "$FCS"`. Record the tested revisions, digests, and observed result. |
@@ -95,11 +95,11 @@ The production publisher uses the protected tag workflow. A tutorial signature e
 
 ## Check a running Gateway
 
-Use Gateway and FCS builds with hot pack support. The managed job reserves the optional namespace in `hot_pack_ids`, the site approves the exact signed release, and the Gateway caller has grants for its tool names. Start each rank with the shared `--pack-dir` and its fundamental packs pinned with `--pack`.
+Use Gateway and FCS builds with hot pack support. The site approves the signed release in its `packs.yaml`, by its trusted publisher or by its exact digest, and the Gateway caller has grants for its tool names. Start each rank with the shared `--pack-dir` and its fundamental packs pinned with `--pack`.
 
-1. With the authorized Gateway tab open, record the base tools and resources. Copy the approved archive to a temporary name in the watched directory, then rename it to end in `.zip` on that same filesystem.
+1. With the authorized Gateway tab open, record the base tools and resources. Copy the approved archive to a temporary name in the watched directory, then rename it to end in `.zip` (or `.vsix`) on that same filesystem.
 2. After the rank scan and Gateway discovery, inspect `tools/list`. For a pack contributing UI, read `skill://<namespace>/gateway-ui/workbench.json` and run its advertised action. Check the actual tool result on the intended ranks.
-3. Move the ZIP out of the watched directory. Check that the base feature still works, the optional view disappears, and a fresh call or resource read for the removed pack is rejected. To test replacement, approve the new digest and atomically replace the old ZIP at the same path.
+3. Move the ZIP out of the watched directory. Check that the base feature still works, the optional view disappears, and a fresh call or resource read for the removed pack is rejected. To test replacement, approve the new digest if the site approves by digest, and atomically replace the old ZIP at the same path.
 4. The default scan interval is five seconds. `SIGHUP` requests a scan on each watching rank. **Refresh discovery** in Gateway Settings rereads the Gateway catalog. An invalid replacement can leave the last approved release in service. Check rank logs and observed catalog generations when diagnosing a delay.
 
-For a repeatable two-rank test of Cluster → Model → Four additions → withdrawal, use the sibling Gateway checkout's `python3 tests/test_hot_packs_e2e.py` after building its UI, Gateway and arithmetic-enabled FCS. The fixture provisions those specific optional namespaces. A different pack needs its own job reservation and site approval. [Gateway test runner](https://github.com/tapis-project/FlexServ/blob/feature/vscode_ui/tests/test_hot_packs_e2e.py) · [FCS loading semantics](https://github.com/tapis-project/FlexServ-FCS/blob/feature/vscode_ui/docs/user_guide/PACKS.md)
+For a repeatable two-rank test of Cluster → Model → Four additions → withdrawal, use the sibling Gateway checkout's `python3 tests/test_hot_packs_e2e.py` after building its UI, Gateway and arithmetic-enabled FCS. The fixture provisions those specific optional namespaces. A different pack needs its own site approval. [Gateway test runner](https://github.com/tapis-project/FlexServ/blob/feature/vscode_ui/tests/test_hot_packs_e2e.py) · [FCS loading semantics](https://github.com/tapis-project/FlexServ-FCS/blob/feature/vscode_ui/docs/user_guide/PACKS.md)
