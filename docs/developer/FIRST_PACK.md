@@ -16,7 +16,7 @@ tool="$ns/catalog/greet"
 mkdir -p "$tool"
 
 cat > "$ns/pack.yaml" <<'YAML'
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Pack
 id: org.example.greeting
 version: 1.0.0
@@ -25,7 +25,7 @@ files: {}
 YAML
 
 cat > "$ns/catalog/toolset.yaml" <<'YAML'
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Toolset
 metadata:
   version: 1.0.0
@@ -44,20 +44,20 @@ YAML
 
 | Required field in `pack.yaml` | Meaning |
 | --- | --- |
-| `apiVersion` | The pack reader's format identifier, exactly `fcs.flexserv.tacc/v1`. |
+| `apiVersion` | The pack reader's format identifier, exactly `fcs.flexserv.tacc/v2`. |
 | `kind` | The document discriminator, exactly `Pack`. |
 | `id` | The dotted namespace corresponding to the directory that contains this inventory. |
 | `version` | The semantic version of the released pack. Plan a major release for breaking public tool contracts. Individual tools also declare their own versions. |
 | `publisher` | The name the site associates with the publisher's verification key. Use your own publisher for independently released packs. |
 | `files` | Paths relative to the namespace mapped to 64 lowercase hexadecimal SHA-256 digests. The packaging command below generates this map from the payload. The inventory itself and its detached signature are handled separately. |
 
-The runtime checks the document's structure and the bytes the release actually contains. [Inventory schema](https://github.com/tapis-project/FlexServ-FCS/blob/feature/vscode_ui/schemas/fcs-pack.v1.schema.json) · [Packager](../../scripts/package_pack.py)
+The runtime checks the document's structure and the bytes the release actually contains. [Inventory schema](https://github.com/tapis-project/FlexServ-FCS/blob/feature/vscode_ui/schemas/fcs-pack.v2.schema.json) · [Packager](../../scripts/package_pack.py)
 
 ## Define the call
 
 ```sh
 cat > "$tool/tool.yaml" <<'YAML'
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
   version: 1.0.0
@@ -77,7 +77,7 @@ runtime:
 steps:
   - id: read
     kind: call
-    tool: io.tapis.ops.read_json@1
+    tool: io.tapis.ops.read_json@2
     input: {path: greeting.json}
 result: ${{steps.read}}
 YAML

@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Inspect through the existing all-smi collector and identity-checked runtime enrichment.
 spec:
   input:
@@ -13,7 +13,7 @@ runtime:
 steps:
 - id: operation
   kind: call
-  tool: io.flexserv.backend.vllm.ops.environment_inspect@1
+  tool: io.flexserv.backend.vllm.ops.environment_inspect@2
   input:
     profile: local_vllm
     input: ${{params}}

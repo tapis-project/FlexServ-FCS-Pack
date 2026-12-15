@@ -193,7 +193,7 @@ async def qualify(args, base, port):
     endpoint = {"protocol": "rest", "base_url": host, "allow": [host + "/"], "methods": ["GET"],
                 "allow_private": ["127.0.0.1/32"], "redirects": "none"}
     (base / "connections.yaml").write_text(yaml.safe_dump({
-        "apiVersion": "fcs.flexserv.tacc/v1", "kind": "Connections",
+        "apiVersion": "fcs.flexserv.tacc/v2", "kind": "Connections",
         "connections": {key: dict(endpoint) for key in ("hf", "recipes")},
     }))
     # Ordinary checks use the installed CPU parser reference. The protected
@@ -210,7 +210,7 @@ async def qualify(args, base, port):
     ]))
     (base / "ids").chmod(0o600)
     (base / "policy.yaml").write_text(yaml.safe_dump({
-        "apiVersion": "fcs.flexserv.tacc/v1", "kind": "Policy",
+        "apiVersion": "fcs.flexserv.tacc/v2", "kind": "Policy",
         "bindings": {"qualification-owner": "operator", "other-user": "operator"},
         "tools": {
             "io.tapis.artifacts.put": "allow", "io.tapis.artifacts.delete": "allow",

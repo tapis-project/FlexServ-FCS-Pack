@@ -1,18 +1,18 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Read an owned byte artifact made for a Tapis upload.
 spec:
   input:
-    $ref: io.tapis.ops.artifact_read@1#/spec/input
+    $ref: io.tapis.ops.artifact_read@2#/spec/input
   output:
-    $ref: io.tapis.ops.artifact_read@1#/spec/output
+    $ref: io.tapis.ops.artifact_read@2#/spec/output
 runtime:
   visible: true
 steps:
 - id: run
   kind: call
-  tool: io.tapis.ops.artifact_read@1
+  tool: io.tapis.ops.artifact_read@2
   input: ${{params}}
 result: ${{steps.run}}

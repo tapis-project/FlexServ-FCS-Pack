@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Install a public key into a target login's authorized_keys over SSH.
 spec:
   input:
@@ -26,5 +26,5 @@ runtime:
 steps:
 - id: execute
   kind: call
-  tool: io.tapis.ops.ssh_authorized_keys_install@1
+  tool: io.tapis.ops.ssh_authorized_keys_install@2
   input: ${{params}}

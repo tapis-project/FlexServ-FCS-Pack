@@ -1,4 +1,4 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Workflow
 inputs:
   repo_id: {type: string}
@@ -8,20 +8,20 @@ inputs:
   assign: {type: string, enum: [modulo, size_balanced], default: modulo}
 steps:
   - id: listing
-    call: hf_hub.list_files@1
+    call: hf_hub.list_files@2
     with:
       repo_id: "${{inputs.repo_id}}"
       revision: "${{inputs.revision}}"
       hf_token: "${{inputs.hf_token}}"
   - id: capacity
-    call: hf_hub.check_space@1
+    call: hf_hub.check_space@2
     with:
       model_store: "${{inputs.model_store}}"
       repo_id: "${{inputs.repo_id}}"
       commit: "${{steps.listing.out.commit}}"
       files: "${{steps.listing.out.files}}"
   - id: transfer
-    call: hf_hub.download_shard@1
+    call: hf_hub.download_shard@2
     with:
       repo_id: "${{inputs.repo_id}}"
       revision: "${{steps.listing.out.commit}}"
@@ -30,7 +30,7 @@ steps:
       assign: "${{inputs.assign}}"
       hf_token: "${{inputs.hf_token}}"
   - id: verify
-    call: hf_hub.verify@1
+    call: hf_hub.verify@2
     with:
       dir: "${{steps.capacity.out.target_dir}}"
       commit: "${{steps.listing.out.commit}}"

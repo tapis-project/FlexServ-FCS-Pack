@@ -1,4 +1,4 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Workflow
 inputs:
   model_id: {type: string}
@@ -29,17 +29,17 @@ inputs:
   draft_models: {type: object, additionalProperties: {type: string, x-fcs-path: "@model_store"}, default: {}}
   ready_timeout: {type: integer, minimum: 1, maximum: 3600, default: 300}
 steps:
-  - {id: detect, call: deploy.observe_rank@1, with: {}}
+  - {id: detect, call: deploy.observe_rank@2, with: {}}
   - id: cluster
-    call: plan.resources@1
+    call: plan.resources@2
     with:
       observations: "${{steps.detect.out.members}}"
       allocations: "${{inputs.allocations}}"
   - id: recipe
-    call: recipe.fetch@1
+    call: recipe.fetch@2
     with: {model_id: "${{inputs.model_id}}", model_dir: "${{inputs.model_dir}}"}
   - id: strategies
-    call: plan.strategies@1
+    call: plan.strategies@2
     with:
       recipe: "${{steps.recipe.out}}"
       cluster: "${{steps.cluster.out}}"
@@ -50,7 +50,7 @@ steps:
     guided: {ask_user: {choose_one: "${{steps.strategies.out.choices}}"}}
     automated: {first_match: {prefs: "${{inputs.strategy_prefs}}", in: "${{steps.strategies.out.choices}}"}}
   - id: compose
-    call: plan.compose@1
+    call: plan.compose@2
     with:
       recipe: "${{steps.recipe.out}}"
       strategy: "${{steps.choose.out}}"
@@ -64,5 +64,5 @@ steps:
     call: deploy.start_rank@2
     with: {targets: "${{steps.compose.out.targets}}"}
   - id: ready
-    call: deploy.wait_ready@1
+    call: deploy.wait_ready@2
     with: {handle: "${{steps.launch.out.members[0].output.handle}}", timeout: "${{inputs.ready_timeout}}"}

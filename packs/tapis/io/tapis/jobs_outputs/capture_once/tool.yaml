@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Look once in a job's outputs for a marked credential and capture it as a secret handle.
 spec:
   input:
@@ -56,7 +56,7 @@ steps:
   script: scripts/observe.sh
   input: ${{params}}
   uses:
-    tool_inspect: io.tapis.jobs.inspect_checked@1
-    tool_location: io.tapis.jobs_outputs.location@1
-    tool_capture: io.tapis.files.capture_prefix@1
-    tool_scan: io.tapis.access_credentials.scan_to_secret@1
+    tool_inspect: io.tapis.jobs.inspect_checked@2
+    tool_location: io.tapis.jobs_outputs.location@2
+    tool_capture: io.tapis.files.capture_prefix@2
+    tool_scan: io.tapis.access_credentials.scan_to_secret@2

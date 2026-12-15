@@ -12,7 +12,7 @@ Each root holds its namespace directory.
 | `packs/workbench-inference` | `io/flexserv/ui/inference/` | `io.flexserv.ui.inference` |
 | `packs/workbench-tools` | `io/flexserv/ui/tools/` | `io.flexserv.ui.tools` |
 
-Every `tool.yaml` and `toolset.yaml` uses `apiVersion: fcs.flexserv.tacc/v1`.
+Every `tool.yaml` and `toolset.yaml` uses `apiVersion: fcs.flexserv.tacc/v2`.
 The tree is the index: ids come from paths alone.
 
 ## Layout
@@ -26,7 +26,7 @@ exactly one directory below a toolset. There is no deeper nesting.
 | Tool | The directory holding `tool.yaml` | `packs/tapis/io/tapis/jobs_outputs/list/` is `io.tapis.jobs_outputs.list` |
 
 Segments are lowercase `[a-z0-9_]`. A `name` field in a definition is rejected.
-Tool skills live at `<toolset>/<tool>/skills/<name>/SKILL.md`. Namespace and toolset skills use `.skills/<name>/SKILL.md` under their respective owner. Give the skill the same frontmatter name as its directory. To publish a workflow, put `workflow.yaml` next to the prose, name it in `metadata["fcs.workflow"]` and declare its supported modes in `metadata["fcs.modes"]`. The [FCS workflow schema](../../../FlexServ-FCS/schemas/fcs-workflow.v1.schema.json) describes call and choice steps. Skill calls are limited to their owner’s scope. For example, the skill at `deploy/execute/skills/deployment-execute/SKILL.md` describes `io.flexserv.backend.vllm.deploy.execute` alone. Put a workflow that spans toolsets in a namespace skill. The vLLM namespace uses visible namespace wrappers to reach top-level host and process tools. Read-only data a tool reads lives in its `conf/` directory. The full
+Tool skills live at `<toolset>/<tool>/skills/<name>/SKILL.md`. Namespace and toolset skills use `.skills/<name>/SKILL.md` under their respective owner. Give the skill the same frontmatter name as its directory. To publish a workflow, put `workflow.yaml` next to the prose, name it in `metadata["fcs.workflow"]` and declare its supported modes in `metadata["fcs.modes"]`. The [FCS workflow schema](../../../FlexServ-FCS/schemas/fcs-workflow.v2.schema.json) describes call and choice steps. Skill calls are limited to their owner’s scope. For example, the skill at `deploy/execute/skills/deployment-execute/SKILL.md` describes `io.flexserv.backend.vllm.deploy.execute` alone. Put a workflow that spans toolsets in a namespace skill. The vLLM namespace uses visible namespace wrappers to reach top-level host and process tools. Read-only data a tool reads lives in its `conf/` directory. The full
 syntax is the [FCS pack format](../../../FlexServ-FCS/docs/developer/PACK_FORMAT.md),
 [tool definitions](../../../FlexServ-FCS/docs/developer/TOOL_DEFINITION.md) and
 [toolset definitions](../../../FlexServ-FCS/docs/developer/TOOLSET_DEFINITION.md).
@@ -34,7 +34,7 @@ syntax is the [FCS pack format](../../../FlexServ-FCS/docs/developer/PACK_FORMAT
 ## Definition rules
 
 - Each tool versions its own contract. Calls select the tool's major version, for
-  example `io.tapis.responses.require_success@1` or `io.flexserv.backend.vllm.deploy.start_rank@2`.
+  example `io.tapis.responses.require_success@2` or `io.flexserv.backend.vllm.deploy.start_rank@2`.
 - Tools that create or submit set `idempotency: at_most_once`.
 - Tapis prefix readers declare `@tapis: read`. The mutating GETs `pods.start` and `pods.stop` declare `@tapis: write` and `at_most_once`. Classify each operation by its effect.
 - Each toolset declares `uses_sets` and a `runtime.requires` ceiling. The ceiling
@@ -64,7 +64,7 @@ call is `partial` when some ranks succeed and fails when none does) or
 `{quorum: k}` (`partial` when at least `k` succeed). Ranks that match no role
 are `skipped` and not counted. Declare it only when it is not `all`.
 `deploy.start_rank` takes `targets`, a list of `{ranks, input}`, and each rank
-reads its own part with `io.flexserv.base.data.for_rank@1`. Each member’s `output` reuses the
+reads its own part with `io.flexserv.base.data.for_rank@2`. Each member’s `output` reuses the
 published output schema of `io.flexserv.base.proc.start`. Its process handle identifies the
 process on that rank. Passing rank zero’s handle,
 `members[0].output.handle`, to `deploy.wait_ready` starts a separate task. FAE waits for the terminal task
@@ -120,7 +120,7 @@ The Tapis credential wrapper is the hidden
 Each namespace directory holds `pack.yaml`. This excerpt shows one entry from the [Tapis inventory](../../packs/tapis/io/tapis/pack.yaml). The release includes every payload entry.
 
 ```yaml
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Pack
 id: io.tapis
 version: 1.0.0
@@ -258,7 +258,7 @@ Gateway's own page shows the same components; each file says so in its first
 line.
 
 ```yaml
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Pack
 id: io.flexserv.model
 version: 1.2.0

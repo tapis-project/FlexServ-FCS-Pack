@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: For FINISHED archived jobs, resolve archiveSystemId/archiveSystemDir and read through Files
     content. Missing archive fields is an explicit error; no invented Jobs read endpoint.
 spec:

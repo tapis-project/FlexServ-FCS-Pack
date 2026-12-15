@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Poll a Tapis job until it reaches the requested state or fails.
 spec:
   input:
@@ -23,7 +23,7 @@ steps:
   kind: poll
   step:
     kind: call
-    tool: io.tapis.jobs.inspect_checked@1
+    tool: io.tapis.jobs.inspect_checked@2
     input: ${{params}}
   until:
     pointer: /status

@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Fetch a Tapis job and fail unless Tapis answered successfully.
 spec:
   input:
@@ -24,5 +24,5 @@ steps:
   script: scripts/inspect.sh
   input: ${{params}}
   uses:
-    tool_inspect: io.tapis.jobs.inspect@1
-    tool_confirm: io.tapis.responses.require_success@1
+    tool_inspect: io.tapis.jobs.inspect@2
+    tool_confirm: io.tapis.responses.require_success@2

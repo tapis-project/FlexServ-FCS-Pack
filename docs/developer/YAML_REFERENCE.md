@@ -2,7 +2,7 @@
 
 A toolset declares what a family of tools can use. A tool describes one callable contract and how FCS fulfills it. For example, the Cluster pack's `catalog` toolset needs no host resources. Its `views` tool calls a native reader to return an inventoried JSON file. Changing a JSON projection in that tool and allowing an external network call are different edits. The latter also needs a matching toolset ceiling and site connection. [Build your first pack](FIRST_PACK.md) · [Cluster catalog definition](../../packs/workbench-cluster/io/flexserv/ui/cluster/catalog/toolset.yaml) · [Views implementation](../../packs/workbench-cluster/io/flexserv/ui/cluster/catalog/views/tool.yaml)
 
-This chapter covers `apiVersion: fcs.flexserv.tacc/v1`. Keys are case sensitive. Tables say which fields are required and what omission means. Empty lists and maps below are per-field defaults. Conditional requirements come from the FCS compiler as well as the JSON Schemas. For example, the step schema permits omitting `id` because a poll's inner step must omit it, yet a top-level step must supply it. Use `fcs pack lint` to check the assembled definition. [Tool schema](https://github.com/tapis-project/FlexServ-FCS/blob/b1d426f/schemas/fcs-tool.v1.schema.json) · [Toolset schema](https://github.com/tapis-project/FlexServ-FCS/blob/b1d426f/schemas/fcs-toolset.v1.schema.json) · [Rust parser](https://github.com/tapis-project/FlexServ-FCS/blob/b1d426f/src/schema/tool.rs)
+This chapter covers `apiVersion: fcs.flexserv.tacc/v2`. Keys are case sensitive. Tables say which fields are required and what omission means. Empty lists and maps below are per-field defaults. Conditional requirements come from the FCS compiler as well as the JSON Schemas. For example, the step schema permits omitting `id` because a poll's inner step must omit it, yet a top-level step must supply it. Use `fcs pack lint` to check the assembled definition. [Tool schema](https://github.com/tapis-project/FlexServ-FCS/blob/b1d426f/schemas/fcs-tool.v2.schema.json) · [Toolset schema](https://github.com/tapis-project/FlexServ-FCS/blob/b1d426f/schemas/fcs-toolset.v2.schema.json) · [Rust parser](https://github.com/tapis-project/FlexServ-FCS/blob/b1d426f/src/schema/tool.rs)
 
 ## File location and common fields
 
@@ -10,7 +10,7 @@ This chapter covers `apiVersion: fcs.flexserv.tacc/v1`. Keys are case sensitive.
 
 | Field | Presence and type | Meaning |
 | --- | --- | --- |
-| `apiVersion` | Required string | Exactly `fcs.flexserv.tacc/v1` in both files. |
+| `apiVersion` | Required string | Exactly `fcs.flexserv.tacc/v2` in both files. |
 | `kind` | Required string | `Toolset` in the family definition, `Tool` in each callable definition and native overlay. |
 | `metadata` | Required object for a toolset or a full tool | Describes and versions the contract. Omit it from native overlays. |
 | `metadata.version` | Required semantic version string | Use a full version, e.g. `1.0.0`. Each tool versions its own contract. A toolset sharing an ID with a linked native toolset must match that toolset's version. |
@@ -67,7 +67,7 @@ A full definition selects exactly one of `steps`, `by_role`, `program` or `templ
 
 A template file has two required keys, `config_schema` and `body`. In the body use a whole object such as `{$config: /asset}` to insert the validated config value at that JSON Pointer as literal data. The compiler admits body keys `steps`, `result`, `program`, `spec` and `runtime`, and rejects conflicts with keys already supplied by the instance. The expanded definition goes through the normal load checks. [Template expansion](https://github.com/tapis-project/FlexServ-FCS/blob/b1d426f/src/startup/load.rs)
 
-A schema can use a pack-local `$ref` or reference a published tool schema with a major version and pointer, such as `io.flexserv.tutorial.sum.add_mathjs@1#/spec/input`. On string schema nodes, `x-fcs-path: '@set'` checks granted path membership, `x-fcs-enum-from: '@set'` restricts the value to a named set and `x-fcs-secret: true` marks a sensitive input for protected handling. Output schemas cannot mark a field secret. Resource annotations are checked against actual values during admission. [Schema extensions](https://github.com/tapis-project/FlexServ-FCS/blob/b1d426f/src/schema/fields.rs)
+A schema can use a pack-local `$ref` or reference a published tool schema with a major version and pointer, such as `io.flexserv.tutorial.sum.add_mathjs@2#/spec/input`. On string schema nodes, `x-fcs-path: '@set'` checks granted path membership, `x-fcs-enum-from: '@set'` restricts the value to a named set and `x-fcs-secret: true` marks a sensitive input for protected handling. Output schemas cannot mark a field secret. Resource annotations are checked against actual values during admission. [Schema extensions](https://github.com/tapis-project/FlexServ-FCS/blob/b1d426f/src/schema/fields.rs)
 
 | `spec.errors[].code` | When to document it |
 | --- | --- |

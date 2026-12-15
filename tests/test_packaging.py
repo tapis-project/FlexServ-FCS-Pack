@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('package_pack', ROOT / 'scripts/package_pack.py')
 packager = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(packager)
-TOOLSET = 'apiVersion: fcs.flexserv.tacc/v1\nkind: Toolset\n'
+TOOLSET = 'apiVersion: fcs.flexserv.tacc/v2\nkind: Toolset\n'
 
 
 def v1_pack(root):
@@ -44,7 +44,7 @@ class Packaging(unittest.TestCase):
                         if not name.endswith('/tool.yaml'):
                             continue
                         tool = yaml.safe_load(archive.read(name))
-                        self.assertEqual(tool['apiVersion'], 'fcs.flexserv.tacc/v1', name)
+                        self.assertEqual(tool['apiVersion'], 'fcs.flexserv.tacc/v2', name)
                         for step in tool.get('steps', []):
                             if step['kind'] == 'call':
                                 self.assertRegex(step['tool'], r'^\.?[a-z0-9_.]+@[1-9][0-9]*$', name)
@@ -156,7 +156,7 @@ class Packaging(unittest.TestCase):
             (root / 'README').unlink()
             (root / 'io/tapis/demo/toolset.yaml').write_text('apiVersion: example.org/v0\nkind: Toolset\n')
             packager.refresh(root)
-            with self.assertRaisesRegex(ValueError, 'is not fcs.flexserv.tacc/v1'):
+            with self.assertRaisesRegex(ValueError, 'is not fcs.flexserv.tacc/v2'):
                 packager.check(root)
 
 

@@ -43,7 +43,7 @@ The following subshell creates a private identity and grants it the local `opera
   export GREETING_TEST_TOKEN=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')
   export FCS_BEARER_TOKEN="$GREETING_TEST_TOKEN"
   printf '%s\n' '[{"principal":"greeting-author","token_env":"GREETING_TEST_TOKEN"}]' > "$lab/identities.json"
-  printf '%s\n' '{"apiVersion":"fcs.flexserv.tacc/v1","kind":"Policy","bindings":{"greeting-author":"operator"}}' > "$lab/policy.json"
+  printf '%s\n' '{"apiVersion":"fcs.flexserv.tacc/v2","kind":"Policy","bindings":{"greeting-author":"operator"}}' > "$lab/policy.json"
   TMPDIR="$lab" SCRATCH="$lab" OUTPUT_LOG_ROOT="$lab/logs" \
     "$FCS" call org.example.greeting.catalog.greet '{}' --format json \
       --pack "$signed" --site "$site" --identities "$lab/identities.json" \
@@ -91,7 +91,7 @@ The greeting ZIP is an independently signed tutorial archive. Its private test s
 | Include the root in `PACK_ROOTS`, add its reviewed primitive ceiling, and exercise a representative signed call from its own archive. | [Qualifier and signed call cases](../../scripts/qualify_packs.py) · [Fixture ceilings](../../tests/fixtures/qualification-site/pack-ceilings.yaml) |
 | Run pack tests and the release qualifier against a compatible FCS revision. | From the Pack checkout run `python3 -m unittest discover -s tests -p '*.py'` and `python3 scripts/qualify_packs.py --fcs "$FCS" --tutorial-fcs "$TUTORIAL_FCS"`, with `$FCS` a plain FCS build and `$TUTORIAL_FCS` one built with `--features arithmetic-tutorials` ([Maintenance](MAINTENANCE.md)). Record the tested revisions, digests, and observed result. |
 
-The production publisher uses the protected tag workflow. A tutorial signature establishes trust only in its temporary site. [Release procedure](RELEASES.md) · [CI workflow](../../.github/workflows/build.yml)
+The production publisher uses the protected tag workflow. A tutorial signature establishes trust only in its temporary site. [Release procedure](RELEASES.md) · [CI workflow](../../.github/workflows/ci.yml)
 
 ## Check a running Gateway
 

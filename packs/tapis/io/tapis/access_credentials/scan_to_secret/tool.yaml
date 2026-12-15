@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Scan captured job output for a marked credential and keep it as a runtime secret handle.
 spec:
   input:
@@ -32,5 +32,5 @@ runtime:
 steps:
 - id: execute
   kind: call
-  tool: io.tapis.ops.scan_to_secret@1
+  tool: io.tapis.ops.scan_to_secret@2
   input: ${{params}}

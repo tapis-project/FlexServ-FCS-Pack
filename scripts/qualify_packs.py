@@ -127,7 +127,7 @@ def call_signed_archives(fcs, archives, site, temp):
     shutil.copytree(site, live_site)
     # These two local operations need an artifact store and host inventory. An
     # empty connection catalog starts the store without any outbound authority.
-    connections = {"apiVersion": "fcs.flexserv.tacc/v1", "kind": "Connections", "connections": {}}
+    connections = {"apiVersion": "fcs.flexserv.tacc/v2", "kind": "Connections", "connections": {}}
     (live_site / "connections.yaml").write_text(yaml.safe_dump(connections))
     actor = "pack-qualification"
     put = "io.tapis.artifacts.put"
@@ -139,7 +139,7 @@ def call_signed_archives(fcs, archives, site, temp):
     vllm_get = "io.flexserv.backend.vllm.recipes.get"
     policy = temp / "local-policy.yaml"
     policy.write_text(yaml.safe_dump({
-        "apiVersion": "fcs.flexserv.tacc/v1",
+        "apiVersion": "fcs.flexserv.tacc/v2",
         "kind": "Policy",
         "bindings": {actor: "operator"},
         "tools": {put: {"allow": True, "where": f"request.agent == '{actor}'"}},

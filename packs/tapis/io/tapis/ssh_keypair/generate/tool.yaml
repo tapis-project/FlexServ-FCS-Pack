@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Generate an SSH key pair with the host's key provider.
 spec:
   input:
@@ -22,5 +22,5 @@ runtime:
 steps:
 - id: execute
   kind: call
-  tool: io.tapis.ops.ssh_keypair_generate@1
+  tool: io.tapis.ops.ssh_keypair_generate@2
   input: ${{params}}

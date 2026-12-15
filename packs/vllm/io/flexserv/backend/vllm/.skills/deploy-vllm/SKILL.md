@@ -2,7 +2,7 @@
 name: deploy-vllm
 description: Plan and start a verified local vLLM model on one or more allocated GPU ranks.
 metadata:
-  fcs.version: "1.0.0"
+  fcs.version: "2.0.0"
   fcs.modes: "guided automated"
   fcs.workflow: "workflow.yaml"
 ---
@@ -26,7 +26,7 @@ plan does not name is skipped. A multi-rank launch names one master port in
 `world_ports.master`, the same for every rank; rank zero binds it and the other ranks
 connect to it. If a rank fails, the Gateway cancels the others and the call
 fails. Retain the process `handle` from each row of the result’s `members`,
-under `output`. FAE sends rank zero’s process handle to `deploy.wait_ready@1` and awaits its background task.
+under `output`. FAE sends rank zero’s process handle to `deploy.wait_ready@2` and awaits its background task.
 Report the service ready only when the final report succeeds with `ready: true`.
 On failure, FAE can use the saved process handles to collect log tails from
 every started rank. Those process-control calls require separate authorization

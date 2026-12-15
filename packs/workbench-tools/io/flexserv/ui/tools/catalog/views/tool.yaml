@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: List the views contributed by the tools workbench pack.
 spec:
   input:
@@ -22,6 +22,6 @@ runtime:
 steps:
   - id: catalog
     kind: call
-    tool: io.tapis.ops.read_json@1
+    tool: io.tapis.ops.read_json@2
     input: {path: views.json}
 result: ${{steps.catalog}}

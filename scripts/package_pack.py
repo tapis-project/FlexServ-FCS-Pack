@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inventory, check and package one v1 pack root (design doc, Sections 4 and 14).
+"""Inventory, check and package one v2 pack root (design doc, Sections 4 and 14).
 
 A pack root holds one namespace directory, for example `io/flexserv/backend/vllm/`,
 whose `pack.yaml` lists the SHA-256 of every other file under it. Toolsets sit exactly one
@@ -21,7 +21,7 @@ import zipfile
 
 import yaml
 
-API_VERSION = "fcs.flexserv.tacc/v1"
+API_VERSION = "fcs.flexserv.tacc/v2"
 PACK_FILE = "pack.yaml"
 SIGNATURE_FILE = "pack.sig"
 

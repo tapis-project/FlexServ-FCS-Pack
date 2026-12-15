@@ -1,6 +1,6 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
-metadata: { version: 1.0.0, description: "a + b four ways, then the total of the four answers." }
+metadata: { version: 2.0.0, description: "a + b four ways, then the total of the four answers." }
 spec:
   input: { $ref: "../schemas/operands.json" }
   output:
@@ -13,10 +13,10 @@ runtime:
   idempotency: idempotent
   limits: { wall_clock: 30s, calls: 8 }
 steps:
-  - { id: script, kind: call, tool: io.flexserv.tutorial.sum.add_script@1, input: "${{params}}" }
-  - { id: bc,     kind: call, tool: io.flexserv.tutorial.sum.add_bc@1,     input: "${{params}}" }
-  - { id: mathjs, kind: call, tool: io.flexserv.tutorial.sum.add_mathjs@1, input: "${{params}}" }
-  - { id: remote, kind: call, tool: io.flexserv.tutorial.sum.add_remote@1, input: "${{params}}" }
+  - { id: script, kind: call, tool: io.flexserv.tutorial.sum.add_script@2, input: "${{params}}" }
+  - { id: bc,     kind: call, tool: io.flexserv.tutorial.sum.add_bc@2,     input: "${{params}}" }
+  - { id: mathjs, kind: call, tool: io.flexserv.tutorial.sum.add_mathjs@2, input: "${{params}}" }
+  - { id: remote, kind: call, tool: io.flexserv.tutorial.sum.add_remote@2, input: "${{params}}" }
   - id: total
     kind: bashkit
     script: scripts/total.sh

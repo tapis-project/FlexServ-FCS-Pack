@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Generate and search Markdown, number the matches, and upload the saved report to TACC Tapis.
 spec:
   input:
@@ -38,7 +38,7 @@ runtime:
 steps:
   - id: generate_source
     kind: call
-    tool: io.flexserv.example.tapis_upload.native.generate_source@1
+    tool: io.flexserv.example.tapis_upload.native.generate_source@2
     input: {}
   - id: grep_markdown
     kind: bashkit
@@ -64,15 +64,15 @@ steps:
       text: '${{steps.grep_markdown.text}}'
   - id: save
     kind: call
-    tool: io.flexserv.base.fs.write_text@1
+    tool: io.flexserv.base.fs.write_text@2
     input: {path: '${{params.output_file}}', text: '${{steps.number_lines.text}}', mode: create}
   - id: stream
     kind: call
-    tool: io.flexserv.base.fs.read_bytes@1
+    tool: io.flexserv.base.fs.read_bytes@2
     input: {path: '${{params.output_file}}', offset: 0, len: '${{steps.save.bytes}}'}
   - id: upload
     kind: call
-    tool: io.tapis.files.stage@1
+    tool: io.tapis.files.stage@2
     input:
       system_id: '${{params.system_id}}'
       path: '${{steps.grep_markdown.remote_directory}}'

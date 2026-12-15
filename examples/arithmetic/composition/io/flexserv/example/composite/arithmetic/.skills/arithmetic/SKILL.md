@@ -2,7 +2,7 @@
 name: arithmetic
 description: Compare the result of the serial and mixed arithmetic workflows.
 metadata:
-  fcs.version: "1.0.0"
+  fcs.version: "2.0.0"
   fcs.modes: "automated"
   fcs.workflow: "workflow.yaml"
 ---

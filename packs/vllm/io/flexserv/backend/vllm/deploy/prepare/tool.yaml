@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Prepare via the existing managed model downloader and retain a verified portable receipt.
 spec:
   input:
@@ -17,7 +17,7 @@ runtime:
 steps:
 - id: operation
   kind: call
-  tool: io.flexserv.backend.vllm.ops.prepare@1
+  tool: io.flexserv.backend.vllm.ops.prepare@2
   input:
     profile: local_vllm
     input: ${{params}}

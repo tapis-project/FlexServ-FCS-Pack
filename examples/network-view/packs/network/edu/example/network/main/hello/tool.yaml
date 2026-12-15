@@ -1,6 +1,6 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
-metadata: { version: 1.0.0, description: "Say hello from each rank, with its node's name." }
+metadata: { version: 2.0.0, description: "Say hello from each rank, with its node's name." }
 spec:
   input: { type: object, additionalProperties: false }
   output:
@@ -13,6 +13,6 @@ runtime:
   idempotency: idempotent
   requires: { host: read }
 steps:
-  - { id: info, kind: call, tool: io.flexserv.base.host.info@1, input: {} }
+  - { id: info, kind: call, tool: io.flexserv.base.host.info@2, input: {} }
 result:
   message: "Hello from ${{steps.info.hostname}}"

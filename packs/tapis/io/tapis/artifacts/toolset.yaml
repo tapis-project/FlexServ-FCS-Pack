@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Toolset
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Owned byte artifacts that Tapis uploads read from.
 runtime:
   visible: true

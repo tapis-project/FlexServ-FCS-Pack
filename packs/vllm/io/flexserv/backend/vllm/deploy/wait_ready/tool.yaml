@@ -1,14 +1,14 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Wait for a vLLM handle's approved local health probe.
 spec:
   input:
     type: object
-    $defs: {$ref: io.flexserv.base.proc.start@1#/spec/output/$defs}
+    $defs: {$ref: io.flexserv.base.proc.start@2#/spec/output/$defs}
     properties:
-      handle: {$ref: io.flexserv.base.proc.start@1#/spec/output/properties/handle}
+      handle: {$ref: io.flexserv.base.proc.start@2#/spec/output/properties/handle}
       timeout: {type: integer, minimum: 1, maximum: 3600}
     required: [handle, timeout]
     additionalProperties: false
@@ -18,5 +18,5 @@ spec:
     required: [ready, after_s]
 runtime: {visible: true, fanout: rank0, execution: long_running}
 steps:
-  - {id: ready, kind: call, tool: io.flexserv.base.proc.wait_ready@1, input: "${{params}}"}
+  - {id: ready, kind: call, tool: io.flexserv.base.proc.wait_ready@2, input: "${{params}}"}
 result: "${{steps.ready}}"

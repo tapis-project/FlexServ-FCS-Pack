@@ -232,8 +232,8 @@ def verify_skill_scope(fcs, root, invalid, site):
     copytree(root, invalid)
     workflow = invalid / namespace_dir(invalid) / ".skills/arithmetic/workflow.yaml"
     text = workflow.read_text()
-    assert "call: workflows.expression_steps@1" in text
-    workflow.write_text(text.replace("call: workflows.expression_steps@1", "call: io.flexserv.base.task.status@1"))
+    assert "call: workflows.expression_steps@2" in text
+    workflow.write_text(text.replace("call: workflows.expression_steps@2", "call: io.flexserv.base.task.status@2"))
     refresh(invalid)
     args = [str(fcs), "pack", "lint", str(invalid), "--site", str(site), "--allow-unsigned"]
     result = subprocess.run(args, text=True, capture_output=True, timeout=30)

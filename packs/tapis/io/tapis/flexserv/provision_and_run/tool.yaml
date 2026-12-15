@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Prepare a FlexServ deployment on a Tapis system, then provision it and run its job.
 spec:
   input:
@@ -45,9 +45,9 @@ runtime:
 steps:
 - id: prepare
   kind: call
-  tool: io.tapis.flexserv.prepare@1
+  tool: io.tapis.flexserv.prepare@2
   input: ${{params}}
 - id: run
   kind: call
-  tool: io.tapis.workflows.provision_and_run@1
+  tool: io.tapis.workflows.provision_and_run@2
   input: ${{steps.prepare}}

@@ -33,7 +33,7 @@ Run the workflow with empty inputs. Return the message from
 `steps.greeting.out.message` to the caller.
 MD
 cat > "$guide/workflow.yaml" <<'YAML'
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Workflow
 inputs: {}
 steps:
@@ -54,14 +54,14 @@ The step ID names the result. `catalog.greet@1` resolves relative to the namespa
 | `name` and `description` in `SKILL.md` | The name is 1–64 lowercase ASCII letters, digits or hyphens. The description is 1–1024 UTF-8 bytes. Start the file with LF-delimited `---` frontmatter and keep the header payload within 8192 bytes. Keep operational instructions in the Markdown body. |
 | `license`, `compatibility`, `allowed-tools` | Optional strings published with the descriptor. Use them for licensing, runtime prerequisites and tool guidance. Scoped resolution and admission enforce actual tool access. |
 | `metadata` | A string-to-string map. `fcs.workflow` selects a relative file, `fcs.modes` is a space-separated list such as `guided automated`, and `fcs.version` records the skill version. Quote strings such as version numbers. The descriptor publishes the supported frontmatter. |
-| `apiVersion`, `kind` | Use `fcs.flexserv.tacc/v1` and `Workflow`. |
+| `apiVersion`, `kind` | Use `fcs.flexserv.tacc/v2` and `Workflow`. |
 | `inputs` | A map from each workflow input name to its JSON Schema. Describe defaults, allowed values and path or secret handling here. Use `${{inputs.name}}` to refer to a value. |
 | `steps`, `id` | An ordered, nonempty sequence. Give each step a unique identifier made of lowercase letters, digits and underscores. Refer to a completed workflow step as `${{steps.<id>.out}}` or select a field below `out`. In a tool's own composite steps the child result is under `steps.<id>`. |
 | `call`, `with` | Select a tool reference with `@<major>` and supply its input object. For example, the Model workflow passes the previous listing's pinned commit into the capacity and transfer steps. |
 | `targets` | Optional routing on a call step. A literal list contains groups with nonempty `ranks` and optionally per-group `input`. An expression can provide groups from an earlier result. Choose only targets the tool and job admit. Consult the tool's dispatch contract before supplying a selection. |
 | `guided.ask_user.choose_one`, `automated.first_match` | The choice form supplies both policies in one step. Guided mode presents the options. Automated mode matches `prefs` against `in`. Later steps can use the selected value. Copy the strategy-selection step of `deploy-vllm` for a working example. |
 
-For the exact accepted structure inspect the [generated workflow schema](https://github.com/tapis-project/FlexServ-FCS/blob/feature/vscode_ui/schemas/fcs-workflow.v1.schema.json). For task handles, rank aggregation, path inputs and secrets, trace the inputs and outputs across the [Model download skill](../../packs/model/io/flexserv/model/.skills/download-model/SKILL.md) and its [workflow](../../packs/model/io/flexserv/model/.skills/download-model/workflow.yaml).
+For the exact accepted structure inspect the [generated workflow schema](https://github.com/tapis-project/FlexServ-FCS/blob/feature/vscode_ui/schemas/fcs-workflow.v2.schema.json). For task handles, rank aggregation, path inputs and secrets, trace the inputs and outputs across the [Model download skill](../../packs/model/io/flexserv/model/.skills/download-model/SKILL.md) and its [workflow](../../packs/model/io/flexserv/model/.skills/download-model/workflow.yaml).
 
 ## Verify the published bytes
 

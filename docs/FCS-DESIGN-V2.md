@@ -127,7 +127,7 @@ The toolset sets the ceiling for everything in it. Its sets come from the connec
 
 ```yaml
 # pack/io/flexserv/tutorial/sum/toolset.yaml
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Toolset
 metadata: { version: 1.0.0, description: Tutorial - add two numbers four ways, then sum the results. }
 spec:
@@ -291,7 +291,7 @@ math.js evaluates an expression sent as JSON and answers `{"result": "30", "erro
 
 ```yaml
 # pack/io/flexserv/tutorial/sum/add_mathjs/tool.yaml   id: io.flexserv.tutorial.sum.add_mathjs
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata: { version: 1.0.0, description: a + b with the math.js web API. }
 spec:
@@ -332,7 +332,7 @@ curl -X POST 'https://api.sondahub.com/mcp' \
 
 ```yaml
 # pack/io/flexserv/tutorial/sum/add_remote/tool.yaml   id: io.flexserv.tutorial.sum.add_remote
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata: { version: 1.0.0, description: a + b with the add tool of a remote MCP server. }
 spec:
@@ -360,7 +360,7 @@ A composite calls each leaf as a step, in order, and adds the results in a last 
 
 ```yaml
 # pack/io/flexserv/tutorial/sum/sum_all/tool.yaml   id: io.flexserv.tutorial.sum.sum_all
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata: { version: 1.0.0, description: a + b four ways, then the total of the four answers. }
 spec:
@@ -375,10 +375,10 @@ runtime:
   idempotency: idempotent
   limits: { wall_clock: 30s, calls: 8 }
 steps:
-  - { id: script, kind: call, tool: io.flexserv.tutorial.sum.add_script@1, input: "${{params}}" }
-  - { id: bc,     kind: call, tool: io.flexserv.tutorial.sum.add_bc@1,     input: "${{params}}" }
-  - { id: mathjs, kind: call, tool: io.flexserv.tutorial.sum.add_mathjs@1, input: "${{params}}" }
-  - { id: remote, kind: call, tool: io.flexserv.tutorial.sum.add_remote@1, input: "${{params}}" }
+  - { id: script, kind: call, tool: io.flexserv.tutorial.sum.add_script@2, input: "${{params}}" }
+  - { id: bc,     kind: call, tool: io.flexserv.tutorial.sum.add_bc@2,     input: "${{params}}" }
+  - { id: mathjs, kind: call, tool: io.flexserv.tutorial.sum.add_mathjs@2, input: "${{params}}" }
+  - { id: remote, kind: call, tool: io.flexserv.tutorial.sum.add_remote@2, input: "${{params}}" }
   - id: total
     kind: bashkit
     script: scripts/total.sh
@@ -575,7 +575,7 @@ A toolset is the unit of versioning, packaging and default policy. It declares t
 
 ```yaml
 # io/flexserv/backend/vllm/hf_hub/toolset.yaml   id from the path
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Toolset
 metadata: { version: 1.0.0, description: Hugging Face Hub listing and distributed download. }
 spec:
@@ -602,7 +602,7 @@ Every L2 tool belongs to exactly one toolset and has one definition. A native to
 
 ```yaml
 # io/tapis/apps/create/tool.yaml        id from the path: io.tapis.apps.create
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:                          # who it is; FCS never acts on it
   version: 1.0.0                   # semver; a breaking schema change bumps major
@@ -651,7 +651,7 @@ A tool file has four parts, each read by a different consumer:
 
 Any change outside `metadata` changes the manifest hash. A YAML overlay for a native tool may set only `runtime.visible`, `runtime.enabled` and `runtime.policy`.
 
-Ids come from the path alone; a `name` or `toolset` field is rejected, so the file and its directory never disagree. Calls between tools use the short name `<toolset>.<tool>`, resolved within the caller's namespace. A reference that starts with a dot, such as `io.flexserv.base.task.status@1`, is absolute: it names a full id and is not resolved in the caller's namespace first. It is the only way to reach a toolset of the empty namespace (the built-in natives) from a namespace that has a toolset of the same name.
+Ids come from the path alone; a `name` or `toolset` field is rejected, so the file and its directory never disagree. Calls between tools use the short name `<toolset>.<tool>`, resolved within the caller's namespace. A reference that starts with a dot, such as `io.flexserv.base.task.status@2`, is absolute: it names a full id and is not resolved in the caller's namespace first. It is the only way to reach a toolset of the empty namespace (the built-in natives) from a namespace that has a toolset of the same name.
 
 ### Fields and defaults
 
@@ -858,7 +858,7 @@ To see what a set is and where it comes from, `fcs sets show @model_store` print
 
 ```yaml
 # connections.yaml (host-owned; packs and requests cannot override it)
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Connections
 http:
   concurrency: { global: 32, per_connection: 16, streaming: 8 }
@@ -1016,7 +1016,7 @@ Paths use dots and `[n]` for array items: `${{steps.list.body.files[0].path}}`.
 
 - *Within a tool*, any step may read `params` and any earlier step. A reference to a later step, an unknown step id or a field the input schema does not define is a load error, so a typo fails at lint, not at run time.
 - *To another tool's values*, call it as a step and read its output: `steps.<id>.<field>`. The callee's output schema is known at load, so the field is checked too. There is no way to read another tool's input, runtime settings or secrets.
-- *To another tool's schemas*, use `$ref`: `input: { $ref: "../schemas/operands.json" }` for a file in the pack, or `$ref: "io.flexserv.tutorial.sum.add_mathjs@1#/spec/input"` to reuse a published tool's input schema.
+- *To another tool's schemas*, use `$ref`: `input: { $ref: "../schemas/operands.json" }` for a file in the pack, or `$ref: "io.flexserv.tutorial.sum.add_mathjs@2#/spec/input"` to reuse a published tool's input schema.
 
 **Types**
 
@@ -1084,7 +1084,7 @@ Use ordered `call` steps when the task is a fixed sequence: each step's input co
 
 ```yaml
 # io/flexserv/example/composite/arithmetic/workflows/expression_steps/tool.yaml   id: io.flexserv.example.composite.arithmetic.workflows.expression_steps
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata: { version: 1.0.0, description: "(((a+b)*(c-d))/e)^2 across five executors, in order." }
 spec:
@@ -1108,23 +1108,23 @@ runtime:
 steps:
   - id: sum
     kind: call
-    tool: ops.add@1           # host bc, a program tool
+    tool: ops.add@2           # host bc, a program tool
     input: { a: "${{params.a}}", b: "${{params.b}}" }
   - id: diff
     kind: call
-    tool: ops.subtract@1      # BashKit bc
+    tool: ops.subtract@2      # BashKit bc
     input: { a: "${{params.c}}", b: "${{params.d}}" }
   - id: product
     kind: call
-    tool: native.multiply@1          # Rust
+    tool: native.multiply@2          # Rust
     input: { a: "${{steps.sum.value}}", b: "${{steps.diff.value}}" }
   - id: quotient
     kind: call
-    tool: ops.divide@1        # remote MCP
+    tool: ops.divide@2        # remote MCP
     input: { a: "${{steps.product.value}}", b: "${{params.e}}" }
   - id: squared
     kind: call
-    tool: ops.square@1        # remote REST
+    tool: ops.square@2        # remote REST
     input: { value: "${{steps.quotient.value}}" }
 result: "${{steps.squared}}"
 ```
@@ -1133,7 +1133,7 @@ The leaves are ordinary tools written the way Sections 4 and 12 describe. For ex
 
 ```yaml
 # io/flexserv/example/composite/arithmetic/ops/add/tool.yaml   id: io.flexserv.example.composite.arithmetic.ops.add
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata: { version: 1.0.0, description: Add with the host bc program. }
 spec:
@@ -1158,7 +1158,7 @@ Use a `bashkit` step when the task needs control flow: a branch on a value, a lo
 
 ```yaml
 # io/flexserv/example/composite/arithmetic/workflows/expression/tool.yaml   id: io.flexserv.example.composite.arithmetic.workflows.expression
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata: { version: 1.0.0, description: "(((a+b)*(c-d))/e)^2, with a and b terms in parallel." }
 spec:
@@ -1174,11 +1174,11 @@ steps:
     script: scripts/run.sh           # the tool's scripts/, mounted at /fcs/tool/scripts
     input: "${{params}}"
     uses:                            # alias: tool, pinned by major version
-      tool_add: ops.add@1
-      tool_subtract: ops.subtract@1
-      tool_multiply: native.multiply@1
-      tool_divide: ops.divide@1
-      tool_square: ops.square@1
+      tool_add: ops.add@2
+      tool_subtract: ops.subtract@2
+      tool_multiply: native.multiply@2
+      tool_divide: ops.divide@2
+      tool_square: ops.square@2
 result: "${{steps.execute}}"
 ```
 
@@ -1385,7 +1385,7 @@ The steps a skill runs live in an optional `workflow.yaml`, checked against a JS
 
 ```yaml
 # io/flexserv/backend/vllm/.skills/deploy-vllm/workflow.yaml
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Workflow
 inputs:
   model_id:       { type: string }
@@ -1393,24 +1393,24 @@ inputs:
   strategy_prefs: { type: array, items: { type: string } }   # automated mode only
 steps:
   - id: detect
-    call: deploy.observe_rank@1             # distribute: all: the same call to every rank, each answers
+    call: deploy.observe_rank@2             # distribute: all: the same call to every rank, each answers
   - id: recipe
     call: recipe.fetch@1
     with: { model_id: "${{inputs.model_id}}" }
   - id: plan
-    call: plan.strategies@1
+    call: plan.strategies@2
     with: { recipe: "${{steps.recipe.out}}", hosts: "${{steps.detect.out.members}}" }
   - id: choose
     guided:    { ask_user: { choose_one: "${{steps.plan.out.feasible}}" } }
     automated: { first_match: { prefs: "${{inputs.strategy_prefs}}", in: "${{steps.plan.out.feasible}}" } }
   - id: compose
-    call: plan.compose@1
+    call: plan.compose@2
     with: { recipe: "${{steps.recipe.out}}", strategy: "${{steps.choose.out}}", hosts: "${{steps.detect.out.members}}" }
   - id: launch
     call: deploy.start_rank@2               # distribute: all: each rank takes its own launch spec
     with: { targets: "${{steps.compose.out.targets}}" }
   - id: ready
-    call: io.flexserv.base.proc.wait_ready@1
+    call: io.flexserv.base.proc.wait_ready@2
     targets: [{ ranks: [0] }]               # one rank for a single or rank0 tool
     with: { handle: "${{steps.launch.out.members[0].output.handle}}" }
 ```
@@ -1491,13 +1491,13 @@ A tool that declares `runtime.distribute: all` does not use `fanout`. No FCS is 
 - **Result.** Each FCS returns its ordinary result, the report `{success, call_id, output}` or its error, with `_meta["fcs/member"] = {rank, size, role, skipped}`. `role` is `null` for a tool that declares no role and `"none"` when no role matched; `skipped` is true exactly then. FAE places each member's output or error in one row of its own result.
 - **Completion.** `runtime.completion` says when the call across members has succeeded: `all` (default), `best_effort` or `{quorum: k}`. Skipped members are not counted. FCS publishes it in `tools/list` as `_meta.fcs.runtime.completion`, beside the tool's own output schema in `_meta.fcs.output_schema`, and FAE applies it.
 
-**Inputs that differ by rank.** Every FCS receives the same input. When ranks need different inputs, the caller passes `targets`, a list of `{ranks, input}`, as ordinary tool input. The tool declares a role that holds only on the ranks some part names, and a step calls `io.flexserv.base.data.for_rank@1`, which returns the `input` of the part that names this FCS's rank. It fails with `InvalidArgument` when no part names the rank, or more than one does.
+**Inputs that differ by rank.** Every FCS receives the same input. When ranks need different inputs, the caller passes `targets`, a list of `{ranks, input}`, as ordinary tool input. The tool declares a role that holds only on the ranks some part names, and a step calls `io.flexserv.base.data.for_rank@2`, which returns the `input` of the part that names this FCS's rank. It fails with `InvalidArgument` when no part names the rank, or more than one does.
 
 ```yaml
 roles: { launch: "params.targets.exists(t, fcs.rank in t.ranks)" }
 steps:
-  - { id: mine,  kind: call, tool: io.flexserv.base.data.for_rank@1, input: { targets: "${{params.targets}}" } }
-  - { id: start, kind: call, tool: io.flexserv.base.proc.start@1,    input: "${{steps.mine}}" }
+  - { id: mine,  kind: call, tool: io.flexserv.base.data.for_rank@2, input: { targets: "${{params.targets}}" } }
+  - { id: start, kind: call, tool: io.flexserv.base.proc.start@2,    input: "${{steps.mine}}" }
 result: "${{steps.start}}"
 ```
 
@@ -1886,8 +1886,8 @@ Each signed call carries a client-generated `call_id`. An `at_most_once` tool cl
 ### Versioning
 
 - The protocol version is the `v1` in the auth header and the domain tag; FAE refuses an FCS reporting a different major version.
-- Definitions use `apiVersion: fcs.flexserv.tacc/v1`. Older formats (v1alpha3 and earlier) are rejected, not migrated.
-- Tool versions follow semver. Workflows and composite tools pin a major version (`io.flexserv.base.proc.start@1`); the manifest records the exact version resolved.
+- Definitions use `apiVersion: fcs.flexserv.tacc/v2`. Older formats (v1alpha3 and earlier) are rejected, not migrated.
+- Tool versions follow semver. Workflows and composite tools pin a major version (`io.flexserv.base.proc.start@2`); the manifest records the exact version resolved.
 - The recipe repository is fetched at a pinned commit per job, recorded in `recipe.fetch`'s `source_sha`, so a plan can be reproduced.
 
 ## 13. Native tools and macros
@@ -1985,7 +1985,7 @@ A `tool.yaml` beside a native tool is an **overlay**. Only three fields are read
 
 ```yaml
 # proc/start/tool.yaml   (overlay for the built-in native io.flexserv.base.proc.start, empty namespace)
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 runtime:
   visible: true
@@ -2077,7 +2077,7 @@ Loading a pack adds tools, so it is a security decision made outside the agent:
 | # | Stage | Checks | On failure |
 | --- | --- | --- | --- |
 | 1 | Trust | As above: the bootstrap names the pack, and the site's packs.yaml has an entry with the same id, version and digest; the `pack.yaml` signature verifies against that publisher key; every file matches its SHA-256; no missing, extra, linked or special files; no two packs claim the same namespace | Refuse to start |
-| 2 | Parse | Every YAML file parses; `apiVersion: fcs.flexserv.tacc/v1` (older formats are rejected); `kind` is known; no unknown keys; no `name` or `toolset` field; id segments are `[a-z0-9_]`; no `tool.yaml` has both `steps` and `program` | Refuse to start |
+| 2 | Parse | Every YAML file parses; `apiVersion: fcs.flexserv.tacc/v2` (older formats are rejected); `kind` is known; no unknown keys; no `name` or `toolset` field; id segments are `[a-z0-9_]`; no `tool.yaml` has both `steps` and `program` | Refuse to start |
 | 3 | Ids and overlays | Native tools are registered from the binary; YAML ids come from paths; no id is defined twice across all packs; every overlay names a registered native tool | Refuse to start. An overlay field other than `visible`, `enabled` or `policy` is ignored with a warning |
 | 4 | Schemas | `input` and `output` are valid JSON Schema 2020-12; every `$ref` resolves inside the pack; `x-fcs-*` extensions are known and on the right types; no output field is a secret; each template instance validates against its `config_schema` and is expanded | Refuse to start |
 | 5 | References | Every `@name` is declared in `uses_sets` or `sets`, has a description and is the right kind for its key; every `uses_sets` source holds the name on this host; each `program` in a tool body is a file in the pack's inventory or an entry of a declared programs set | Refuse to start. A connection missing from this host's `connections.yaml`, or from the tool's `requires.http`, makes the tool unavailable |
@@ -2150,7 +2150,7 @@ A job policy states only what it changes:
 
 ```yaml
 # fcs-policy.yaml (job policy)
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Policy
 mode: enforce                        # enforce | audit (lower layers are always enforced)
 
@@ -2953,7 +2953,7 @@ One Rust type per YAML kind, the template language, and the launch spec: everyth
 
 ```rust
 // schema/common.rs
-pub const API_VERSION: &str = "fcs.flexserv.tacc/v1";
+pub const API_VERSION: &str = "fcs.flexserv.tacc/v2";
 pub struct Metadata {                               // FCS never acts on it
     pub version: semver::Version,
     pub description: String,
@@ -4187,7 +4187,7 @@ The execution engine, integrity checks, outbound access, transport and macros ar
 
 | Area | From | To |
 | --- | --- | --- |
-| Definition format | `flexserv.tool.v1alpha3`, explicit `name` / `version` / `path` | `fcs.flexserv.tacc/v1`, ids from paths |
+| Definition format | `flexserv.tool.v1alpha3`, explicit `name` / `version` / `path` | `fcs.flexserv.tacc/v2`, ids from paths |
 | Tool fields | `contract`, `distribution`, `spec.policy`, `execution.timeout_*`, `processes`, `visibility: bool` | `input` / `output`, `fanout`, `distribute`, `requires`, `limits`, launch spec, `visible` + `enabled`, `idempotency` |
 | Native tool YAML | `contract: {from_native}` | Overlay of `visible`, `enabled`, narrowing `policy`; other fields ignored with a warning |
 | Execution | One `execute()` per native tool; separate `poll` logic | One loop (`init` / `step` / `finish`) with boundary checks, shared by `poll` |

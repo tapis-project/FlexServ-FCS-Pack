@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Check a provision-and-run request before anything is created.
 spec:
   input:
@@ -65,7 +65,7 @@ runtime:
 steps:
 - id: target
   kind: call
-  tool: io.tapis.ssh_target.resolve@1
+  tool: io.tapis.ssh_target.resolve@2
   input:
     target: ${{params.target}}
 - id: validate

@@ -1,6 +1,6 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Toolset
-metadata: { version: 1.0.0, description: "Tutorial - add two numbers four ways, then sum the results." }
+metadata: { version: 2.0.0, description: "Tutorial - add two numbers four ways, then sum the results." }
 spec:
   uses_sets:
     mathjs: connection

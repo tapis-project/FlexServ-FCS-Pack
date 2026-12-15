@@ -1,6 +1,6 @@
 # Select, verify and load Packs
 
-Use the public `fcs` executable. The v2 design specifies the YAML identifier `fcs.flexserv.tacc/v1`. Validate the pack with the actual schemas and native contracts from the build that will serve it.
+Use the public `fcs` executable. The v2 design specifies the YAML identifier `fcs.flexserv.tacc/v2`. Validate the pack with the actual schemas and native contracts from the build that will serve it.
 At startup the registry resolves each declared polling dependency to its exact version and effective digest.
 
 With `fcs serve --pack-dir` on each rank, installing or withdrawing approved ZIPs or `.vsix` files updates the running catalog. The [hot-install exercise](../developer/QUALIFY_A_PACK.md#check-a-running-gateway) follows the change from the rank scan through Gateway discovery.

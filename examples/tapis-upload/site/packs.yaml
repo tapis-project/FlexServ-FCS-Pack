@@ -4,7 +4,7 @@ trusted_publishers:
     ed25519: "<base64url Ed25519 public key>"
 packs:
   - id: io.flexserv.example.tapis_upload
-    version: 1.0.0
+    version: 2.0.0
     publisher: FlexServ tutorial
     sha256: "<SHA-256 hex of pack.yaml>"
     ceiling:

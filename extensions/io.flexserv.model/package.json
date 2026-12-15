@@ -3,7 +3,7 @@
   "publisher": "tacc",
   "displayName": "FlexServ Models",
   "description": "The model catalog and the downloaded model pools: a side bar view and editor tabs. Ships inside the io.flexserv.model pack.",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "license": "BSD-3-Clause",
   "engines": {
     "vscode": "^1.150.0"

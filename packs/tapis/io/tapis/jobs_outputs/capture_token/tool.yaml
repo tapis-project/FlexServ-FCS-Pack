@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Poll a running job's outputs until a marked credential appears, then capture it.
 spec:
   input:
@@ -55,7 +55,7 @@ steps:
   kind: poll
   step:
     kind: call
-    tool: io.tapis.jobs_outputs.capture_once@1
+    tool: io.tapis.jobs_outputs.capture_once@2
     input: ${{params}}
   until:
     pointer: /done

@@ -1,18 +1,18 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Pack
 id: edu.example.network
-version: 1.1.0
+version: 2.0.0
 publisher: FlexServ tutorial
 files:
-  "main/hello/tool.yaml": 1162b6ea84f90761f4ce6ed3d08fd6f24acee4b8c16155f301bd78fe5e51eb50
-  "main/toolset.yaml": e3012a77fcc41bef3a6ff295efeb7bd0b4fcad95be7236b425d3219263962006
-  "nodes/interfaces/tool.yaml": c67fe7c045f385d7521ac7d2831fcf4ed6008a8cdd3144f68e14587c9bc3499c
-  "nodes/link_speed/tool.yaml": aa475510af5578d2c80c7143763b25215ca770b2fcd5f13e6227f8dc4f32643c
-  "nodes/toolset.yaml": 25f76509f6633fe54557cfd60ec0fc78cb7d1d234a127ce426f727eda8ac4f3b
+  "main/hello/tool.yaml": dc27e62aa4e650e4a89926291f48a1e73c65678e038b4c6a1b74b5d26b5a9a13
+  "main/toolset.yaml": d64e90d651978433d8d323ad93180835e3bf1f6b524dfb0520cf9c73dba2196a
+  "nodes/interfaces/tool.yaml": 45679a11d028789caea162879c0176e0498132cbb0faff54a110f25d09a6ecb6
+  "nodes/link_speed/tool.yaml": 00eda58bbda7f4ff3dd5f12d89a18854ca52175003aa28143857811b2ccb3e6e
+  "nodes/toolset.yaml": bb9c8d5fb012f0774042a4cd38534a635b3a408fb140477ee569007bfa0ebe82
 ui:
   "extension.js": f00e98badb9cd8da728dacfacd352264b8ed2b082dcb09ca807c7543e0098ee2
   "media/icon.svg": ae0332c0526562f7238339aa6b978931692205164e8b424deeae734217f29bc5
-  "package.json": e632bd953515933b3f6f05a14daa753d3367de93958fecbd7f8eaea8e0c4ef45
+  "package.json": a4cb9840befdeca46f610a0b2a96c2360bc22d79470392e1b1eac904c8817a06
   "webview/main.js": d170a3fb677dedcc5466ed3bd2625181476f0deafe65edb137ef94f128af5c34
   "webview/networks.js": ea72db4cd4f24180b8d7ab80eb34b6e6b68bb2d70226d8d81f8bc26c9f87b999
   "webview/projection.js": 2c83628e828d9c4192fc4bef18012d431ee2c306893acc174aeb5ed65dceb3f8

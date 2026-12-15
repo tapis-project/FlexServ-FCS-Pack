@@ -60,7 +60,7 @@ interface carries RDMA. Your tool calls it and keeps the network part. Add
 `packs/network/edu/example/network/nodes/toolset.yaml`:
 
 ```yaml
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Toolset
 metadata: { version: 1.0.0, description: "The networks of the cluster's nodes." }
 spec:
@@ -73,7 +73,7 @@ runtime:
 and `nodes/interfaces/tool.yaml`:
 
 ```yaml
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata: { version: 1.0.0, description: "Each network interface of this rank's node: name, addresses, fabric type and whether it carries RDMA." }
 spec:
@@ -93,7 +93,7 @@ runtime:
   requires: { host: read }
 steps:
   # The node's facts come from FCS's own host observation; this tool only picks the network.
-  - { id: info, kind: call, tool: io.flexserv.base.host.info@1, input: {} }
+  - { id: info, kind: call, tool: io.flexserv.base.host.info@2, input: {} }
 result:
   hostname: "${{steps.info.hostname}}"
   interfaces: "${{steps.info.network.data}}"
@@ -681,7 +681,7 @@ Add `nodes/link_speed/tool.yaml`, which reads the speed each interface negotiate
 not run a transfer between nodes):
 
 ```yaml
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata: { version: 1.0.0, description: "The negotiated link speed of each network interface of this rank's node, in Mb/s (null when the system does not say)." }
 spec:
@@ -699,7 +699,7 @@ runtime:
   requires: { host: read }
 steps:
   # FCS reads the speed the interface negotiated; it runs no transfer between nodes.
-  - { id: info, kind: call, tool: io.flexserv.base.host.info@1, input: {} }
+  - { id: info, kind: call, tool: io.flexserv.base.host.info@2, input: {} }
 result:
   interfaces: "${{steps.info.network.data}}"
 ```

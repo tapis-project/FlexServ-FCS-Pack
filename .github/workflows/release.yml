@@ -1,0 +1,42 @@
+name: Release FCS packs
+# A pack-v<version> tag packages, signs and publishes the packs at that commit. It runs no tests;
+# .github/workflows/ci.yml tests every push. Extension scan reports are made by a developer
+# (scripts/scan_extension.py) and committed under scan-reports/ before tagging.
+on:
+  push:
+    tags: ['pack-v*']
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: publish-fcs-packs
+      cancel-in-progress: false
+    environment: fcs-pack-signing
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install release tools
+        run: sudo apt-get update && sudo apt-get install -y python3-yaml python3-cryptography
+      - name: Require the tag to match every pack version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: /usr/bin/python3 scripts/check_release_version.py "${RELEASE_TAG#pack-v}"
+      - name: Sign the inventories
+        env:
+          FCS_PACK_SIGNING_KEY: ${{ secrets.FCS_PACK_SIGNING_KEY }}
+        run: /usr/bin/python3 scripts/release_packs.py --signing-key-env FCS_PACK_SIGNING_KEY --scan-reports scan-reports
+      - name: Check the signatures against the publisher key
+        env:
+          FCS_PACK_PUBLISHER_KEY: ${{ vars.FCS_PACK_PUBLISHER_KEY }}
+        run: /usr/bin/python3 scripts/check_release_version.py --signatures dist --publisher-key "${FCS_PACK_PUBLISHER_KEY:?}"
+      - name: Publish the assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: bash scripts/publish_component_release.sh "${RELEASE_TAG:?}" dist

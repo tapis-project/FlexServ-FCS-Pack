@@ -1,13 +1,13 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: "Download and verify this rank\u2019s assigned checkpoint files with resumable transfers."
 spec:
   input:
-    $ref: io.flexserv.model.hf_ops.download_shard@1#/spec/input
+    $ref: io.flexserv.model.hf_ops.download_shard@2#/spec/input
   output:
-    $ref: io.flexserv.model.hf_ops.download_shard@1#/spec/output
+    $ref: io.flexserv.model.hf_ops.download_shard@2#/spec/output
 runtime:
   visible: true
   distribute: all
@@ -25,6 +25,6 @@ runtime:
 steps:
 - id: result
   kind: call
-  tool: io.flexserv.model.hf_ops.download_shard@1
+  tool: io.flexserv.model.hf_ops.download_shard@2
   input: ${{params}}
 result: ${{steps.result}}

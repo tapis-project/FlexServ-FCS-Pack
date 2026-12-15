@@ -1,4 +1,4 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Policy
 # A publisher can lower the operator profile limits for the enclosing toolset.
 profiles:

@@ -2,7 +2,7 @@
 name: dummy-roles
 description: Rehearse a distributed launch on CPU. Use it to check that one call reaches every rank of a run and that each rank takes the role you expect, before a real deployment.
 metadata:
-  fcs.version: "1.0.0"
+  fcs.version: "2.0.0"
   fcs.modes: "guided automated"
   fcs.workflow: "workflow.yaml"
 ---

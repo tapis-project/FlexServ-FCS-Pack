@@ -1,6 +1,6 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
-metadata: { version: 1.0.0, description: "a + b with a math.js-compatible REST API." }
+metadata: { version: 2.0.0, description: "a + b with a math.js-compatible REST API." }
 spec:
   input:  { $ref: "../schemas/operands.json" }
   output: { $ref: "../schemas/value.json" }

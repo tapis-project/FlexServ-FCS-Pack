@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: List every vLLM recipe with its variants and hardware and strategy eligibility, or
     one model's detail, and which recipes the pinned catalog can launch.
 spec:
@@ -15,13 +15,13 @@ spec:
         maxLength: 256
         description: An index model id such as Qwen/Qwen3-4B; absent returns the whole index.
   output:
-    $ref: io.flexserv.backend.vllm.ops.recipe_index@1#/spec/output
+    $ref: io.flexserv.backend.vllm.ops.recipe_index@2#/spec/output
 runtime:
   visible: true
 steps:
 - id: index
   kind: call
-  tool: io.flexserv.backend.vllm.ops.recipe_index@1
+  tool: io.flexserv.backend.vllm.ops.recipe_index@2
   input:
     profile: local_vllm
     input: ${{params}}

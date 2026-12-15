@@ -1,6 +1,6 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
-metadata: { version: 1.0.0, description: "Each network interface of this rank's node: name, addresses, fabric type and whether it carries RDMA." }
+metadata: { version: 2.0.0, description: "Each network interface of this rank's node: name, addresses, fabric type and whether it carries RDMA." }
 spec:
   input: { type: object, additionalProperties: false }
   output:
@@ -18,7 +18,7 @@ runtime:
   requires: { host: read }
 steps:
   # The node's facts come from FCS's own host observation; this tool only picks the network.
-  - { id: info, kind: call, tool: io.flexserv.base.host.info@1, input: {} }
+  - { id: info, kind: call, tool: io.flexserv.base.host.info@2, input: {} }
 result:
   hostname: "${{steps.info.hostname}}"
   interfaces: "${{steps.info.network.data}}"

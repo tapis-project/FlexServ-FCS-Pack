@@ -16,7 +16,7 @@ This repository publishes signed packs for the FlexServ Capability Server (`fcs`
 
 The model pack publishes the `download-model` workflow skill. The vLLM pack publishes `deploy-vllm`. FAE reads each workflow resource and calls the tools in its owning namespace. Loading a pack registers its definitions. Execution requires the corresponding site grants.
 
-The v2 architecture uses `apiVersion: fcs.flexserv.tacc/v1` for pack definitions. FCS dispatches the verified definitions directly. The complete design, including examples, protocol contracts, migration and acceptance criteria, is available in this repository. [FCS v2 design](docs/FCS-DESIGN-V2.md)
+The v2 architecture uses `apiVersion: fcs.flexserv.tacc/v2` for pack definitions. FCS dispatches the verified definitions directly. The complete design, including examples, protocol contracts, migration and acceptance criteria, is available in this repository. [FCS v2 design](docs/FCS-DESIGN-V2.md)
 
 Start with the [documentation index](docs/README.md), the
 [user guide](docs/user_guide/README.md) or the [developer guide](docs/developer/README.md).

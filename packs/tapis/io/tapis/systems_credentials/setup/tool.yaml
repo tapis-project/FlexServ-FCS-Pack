@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: 'Make a Tapis system usable over SSH: generate a key, install it, register it.'
 spec:
   input:
@@ -32,17 +32,17 @@ runtime:
 steps:
 - id: target
   kind: call
-  tool: io.tapis.ssh_target.resolve@1
+  tool: io.tapis.ssh_target.resolve@2
   input:
     target: ${{params.target}}
 - id: system
   kind: call
-  tool: io.tapis.systems.get@1
+  tool: io.tapis.systems.get@2
   input:
     system_id: ${{params.system_id}}
 - id: confirmed
   kind: call
-  tool: io.tapis.responses.require_success@1
+  tool: io.tapis.responses.require_success@2
   input:
     response: ${{steps.system}}
 - id: validate
@@ -53,7 +53,7 @@ steps:
     target: ${{steps.target}}
 - id: key
   kind: call
-  tool: io.tapis.ssh_keypair.select@1
+  tool: io.tapis.ssh_keypair.select@2
   input:
     target: ${{steps.target}}
     provider: ${{params.provider}}
@@ -62,7 +62,7 @@ steps:
     ssh_target: ${{steps.target.target}}
 - id: install
   kind: call
-  tool: io.tapis.ssh_authorized_keys.install@1
+  tool: io.tapis.ssh_authorized_keys.install@2
   input:
     target: ${{params.target}}
     public_key: ${{steps.key.public_key}}
@@ -70,7 +70,7 @@ steps:
     ssh_install: ${{steps.install}}
 - id: register
   kind: call
-  tool: io.tapis.systems_credentials.register@1
+  tool: io.tapis.systems_credentials.register@2
   input:
     system_id: ${{params.system_id}}
     tapis_user: ${{steps.target.tapis_user}}

@@ -5,7 +5,7 @@ trusted_publishers:
     ed25519: "<base64url Ed25519 public key>"
 packs:
   - id: io.flexserv.tutorial
-    version: 1.0.0
+    version: 2.0.0
     publisher: FlexServ tutorial
     sha256: "<SHA-256 hex of four-additions pack.yaml>"
     ceiling:
@@ -13,7 +13,7 @@ packs:
       http: {'@mathjs': write, '@sondahub': write}
       exec: {'@programs': [bc]}
   - id: io.flexserv.example.composite.arithmetic
-    version: 1.0.0
+    version: 2.0.0
     publisher: FlexServ tutorial
     sha256: "<SHA-256 hex of composition pack.yaml>"
     ceiling:

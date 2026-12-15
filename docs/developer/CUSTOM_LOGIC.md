@@ -25,7 +25,7 @@ path.write_text(yaml.safe_dump(toolset, sort_keys=False))
 PY
 
 cat > "$personalize/tool.yaml" <<'YAML'
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
   version: 1.0.0
@@ -88,7 +88,7 @@ Run the block in the same shell. It creates a temporary CLI identity, binds it t
   export GREETING_LOGIC_TOKEN=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')
   export FCS_BEARER_TOKEN="$GREETING_LOGIC_TOKEN"
   printf '%s\n' '[{"principal":"logic-author","token_env":"GREETING_LOGIC_TOKEN"}]' > "$lab/logic-identities.json"
-  printf '%s\n' '{"apiVersion":"fcs.flexserv.tacc/v1","kind":"Policy","bindings":{"logic-author":"operator"}}' > "$lab/logic-policy.json"
+  printf '%s\n' '{"apiVersion":"fcs.flexserv.tacc/v2","kind":"Policy","bindings":{"logic-author":"operator"}}' > "$lab/logic-policy.json"
   call_personalize() {
     TMPDIR="$lab" SCRATCH="$lab" OUTPUT_LOG_ROOT="$lab/logs" \
       "$FCS" call org.example.greeting.catalog.personalize "$1" \
@@ -179,7 +179,7 @@ When a remote operation returns a job ID, submit it once, then poll a read opera
   kind: poll
   step:
     kind: call
-    tool: io.tapis.jobs.inspect_checked@1
+    tool: io.tapis.jobs.inspect_checked@2
     input: ${{params}}
   until:
     pointer: /status

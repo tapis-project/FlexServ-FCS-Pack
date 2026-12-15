@@ -13,11 +13,11 @@ The tutorial is a separate pack with its own inventory.
 | Generate Markdown | Create a `hostname.md` in a new directory under the selected rank's job storage. Each line starts with the FCS rank's hostname and contains a digit from 1 through 5 repeated exactly 15 times. |
 | BashKit grep | Search the existing, immediate `*.md` files in the caller-selected directory, then the generated file. Both mounts are read-only. Grep treats the keyword as literal text and appends the generated matches to the existing matches. |
 | BashKit Python | Receive the matched text as JSON. Return it with a 1-based number and one tab before each line. |
-| `io.flexserv.base.fs.write_text@1` | Create a new UTF-8 file at the caller's output path. Its parent directory must already exist. |
-| `io.flexserv.base.fs.read_bytes@1` | Read the exact saved bytes into an owner-bound artifact and return its size and SHA-256. |
-| `io.tapis.files.stage@1` | Upload the artifact as the multipart `file` to the remote directory with the requested filename. |
+| `io.flexserv.base.fs.write_text@2` | Create a new UTF-8 file at the caller's output path. Its parent directory must already exist. |
+| `io.flexserv.base.fs.read_bytes@2` | Read the exact saved bytes into an owner-bound artifact and return its size and SHA-256. |
+| `io.tapis.files.stage@2` | Upload the artifact as the multipart `file` to the remote directory with the requested filename. |
 
-In `io.flexserv.base.fs.write_text@1`, the `@1` selects major version 1 of `io.flexserv.base.fs.write_text`.
+In `io.flexserv.base.fs.write_text@2`, the `@2` selects major version 2 of `io.flexserv.base.fs.write_text`.
 When FCS loads the pack, it resolves the reference to the exact registered
 version, such as `1.0.0`, and records it in the manifest.
 See the [FCS Pack Format guide](../../../FlexServ-FCS/docs/developer/PACK_FORMAT.md#ids).

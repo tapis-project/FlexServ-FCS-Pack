@@ -160,7 +160,7 @@ class ReleasePacks(unittest.TestCase):
     def test_scanner_calls_the_tapis_native(self):
         scanner = yaml.safe_load(
             (PACKS / 'tapis/io/tapis/access_credentials/scan_to_secret/tool.yaml').read_text())
-        self.assertEqual(scanner['steps'][0]['tool'], 'io.tapis.ops.scan_to_secret@1')
+        self.assertEqual(scanner['steps'][0]['tool'], 'io.tapis.ops.scan_to_secret@2')
 
     def test_model_download_runs_on_every_rank(self):
         download = yaml.safe_load(
@@ -189,7 +189,7 @@ class ReleasePacks(unittest.TestCase):
         self.assertEqual(tool['runtime']['world'], 'fixed')
         self.assertEqual(tool['roles'], {'launch': 'params.targets.exists(t, fcs.rank in t.ranks)'})
         self.assertEqual([step['tool'] for step in tool['steps']],
-                         ['io.flexserv.base.data.for_rank@1', 'io.flexserv.base.proc.start@1'])
+                         ['io.flexserv.base.data.for_rank@2', 'io.flexserv.base.proc.start@2'])
         launch = tool['spec']['input']['properties']['targets']['items']['properties']['input']
         self.assertEqual(launch['properties']['program'], {'const': 'vllm'})
 
@@ -201,7 +201,7 @@ class ReleasePacks(unittest.TestCase):
         self.assertEqual(set(tool['by_role']), {'api', 'worker'})
         workflow = yaml.safe_load((directory / '.skills/dummy-roles/workflow.yaml').read_text())
         self.assertEqual([step['call'] for step in workflow['steps']],
-                         ['deploy.observe_rank@1', 'deploy.dummy_roles@1'])
+                         ['deploy.observe_rank@2', 'deploy.dummy_roles@2'])
 
     def test_deployment_workflow_allocation_example_and_invalid_inputs(self):
         workflow = PACKS / 'vllm' / NAMESPACES['vllm'] / '.skills/deploy-vllm/workflow.yaml'

@@ -2,7 +2,7 @@
 name: download-model
 description: Download a pinned Hugging Face model to shared storage and verify the complete repository.
 metadata:
-  fcs.version: "1.0.0"
+  fcs.version: "2.0.0"
   fcs.modes: "guided automated"
   fcs.workflow: "workflow.yaml"
 ---

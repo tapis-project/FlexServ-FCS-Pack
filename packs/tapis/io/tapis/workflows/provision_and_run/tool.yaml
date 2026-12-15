@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Create a Tapis system and app, set up credentials, submit the job and capture its output.
 spec:
   input:
@@ -70,11 +70,11 @@ runtime:
 steps:
 - id: validated
   kind: call
-  tool: io.tapis.workflows.validate_inputs@1
+  tool: io.tapis.workflows.validate_inputs@2
   input: ${{params}}
 - id: system
   kind: call
-  tool: io.tapis.systems.create@1
+  tool: io.tapis.systems.create@2
   input:
     definition: ${{steps.validated.system}}
   save:
@@ -84,14 +84,14 @@ steps:
     system_id: ${{steps.system.system_id}}
 - id: credentials
   kind: call
-  tool: io.tapis.systems_credentials.setup@1
+  tool: io.tapis.systems_credentials.setup@2
   input:
     system_id: ${{steps.system.system_id}}
     target: ${{params.target}}
     provider: ${{steps.validated.ssh_provider}}
 - id: app
   kind: call
-  tool: io.tapis.apps.create@1
+  tool: io.tapis.apps.create@2
   input:
     definition: ${{steps.validated.app}}
   save:
@@ -103,7 +103,7 @@ steps:
     app_version: ${{steps.app.app_version}}
 - id: submit
   kind: call
-  tool: io.tapis.jobs.submit_checked@1
+  tool: io.tapis.jobs.submit_checked@2
   input:
     definition: ${{steps.validated.job}}
   save:
@@ -113,17 +113,17 @@ steps:
     job_uuid: ${{steps.submit.job_uuid}}
 - id: inspect
   kind: call
-  tool: io.tapis.jobs.inspect_checked@1
+  tool: io.tapis.jobs.inspect_checked@2
   input:
     job_uuid: ${{steps.submit.job_uuid}}
 - id: wait
   kind: call
-  tool: io.tapis.jobs.wait_state@1
+  tool: io.tapis.jobs.wait_state@2
   input:
     job_uuid: ${{steps.submit.job_uuid}}
 - id: output
   kind: call
-  tool: io.tapis.jobs_outputs.capture_token@1
+  tool: io.tapis.jobs_outputs.capture_token@2
   input:
     job_uuid: ${{steps.submit.job_uuid}}
     output: ${{steps.validated.output}}

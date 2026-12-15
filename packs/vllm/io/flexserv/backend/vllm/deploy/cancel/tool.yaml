@@ -1,18 +1,18 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Stop an owned vLLM deployment and release its devices and ports.
 spec:
   input:
-    $ref: io.flexserv.backend.vllm.ops.cancel@1#/spec/input
+    $ref: io.flexserv.backend.vllm.ops.cancel@2#/spec/input
   output:
-    $ref: io.flexserv.backend.vllm.ops.cancel@1#/spec/output
+    $ref: io.flexserv.backend.vllm.ops.cancel@2#/spec/output
 runtime:
   visible: true
 steps:
 - id: run
   kind: call
-  tool: io.flexserv.backend.vllm.ops.cancel@1
+  tool: io.flexserv.backend.vllm.ops.cancel@2
   input: ${{params}}
 result: ${{steps.run}}

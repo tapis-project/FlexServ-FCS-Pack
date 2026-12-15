@@ -1,4 +1,4 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Policy
 # This nested fragment applies only to expression_mixed.
 budgets:

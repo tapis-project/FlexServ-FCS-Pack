@@ -36,7 +36,7 @@ from package_pack import refresh
 ROOT = Path(__file__).resolve().parents[1]
 PACK_ID = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
 
-TOOLSET = """apiVersion: fcs.flexserv.tacc/v1
+TOOLSET = """apiVersion: fcs.flexserv.tacc/v2
 kind: Toolset
 metadata: {{ version: 1.0.0, description: "{title}: the pack's first tools." }}
 spec:
@@ -46,7 +46,7 @@ runtime:
   requires: {{ host: read }}   # the most any tool here may require
 """
 
-TOOL = """apiVersion: fcs.flexserv.tacc/v1
+TOOL = """apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata: {{ version: 1.0.0, description: "Say hello from each rank, with its node's name." }}
 spec:
@@ -61,7 +61,7 @@ runtime:
   idempotency: idempotent
   requires: {{ host: read }}
 steps:
-  - {{ id: info, kind: call, tool: io.flexserv.base.host.info@1, input: {{}} }}
+  - {{ id: info, kind: call, tool: io.flexserv.base.host.info@2, input: {{}} }}
 result:
   message: "Hello from ${{{{steps.info.hostname}}}}"
 """
@@ -239,7 +239,7 @@ def scaffold(pack_id, title, publisher, root=ROOT):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
     (namespace / "pack.yaml").write_text(
-        f"apiVersion: fcs.flexserv.tacc/v1\nkind: Pack\nid: {pack_id}\nversion: 1.0.0\npublisher: {publisher}\nfiles: {{}}\n")
+        f"apiVersion: fcs.flexserv.tacc/v2\nkind: Pack\nid: {pack_id}\nversion: 1.0.0\npublisher: {publisher}\nfiles: {{}}\n")
     refresh(pack_root, extension=extension)
     return pack_root, extension
 

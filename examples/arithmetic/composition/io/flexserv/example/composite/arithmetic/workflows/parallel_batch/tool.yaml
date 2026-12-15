@@ -1,7 +1,7 @@
-apiVersion: fcs.flexserv.tacc/v1
+apiVersion: fcs.flexserv.tacc/v2
 kind: Tool
 metadata:
-  version: 1.0.0
+  version: 2.0.0
   description: Map complete expressions concurrently with ordered collected results
   labels:
     demo: arithmetic
@@ -60,5 +60,5 @@ steps:
   script: scripts/run.sh
   input: ${{params}}
   uses:
-    tool_expression: io.flexserv.example.composite.arithmetic.workflows.expression@1
+    tool_expression: io.flexserv.example.composite.arithmetic.workflows.expression@2
 result: ${{steps.execute}}
