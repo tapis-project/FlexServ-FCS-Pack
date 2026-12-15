@@ -47,7 +47,12 @@ inventory lists each other payload file and its SHA-256. ZIP file modes are 0755
 a tool's `bin/` entries and 0644 for data. Each archive has a whole-file SHA-256 sidecar.
 `release-assets.sha256` covers the published assets.
 
-A release publishes three groups, listed in `pack-source.json` with the source commit and, per
+Alpha tags such as `pack-v2.0.0-alpha1` publish only the official packs under
+`packs/`. The numeric version (`2.0.0` here) must match the pack and extension
+versions. The alpha number identifies the GitHub prerelease. Each extension
+still requires a passing review for the exact bytes being signed.
+
+A full release publishes three groups, listed in `pack-source.json` with the source commit and, per
 asset file name, the pack id, version and publisher:
 
 | Group | Source | Asset name | Publisher |
