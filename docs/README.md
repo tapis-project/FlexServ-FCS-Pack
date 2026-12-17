@@ -3,7 +3,7 @@
 This repository owns the release catalog loaded by `fcs serve`.
 Each release has its own source root under [packs](../packs) and uses the pack format `fcs.flexserv.tacc/v2`. Loading registers definitions. Tool execution uses the caller's grants.
 
-For developers and coding agents, [The FCS Pack Author's Handbook](developer/PACK_AUTHORING.md) walks through authoring a tool, publishing a runtime skill, building a Gateway UI and qualifying the signed ZIP.
+For developers and coding agents, [The FCS Pack Author's Handbook](developer/PACK_AUTHORING.md) walks through authoring a tool, publishing a runtime skill, building a [NativeShell UI](developer/WRITING_A_PACK_UI.md) and qualifying the signed ZIP.
 
 - [User guide](user_guide/README.md): select, verify and load the packs; use the
   Tapis, model inventory and download, engine recipe browsing and vLLM deployment tools.

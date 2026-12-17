@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Write a new pack that works as it stands: one tool, a tree view, a webview tab, commands.
+"""Generate a pack with a legacy VS Code web extension.
+
+For NativeShell tabs, follow docs/developer/WRITING_A_PACK_UI.md.
+The connected workbench reads .skills/gateway-ui/workbench.json.
+The extension instructions below apply only to the legacy VS Code host.
 
     python3 scripts/new_pack.py edu.example.network --title Network --publisher developer
 
@@ -19,8 +23,7 @@ writes, under the repository (or --root):
                                                             components (@flexserv/ui)
     extensions/<id>/webview/style.css                       the page's style sheet
 
-The extension is a plain VS Code web extension that uses the FlexServ API of flexserv.core
-(docs/developer/WRITING_A_PACK_UI.md). Every name it contributes starts with the pack id, and
+The extension is a plain VS Code web extension that uses the FlexServ API of flexserv.core. Every name it contributes starts with the pack id, and
 the inventory lists every file (docs/developer/FORMAT.md). Run scripts/dev_pack.py to try it
 on a running cluster.
 """

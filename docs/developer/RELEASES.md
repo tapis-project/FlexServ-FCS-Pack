@@ -37,6 +37,8 @@ a tool's `bin/` entries and 0644 for data. Each archive has a whole-file SHA-256
 
 ## Packs with an extension
 
+The following review applies to archives containing extension code, including the model release. A [NativeShell document](WRITING_A_PACK_UI.md) consists of skill files covered by the ordinary signed inventory. Adding a document to an existing extension package leaves its review requirements in force.
+
 The model pack ZIP retains the VSIX layout. The signature covers the hashes
 of all UI files and the embedded security report.
 

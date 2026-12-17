@@ -39,7 +39,7 @@ as needed. Pass the saved directory as the deployment’s `model_dir` only after
 
 ## Reviewed model download tool
 
-`model-pack.vsix` also publishes `io.flexserv.model.models.download`. Pass its returned rank-qualified `handle` to `io.flexserv.base.task.status`, `io.flexserv.base.task.result` or `io.flexserv.base.task.cancel`. This background tool declares `distribute: all` with `world: fixed` and uses the host deployment profile. Its
+`model-pack.zip` also publishes `io.flexserv.model.models.download`. Pass its returned rank-qualified `handle` to `io.flexserv.base.task.status`, `io.flexserv.base.task.result` or `io.flexserv.base.task.cancel`. This background tool declares `distribute: all` with `world: fixed` and uses the host deployment profile. Its
 members inspect the approved HF runtime, resolve one immutable manifest,
 preflight shared storage, transfer assigned files and verify the selected checkpoint.
 It does not start inference or install the Hugging Face SDK.

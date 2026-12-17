@@ -196,11 +196,17 @@ An option:
 | `draft_model_ids` | no | Draft model repositories the flags name |
 | `lora_adapters` | no | Adapter repositories the flags name |
 
+## NativeShell workbench files
+
+For a [NativeShell tab](WRITING_A_PACK_UI.md), put `.skills/gateway-ui/SKILL.md` and `.skills/gateway-ui/workbench.json` beside the toolsets under the namespace. Refresh the ordinary `files` inventory. Ship the signed pack ZIP. The connected Web app draws these documents and does not execute extension scripts.
+
 ## A pack as a VS Code extension package
 
+This section documents the legacy archive format for maintainers. It also applies to existing release ZIPs with the VSIX layout. Keep required signature and scan checks in place.
+
 A pack may be shipped as a `.vsix`, the package format of VS Code extensions,
-so that one file carries the pack's tools for FCS and its UI for the FlexServ
-workbench, a VS Code web extension ([writing a pack's UI](WRITING_A_PACK_UI.md)).
+so that one file carries the pack's tools for FCS and its UI for the legacy
+VS Code workbench.
 A `.vsix` is a ZIP archive.
 
 ```

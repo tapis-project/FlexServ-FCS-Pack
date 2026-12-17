@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Try a pack on a running cluster while you work on it: the edit-and-see loop.
+"""Publish a development release to a watched directory.
+
+For NativeShell tabs, follow docs/developer/WRITING_A_PACK_UI.md.
+The connected workbench reads .skills/gateway-ui/workbench.json.
+The extension instructions below apply only to the legacy VS Code host.
 
     python3 scripts/dev_pack.py packs/network --key ~/.local/state/flexserv/local-demo/publisher.ed25519 \\
         --into <the Gateway's watched pack directory> [--watch]
