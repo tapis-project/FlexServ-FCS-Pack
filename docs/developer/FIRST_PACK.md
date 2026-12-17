@@ -84,7 +84,7 @@ YAML
 printf '%s\n' '{"message":"Hello from FCS"}' > "$tool/greeting.json"
 ```
 
-The `@1` reference selects the dependency's major version. FCS resolves it against the target binary when it compiles the pack. To inspect the available native implementations for your next tool, run `"$FCS" export native-contracts`. [Tool definition reference](https://github.com/tapis-project/FlexServ-FCS/blob/feature/vscode_ui/docs/developer/TOOL_DEFINITION.md)
+The `@2` reference selects the dependency's major version. FCS resolves it against the target binary when it compiles the pack. To inspect the available native implementations for your next tool, run `"$FCS" export native-contracts`. [Tool definition reference](https://github.com/tapis-project/FlexServ-FCS/blob/feature/vscode_ui/docs/developer/TOOL_DEFINITION.md)
 
 ## Build and compare the source and ZIP
 
@@ -108,4 +108,4 @@ PY
 
 The inventory check prints `ok`. Inspect the displayed input and output schemas. Edit `greeting.json` and rerun the inventory check before refreshing to see a stale inventory rejected. Restore the greeting and refresh before continuing.
 
-Keep this shell open to sign the ZIP and make an authenticated call. To give this same pack a runtime skill and two Gateway views, add their files before signing. [Add a runtime skill](RUNTIME_SKILLS.md) · [Build the greeting Workbench](GREETING_WORKBENCH.md) · [Sign and test your pack](QUALIFY_A_PACK.md)
+Keep this shell open to sign the ZIP and make an authenticated call. To give this same pack a runtime skill and two NativeShell tabs, add their files before signing. [Add a runtime skill](RUNTIME_SKILLS.md) · [Build the greeting Workbench](GREETING_WORKBENCH.md) · [Sign and test your pack](QUALIFY_A_PACK.md)

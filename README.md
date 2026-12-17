@@ -2,7 +2,7 @@
 
 This repository publishes signed packs for the FlexServ Capability Server (`fcs`). A site can pin fundamental packs at startup and hot-load approved optional packs into a running job.
 
-**New pack authors:** follow [The FCS Pack Author's Handbook](docs/developer/PACK_AUTHORING.md) from an empty directory to a signed tool, agent workflow and clickable Gateway view. It includes the YAML field reference, the Workbench component catalog, a custom React renderer exercise and five [coding-agent skills](.agents/skills).
+**New pack authors:** follow [The FCS Pack Author's Handbook](docs/developer/PACK_AUTHORING.md) from an empty directory to a signed tool, agent workflow and clickable [NativeShell tab](docs/developer/WRITING_A_PACK_UI.md). It includes the YAML field reference, the Workbench component catalog, a [network tutorial](docs/developer/TUTORIAL_NETWORK_VIEW.md) and five [coding-agent skills](.agents/skills).
 
 | Pack root | Namespace | Release | Capabilities |
 | --- | --- | --- | --- |

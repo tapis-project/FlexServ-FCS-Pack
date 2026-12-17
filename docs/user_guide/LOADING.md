@@ -5,14 +5,18 @@ At startup the registry resolves each declared polling dependency to its exact v
 
 With `fcs serve --pack-dir` on each rank, installing or withdrawing approved ZIPs or `.vsix` files updates the running catalog. The [hot-install exercise](../developer/QUALIFY_A_PACK.md#check-a-running-gateway) follows the change from the rank scan through Gateway discovery.
 
+For [NativeShell documents](../developer/WRITING_A_PACK_UI.md), the signed ZIP includes the UI files. Once the ranks load the approved pack, sign in to the connected app with an authorized MCP token and choose **Refresh discovery** in Settings. Each document appears as a tab. Legacy VSIX support in the loader does not enable browser extensions in NativeShell.
+
 ## Select a payload
 
 | Release file | Source root | Namespace | Use it for |
 | --- | --- | --- | --- |
 | `tapis-pack.zip` | `packs/tapis` | `io.tapis` | 59 tools for Tapis REST calls, SSH credentials and provisioning. |
-| `model-pack.vsix` | `packs/model` | `io.flexserv.model` | Catalog discovery, engine coverage, and model management. |
+| `model-pack.zip` | `packs/model` | `io.flexserv.model` | Catalog discovery, engine coverage, and model management. |
 | `vllm-pack.zip` | `packs/vllm` | `io.flexserv.backend.vllm` | vLLM recipe browsing, reviewed deployment and rank launch. |
 | `sglang-pack.zip` | `packs/sglang` | `io.flexserv.backend.sglang` | Read-only SGLang cookbook browsing. |
+
+The [three workbench packs](../developer/GATEWAY_UI.md#install-the-workspace-features-independently) add Cluster, inference and tool controls independently.
 
 The model pack can serve catalog reads on its own. Load the engine pack for the recipe details you want to browse. Select either a source root or its release ZIP for each namespace. Job pack preparation accepts one to sixteen selections and the loader checks namespace, version, and ownership conflicts.
 
@@ -42,7 +46,7 @@ admission. Then validate each approved archive with the same FCS build the job u
 
 ```sh
 fcs pack lint tapis-pack.zip --site "$FCS_SITE"
-fcs pack lint model-pack.vsix --site "$FCS_SITE"
+fcs pack lint model-pack.zip --site "$FCS_SITE"
 fcs pack lint vllm-pack.zip --site "$FCS_SITE"
 fcs pack lint sglang-pack.zip --site "$FCS_SITE"
 ```

@@ -11,14 +11,14 @@ An FCS pack can ship a callable tool, the instructions an agent needs to use it,
 | Write custom logic, compose tools, run a script, or introduce a native operation | [3. Implement custom logic](CUSTOM_LOGIC.md) |
 | Teach an agent a multi-tool procedure and publish its resources | [4. Runtime skills and workflows](RUNTIME_SKILLS.md) |
 | Give a pack its first clickable Gateway UI | [5. Build the greeting Workbench](GREETING_WORKBENCH.md) |
-| Look up UI syntax, reuse an existing panel, or build a React component | [6. Workbench language and component catalog](WORKBENCH_LANGUAGE.md) |
+| Look up UI syntax, check view ownership or plan a NativeShell component | [6. Workbench language and component catalog](WORKBENCH_LANGUAGE.md) |
 | Sign a release, exercise a real call, or test hot installation and removal | [7. Qualify and install a pack](QUALIFY_A_PACK.md) |
 
-For a hands-on first pass, run chapters **1 → 4 → 5 → 7** in one shell from the FlexServ-FCS-Pack repository root. Chapters 2, 3 and 6 are references and extension exercises. Start with Python 3, PyYAML and a matching `fcs` binary. The signing lab uses Python `cryptography`. The UI lab's two offline checks use Python `jsonschema`, Node.js and the adjacent FlexServ checkout. A managed, authorized job is needed for the final Gateway installation exercise. The greeting itself needs no GPU, external service or production signing key.
+For a hands-on first pass, run chapters **1 → 4 → 5 → 7** in one shell from the FlexServ-FCS-Pack repository root. Chapters 2, 3 and 6 are references and extension exercises. Start with Python 3, PyYAML and a matching `fcs` binary. The signing lab uses Python `cryptography`. The UI lab's two offline checks use Python `jsonschema`, Node.js 24 and an adjacent FlexServ-UI checkout on `main`. A managed, authorized job is needed for the final Gateway installation exercise. The greeting itself needs no GPU, external service or production signing key.
 
 ## Follow one button click
 
-Suppose a reader clicks **Read greeting**. The pack describes the button in a file at `.skills/gateway-ui/workbench.json`. The Gateway reads that file as a verified MCP resource and resolves the button's tool name against the contributing namespace. When the reader clicks, the Gateway submits a tool call with that reader's authorization. FCS validates the input, dispatches the pack tool on the selected rank and returns the structured result. The document renderer displays it. Editing the button's label is a UI manifest change. Changing what the tool computes belongs in its implementation. Expanding the caller's access belongs to the site or job owner.
+Suppose a reader clicks **Read greeting**. The pack describes the button in a file at `.skills/gateway-ui/workbench.json`. The connected NativeShell app reads that file as a verified MCP resource and resolves the button's tool name against the contributing namespace. When the reader clicks, the app submits a tool call through the Gateway with that reader's authorization. FCS validates the input, dispatches the pack tool on the selected rank and returns the structured result. The document renderer displays it. Editing the button's label is a UI manifest change. Changing what the tool computes belongs in its implementation. Expanding the caller's access belongs to the site or job owner.
 
 | Artifact or term | Owner and responsibility |
 | --- | --- |
@@ -40,7 +40,7 @@ The name of one capability changes form at a few interfaces. In this book the pa
 | Contact a service or perform a site-specific operation | Use a supported request or runner and declare the required dependencies and grants. If the binary lacks the primitive, extend and qualify FCS alongside the pack. | [Tapis toolsets](../../packs/tapis/io/tapis) · [Tapis upload walkthrough](../../examples/tapis-upload/README.md) |
 | Guide a multi-rank download | Put the procedure in a namespace skill and review the dispatch, result shape and verification step for each tool. | [Model download workflow](../../packs/model/io/flexserv/model/.skills/download-model/workflow.yaml) |
 | Add navigation, a typed form, or a tool result | Compose a `document` from text, local links and tool actions. | [Four additions](../../examples/arithmetic/four-additions) |
-| Present a custom interactive widget | Add a Gateway renderer, register its owner and placement, and publish the view declaration in the pack. Qualify both releases together. | [Workbench component chapter](WORKBENCH_LANGUAGE.md) |
+| Present a custom interactive widget | Add a NativeShell renderer in FlexServ-UI, register its owner and placement, and publish the view declaration in the pack. Qualify both releases together. | [Workbench component chapter](WORKBENCH_LANGUAGE.md) |
 
 ## Debug a pack from the outside in
 
@@ -61,7 +61,7 @@ This repository includes five checkout-local skills. Example requests below work
 | --- | --- | --- |
 | [`fcs-pack-author`](../../.agents/skills/fcs-pack-author/SKILL.md) | “Build a read-only greeting pack from scratch and show its tool contract.” | Published name, example call, source/ZIP comparison and returned value. |
 | [`fcs-pack-workflow`](../../.agents/skills/fcs-pack-workflow/SKILL.md) | “Add a namespace workflow that calls the greeting tool, and show what an authorized client reads.” | Skill URI, resolved call, metadata, resource bytes and digests. |
-| [`fcs-pack-workbench`](../../.agents/skills/fcs-pack-workbench/SKILL.md) | “Add a left panel that opens a greeting reader. Reuse an existing renderer.” | Validated manifest, resolved target, tool arguments and observed action result. |
+| [`fcs-pack-workbench`](../../.agents/skills/fcs-pack-workbench/SKILL.md) | “Add a tab that opens a greeting reader. Reuse an existing renderer.” | Validated manifest, resolved target, tool arguments and observed action result. |
 | [`fcs-pack-qualify`](../../.agents/skills/fcs-pack-qualify/SKILL.md) | “Qualify this archive and test loading and withdrawing it on a managed test job.” | Approved digest, authenticated result, initial and final catalogs, behavior of the base pack and the removed action. |
 | [`fcs-extension-review`](../../.agents/skills/fcs-extension-review/SKILL.md) | “Review the extension of this pack against the security rules before I sign it.” | Every finding by rule, file and line, the verdict, and the report under `scan-reports/`. |
 

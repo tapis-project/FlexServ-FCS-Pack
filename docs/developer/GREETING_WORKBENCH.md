@@ -1,10 +1,10 @@
-# Give the greeting pack a Gateway view
+# Give the greeting pack two NativeShell tabs
 
-Add a left-hand **Greetings** panel and a **Greeting reader** editor to the pack from [Build your first pack](FIRST_PACK.md). The panel opens the editor. The editor calls `org.example.greeting.catalog.greet` and displays the returned value. Both views use the Gateway's built-in `document` renderer. They require no frontend build when installed into a Gateway that already supports this Workbench language.
+Add a **Greetings** tab and a **Greeting reader** editor to the pack from [Build your first pack](FIRST_PACK.md). The button opens the editor. The editor calls `org.example.greeting.catalog.greet` and displays the returned value. NativeShell draws both views from the `document` declarations. An existing connected workbench needs no rebuild.
 
 ## Write the two views
 
-From the Pack checkout, continue in the same shell with `ns`, `root` and `FCS` set.
+From the FlexServ-FCS-Pack checkout on `feature/vscode_ui`, continue in the same shell with `ns`, `root` and `FCS` set.
 
 ```sh
 ui="$ns/.skills/gateway-ui"
@@ -15,7 +15,7 @@ name: gateway-ui
 description: Open the greeting reader and run the greeting tool.
 ---
 
-The Gateway reads the view definitions from [workbench.json](workbench.json).
+The connected app reads the view definitions from [workbench.json](workbench.json).
 MD
 cat > "$ui/workbench.json" <<'JSON'
 {
@@ -23,7 +23,7 @@ cat > "$ui/workbench.json" <<'JSON'
   "views": [
     {
       "id": "greetings", "label": "Greetings", "icon": "message",
-      "region": "left", "component": "document", "order": 10,
+      "region": "center", "component": "document", "order": 10,
       "body": [
         {"type": "open", "label": "Open greeting reader", "target": "reader"}
       ]
@@ -44,11 +44,11 @@ python3 scripts/package_pack.py "$root" --refresh
 "$FCS" pack lint "$root" --allow-unsigned
 ```
 
-The tool name in a UI action is the published name without a major suffix. A workflow call to this same tool uses `catalog.greet@1`. The `open` block uses the local view ID `reader`. The Gateway qualifies it with the contributing namespace when it resolves the manifest.
+The tool name in a UI action is the published name without a major suffix. A workflow call to this same tool uses `catalog.greet@1`. The `open` block uses the local view ID `reader`. The connected app qualifies it with the contributing namespace when it resolves the manifest.
 
-## Run the Gateway's own resolver
+## Check the manifest with FlexServ-UI
 
-Use Python with `jsonschema` and a Node.js installation with an adjacent FlexServ Gateway checkout on the matching branch. Validate the file format first. Then exercise the same owner, action, and view resolution that the browser uses.
+Use Python with `jsonschema` and Node.js 24 with an adjacent FlexServ-UI checkout on `main`. Validate the file format first. Then exercise the same owner, action, and view resolution that the browser uses.
 
 ```sh
 python3 - "$ui/workbench.json" <<'PY'
@@ -63,7 +63,7 @@ PY
 node --input-type=module - "$ui/workbench.json" <<'JS'
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { resolveWorkbench } from "../FlexServ/newui/src/domain/workbench.js";
+import { resolveWorkbench } from "../FlexServ-UI/web/gateway/domain/workbench.js";
 const owner = "org.example.greeting";
 const manifest = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const { views, errors } = resolveWorkbench([{ owner, manifest }], []);
@@ -83,8 +83,8 @@ Expected result is `Greetings opens Greeting reader and calls org.example.greeti
 
 Sign the updated source in the [qualification lab](QUALIFY_A_PACK.md). On a managed test job, have the site approve the archive, then install it into the ranks' watched pack directory or pin it at startup. Give the Gateway caller access to the visible `org.example.greeting.catalog.greet` tool. Skill visibility follows the caller's access to the owner. For example, the shipping Cluster pack has a visible `catalog.views` tool. [Cluster example](../../packs/workbench-cluster/io/flexserv/ui/cluster/catalog/views/tool.yaml)
 
-1. Install the approved archive on the watching ranks. In Gateway Settings expand pack discovery. Verify the pack's namespace and the absence of a discovery error for its resource.
+1. Install the approved archive on the watching ranks. In the [connected NativeShell app](WRITING_A_PACK_UI.md#4-try-the-connected-workbench), enter the MCP token in Settings, expand the UI pack count and select **Refresh discovery**. Verify the pack's namespace and the absence of a discovery error for its resource.
 2. Open **Greetings → Open greeting reader → Read greeting**. The action should return an object containing `"message": "Hello from FCS"`. The signed-call lab checks the backend result independently.
 3. Remove the optional archive and wait for the ranks and Gateway to refresh. Verify the view is withdrawn and a new call to the removed tool is denied. Keep the base pack active as a control.
 
-To add an editable field, start from a tool whose input schema accepts that named property and match its type in a `fields` entry. The [Workbench language and component catalog](WORKBENCH_LANGUAGE.md) covers field types, tab behavior, existing panels and adding a new React renderer to the host. The [shipped arithmetic view](../../examples/arithmetic/four-additions) shows editable operands and a response panel.
+To add an editable field, start from a tool whose input schema accepts that named property and match its type in a `fields` entry. The [Workbench language and component catalog](WORKBENCH_LANGUAGE.md) covers field types, tab behavior, existing panels and adding a reviewed NativeShell view to FlexServ-UI. The [shipped arithmetic view](../../examples/arithmetic/four-additions) shows editable operands and a response panel.

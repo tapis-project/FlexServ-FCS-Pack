@@ -8,15 +8,15 @@ Commands run from the FlexServ-FCS-Pack repository root unless stated otherwise.
 
 | Guide | Purpose |
 | --- | --- |
-| [Declarative gateway views](GATEWAY_UI.md) | Publish a signed four-panel workbench description with navigation and tool actions. |
+| [Declarative gateway views](GATEWAY_UI.md) | Publish a signed four-tab workbench description with navigation and tool actions. |
 | [Catalog format](FORMAT.md) | Layout, path-derived IDs, shipped namespaces and their native dependencies. |
 | [Arithmetic tutorial](../../examples/arithmetic/README.md) | Build example packs with ordered and parallel calls, templates, skills and narrowing policy. |
 | [Tapis upload tutorial](../../examples/tapis-upload/README.md) | Pass structured output between BashKit, native filesystem tools and an existing Tapis upload tool. |
 | [Maintenance and validation](MAINTENANCE.md) | Change definitions, refresh inventories and check assets. |
 | [Release publication](RELEASES.md) | Build and verify the versioned release assets. |
-| [Writing a pack's UI](WRITING_A_PACK_UI.md) | A pack's UI as a plain VS Code web extension: the manifest, the FlexServ API, pages, hot releases, debugging. |
-| [Tutorial: a network view of the cluster](TUTORIAL_NETWORK_VIEW.md) | Build a pack with tools, a tree view and a 3D page, try it with `scripts/new_pack.py` and `scripts/dev_pack.py`, release it and upgrade it hot. |
-| [Security rules for a pack's extension](EXTENSION_SECURITY.md) | What a pack's extension may do, and the scan that checks it before signing. |
+| [Writing a pack's UI](WRITING_A_PACK_UI.md) | Build, validate and test a NativeShell document and migrate an old extension. |
+| [Tutorial: a network view of the cluster](TUTORIAL_NETWORK_VIEW.md) | Package the existing network tools with two NativeShell actions and verify the ZIP. |
+| [Security rules for a pack's extension](EXTENSION_SECURITY.md) | Legacy VSIX releases only. What an extension may do, and the scan that checks it before signing. |
 | [Recipe browser projection](../../tools/io.flexserv.backend.vllm.recipes/PLANNING.md) | Build and verify the vLLM model and hardware indexes. |
 
 The [user guide](../user_guide/README.md) covers loading and operation. Tool
