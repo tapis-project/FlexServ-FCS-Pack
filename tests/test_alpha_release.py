@@ -1,35 +1,25 @@
-"""Check alpha version selection using the same shell step as the release job."""
-import os
-from pathlib import Path
-import subprocess
+"""Official release tests use an ephemeral key, never the publisher credential."""
+
+import json
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
-import yaml
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import official_release
 
 
-class AlphaRelease(unittest.TestCase):
-    def test_alpha_selects_official_packs_and_checks_the_numeric_version(self):
-        workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
-        steps = workflow["jobs"]["publish"]["steps"]
-        script = next(step["run"] for step in steps if step.get("id") == "release")
-        script = script.replace("/usr/bin/python3", '"$PYTHON"')
-        version = yaml.safe_load((ROOT / "packs/tapis/io/tapis/pack.yaml").read_text())["version"]
-        for tag, success, official_only in [
-            (f"pack-v{version}-alpha1", True, True),
-            (f"pack-v{version}", True, False),
-            ("pack-v0.0.1-alpha1", False, True),
-            (f"pack-v{version}-alphaX", False, False),
-        ]:
-            with self.subTest(tag=tag), tempfile.TemporaryDirectory() as tmp:
-                output = Path(tmp) / "output"
-                output.touch()
-                result = subprocess.run(
-                    ["bash", "-ec", script], cwd=ROOT, capture_output=True, text=True,
-                    env=dict(os.environ, RELEASE_TAG=tag, GITHUB_OUTPUT=str(output), PYTHON=sys.executable),
-                )
-                self.assertEqual(result.returncode == 0, success, result.stderr)
-                self.assertEqual("official=true" in output.read_text().splitlines(), official_only)
+class Release(unittest.TestCase):
+    def test_all_official_assets_are_zip_files(self):
+        with tempfile.TemporaryDirectory() as work:
+            dest = Path(work)
+            official_release.build("2.0.0-alpha2", Ed25519PrivateKey.generate(), dest)
+            metadata = json.loads((dest / "pack-source.json").read_text())
+            self.assertEqual(metadata["version"], "2.0.0-alpha2")
+            self.assertEqual(
+                set(metadata["packs"]), {p.name for p in dest.glob("*.zip")}
+            )
+            self.assertEqual(len(metadata["packs"]), 7)

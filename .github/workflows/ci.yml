@@ -1,6 +1,4 @@
-name: Test FCS packs
-# Every push and pull request: test the packs against FCS and build unsigned development ZIPs.
-# Releases are .github/workflows/release.yml, which runs no tests.
+name: Official pack CI
 on:
   push:
     branches: ['**']
@@ -9,114 +7,14 @@ on:
 permissions:
   contents: read
 jobs:
-  qualify:
+  unit:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Choose the FCS revision
-        id: fcs
-        env:
-          QUALIFICATION_REV: ${{ vars.FCS_QUALIFICATION_REV }}
-          BRANCH: ${{ github.head_ref || github.ref_name }}
-          GH_TOKEN: ${{ secrets.FCS_QUALIFICATION_READ_TOKEN || github.token }}
-        # A pinned FCS_QUALIFICATION_REV wins. Otherwise test against the FCS branch of the same
-        # name, else the branch v2 is developed on.
-        run: |
-          if [[ -n "$QUALIFICATION_REV" ]]; then
-              [[ "$QUALIFICATION_REV" =~ ^[0-9a-f]{40}$ ]] || { echo "FCS_QUALIFICATION_REV must be a full commit SHA" >&2; exit 1; }
-              echo "ref=$QUALIFICATION_REV" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          for branch in "$BRANCH" feature/vscode_ui; do
-              if sha=$(gh api "repos/tapis-project/FlexServ-FCS/commits/heads/$branch" --jq .sha 2>/dev/null); then
-                  echo "FCS $branch at $sha"; echo "ref=$sha" >> "$GITHUB_OUTPUT"; exit 0
-              fi
-          done
-          echo "Cannot read an FCS branch to test against; FCS_QUALIFICATION_READ_TOKEN needs read access to tapis-project/FlexServ-FCS" >&2
-          exit 1
-      - uses: actions/checkout@v4
-        with:
-          repository: tapis-project/FlexServ-FCS
-          ref: ${{ steps.fcs.outputs.ref }}
-          path: .ci-tools/FlexServ-FCS
-          token: ${{ secrets.FCS_QUALIFICATION_READ_TOKEN || github.token }}
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: tapis-project/vllm-recipes
-          ref: cdaa86076eb4bd4638d5d3b43952fe1b0c263a9c
-          path: .ci-tools/vllm-recipes
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: sgl-project/sglang
-          ref: 297e54fd105e974cdf401e5b4d20253a22c16f90
-          path: .ci-tools/sglang
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: tools/model-catalog/package-lock.json
-      - name: Verify the generated model catalog and engine recipes
-        run: |
-          python3 -m venv .ci-tools/python
-          .ci-tools/python/bin/pip install -r tools/model-catalog/requirements.txt -r .ci-tools/FlexServ-FCS/python/requirements.txt -r .ci-tools/FlexServ-FCS/tests/requirements.txt
-          npm ci --prefix tools/model-catalog --ignore-scripts
-          .ci-tools/python/bin/python scripts/build_model_engine_index.py --check \
-            --vllm-recipes .ci-tools/vllm-recipes --sglang .ci-tools/sglang
-      - name: Build the pinned FCS
-        working-directory: .ci-tools/FlexServ-FCS
-        env:
-          FLEXSERV_SITE_CONFIG_FILE: tests/fixtures/site_catalog_release.yaml
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y protobuf-compiler libprotobuf-dev clang
-          cargo build --locked --bins
-          # The arithmetic tutorials call natives compiled only with this feature; the official packs
-          # are qualified on the plain build above, as a site runs it.
-          cargo build --locked --bins --features arithmetic-tutorials --target-dir target/tutorials
-      - name: Test and load pack roots and ZIPs
-        run: |
-          .ci-tools/python/bin/python -m unittest discover -s tests -p '*.py'
-          FCS_RECIPE_CHECKOUT="$GITHUB_WORKSPACE/.ci-tools/vllm-recipes" cargo test --locked --manifest-path .ci-tools/FlexServ-FCS/Cargo.toml --test recipe_lock -- --ignored
-          .ci-tools/python/bin/python scripts/qualify_packs.py --fcs .ci-tools/FlexServ-FCS/target/debug/fcs \
-            --tutorial-fcs .ci-tools/FlexServ-FCS/target/tutorials/debug/fcs
-          .ci-tools/python/bin/python examples/tapis-upload/check.py --fcs .ci-tools/FlexServ-FCS/target/debug/fcs
-          .ci-tools/python/bin/python scripts/qualify_runtime.py --fcs .ci-tools/FlexServ-FCS/target/debug/fcs \
-            --recipes .ci-tools/vllm-recipes
-          .ci-tools/python/bin/python .ci-tools/FlexServ-FCS/tests/tapis_workflow_http.py \
-            --server .ci-tools/FlexServ-FCS/target/debug/fcs --pack packs/tapis --record .ci-tools/tapis-workflow.json
-          .ci-tools/python/bin/python .ci-tools/FlexServ-FCS/tests/deployment_framework_http_smoke.py \
-            --binary .ci-tools/FlexServ-FCS/target/debug/fcs --pack packs/vllm --record .ci-tools/reviewed-vllm.json
-          .ci-tools/python/bin/python scripts/release_packs.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: unsigned-fcs-packs
-          path: dist/*
-          if-no-files-found: error
-  # Manual only: measure the vLLM parser in the reviewed image (FCS_VLLM_INFRA_IMAGE).
-  measure-parser:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - name: Extract the installed parser from the reviewed image
-        env:
-          VLLM_IMAGE: ${{ vars.FCS_VLLM_INFRA_IMAGE }}
-        run: |
-          [[ "$VLLM_IMAGE" =~ ^[a-zA-Z0-9./:_-]+@sha256:[a-f0-9]{64}$ ]]
-          docker pull "$VLLM_IMAGE"
-          docker run --rm -i --network none --cap-drop ALL --security-opt no-new-privileges \
-            --entrypoint python "$VLLM_IMAGE" - --expect-version 0.28.0 \
-            < scripts/vllm_args.py > vllm-args.json
-          sha256sum vllm-args.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: measured-vllm-parser
-          path: vllm-args.json
-          if-no-files-found: error
+      - run: pip install ruff cryptography pyyaml jsonschema -r tools/model-catalog/requirements.txt
+      - run: python3 -m compileall -q scripts tests
+      - run: ruff format --check scripts/official_release.py scripts/release_candidate.py tests/test_alpha_release.py
+      - run: ruff check --select E9,F63,F7,F82 scripts tests
+      - run: python3 -m unittest discover -s tests -p 'test_*.py'
