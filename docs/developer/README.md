@@ -1,5 +1,7 @@
 # Developer guide
 
+See [Pack signing and verification](PACK_SIGNING.md) for diagrams of key ownership, manifest signing and FCS admission.
+
 Start with [The FCS Pack Author's Handbook](PACK_AUTHORING.md) for the complete course. Build and qualify a pack from scratch, look up [toolset and tool fields](YAML_REFERENCE.md), or [write a pack's UI](WRITING_A_PACK_UI.md) for the workbench.
 
 The [complete design](../FCS-DESIGN-V2.md) specifies authoring (§§4–10), native implementations (§13), release and validation (§§14–15), policy and transport (§§16–20), and migration and acceptance (§§23–25). Its examples use the same YAML API identifier as the shipped packs.

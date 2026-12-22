@@ -1,5 +1,7 @@
 # Release official packs
 
+See [Pack signing and verification](PACK_SIGNING.md) for diagrams of key ownership, manifest signing and FCS admission.
+
 Run [Release official FCS packs](../../.github/workflows/release.yml) on
 `feature/vscode_ui` with the same version as Gateway and FCS. For example,
 `2.0.0-alpha2` produces the immutable tag `v2.0.0-alpha2` when published.

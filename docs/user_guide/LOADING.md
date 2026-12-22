@@ -34,6 +34,8 @@ Supply `--site "$FCS_SITE"` for the host-specific result. A malformed definition
 
 ## Approve the exact bytes
 
+See [Pack signing and verification](../developer/PACK_SIGNING.md) for diagrams of key ownership, manifest signing and FCS admission.
+
 The release publisher signs each namespace's `pack.yaml` with Ed25519 and includes
 the detached signature in `pack.sig`. Calculate the pack digest as the SHA-256 of
 the inventory bytes. Each file listed in the inventory has its own content digest.
