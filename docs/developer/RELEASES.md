@@ -49,9 +49,9 @@ uses digest mode. Otherwise the publisher's namespace and ceiling apply.
 
 Keep a pack's optional `settings.yaml` in its signed inventory. Operators can
 adjust declared settings in one `<Site>_override.yaml` per site. The next
-job reads the new settings. A running job accepts only additional pack IDs
-allowed by its original trust rules. Stop the job or standalone process
-before changing an installed ID, removing a pack or updating trust.
+job reads the new settings. To [manage packs added to a running job](../user_guide/LOADING.md),
+use **Reload** for the same ZIP or **Withdraw** before installing another
+approved release. Start a new job to change startup packs or trust.
 
 ## Verify the shipped UI
 
@@ -64,4 +64,4 @@ For example, `model-pack.zip` contains
 JSON with the [schema](../schemas/gateway-ui-v1.schema.json), and exercise the
 actions with an authorized caller in FlexServ-UI. Changing either file
 changes the signed inventory. Apply the site's approval mode before loading
-the updated pack in a fresh job.
+the updated pack. If the new inventory needs a new approval, launch a fresh job.

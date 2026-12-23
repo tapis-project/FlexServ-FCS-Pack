@@ -172,9 +172,9 @@ fcs site approve --site "$FCS_SITE" model-pack.zip --yes
 
 Check the resulting decision with the intended FCS build. Repeat the check
 for each target selection. A job already in progress still uses the
-configuration and approvals it read at startup. Stop the affected job or
-standalone instance before changing an admitted ID, withdrawing a release
-or changing trust. Launch again with the updated files and pins.
+configuration and approvals it read at startup. Use [Reload or Withdraw](../user_guide/LOADING.md)
+for a signed pack added through the Gateway. Neither action changes site
+approval. Launch a new job to pick up updated files and pins.
 
 ```sh
 fcs pack lint model-pack.zip --site "$FCS_SITE"

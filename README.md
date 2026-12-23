@@ -5,8 +5,9 @@ This repository publishes signed packs for the FlexServ Capability Server (`fcs`
 one optional `<Site>_override.yaml`. Keep both files outside the release.
 
 Gateway and FCS keep the configuration they loaded at startup. A running job
-can add a signed pack with a new ID under its existing approval rules. Stop
-FlexServ before changing or removing an active pack. See [site approval](docs/developer/PACK_SIGNING.md#approve-a-release)
+can add a signed pack with a new ID under its existing approval rules. Use **Packs** in
+FlexServ-UI to [reload or withdraw a pack added during the job](docs/user_guide/LOADING.md).
+Startup pins stay fixed. See [site approval](docs/developer/PACK_SIGNING.md#approve-a-release)
 and [pack settings](docs/developer/FORMAT.md#portable-pack-settings).
 
 **New pack authors:** follow [The FCS Pack Author's Handbook](docs/developer/PACK_AUTHORING.md) from an empty directory to a signed tool, agent workflow and clickable [NativeShell tab](docs/developer/WRITING_A_PACK_UI.md). It includes the YAML field reference, the Workbench component catalog, a [network tutorial](docs/developer/TUTORIAL_NETWORK_VIEW.md) and four [coding-agent skills](.agents/skills).

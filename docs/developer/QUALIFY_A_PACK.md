@@ -154,8 +154,10 @@ each test job. The Gateway can also monitor its own `GATEWAY_PACK_WATCH_DIR`.
 2. Submit the signed archive to the Gateway's authenticated `POST /admin/packs?filename=greeting.zip` endpoint as the raw body, or atomically rename a completed ZIP into the Gateway watch directory. Use the Gateway as the entry point for managed jobs.
 3. Check `GET /api/packs/status` with an authorized credential. Look for the requested generation and matching installed digest on every target rank. Until all ranks confirm, the new tools and workbench views must remain hidden. The base pack should remain usable.
 4. Check `tools/list`, read the signed `skill://<namespace>/gateway-ui/workbench.json` resource if present, and run an advertised action. **Refresh discovery** in Settings refreshes the visible catalog. It does not reload configuration.
-5. Try adding a different release with the same ID. Verify the refusal and call the original tool again. Removing a file does not unload a pack. For a real update or removal, stop the job, revise the release set and any required approvals, then launch a fresh job. Check the new digest or the absence of that ID and confirm the base tool still works.
+5. Expand the new ID in **Packs** and choose **Reload** (`POST /admin/packs/{id}/reload`). Check that the generation advances on every rank, the digest stays the same and the original action still works. Try uploading a different release with the same ID and verify that Gateway refuses it.
+6. Remove dependent packs first. Choose **Withdraw** and confirm (`DELETE /admin/packs/{id}`). Both operations return HTTP 202 when accepted. Wait for every rank to report the withdrawal generation without that ID. Check that the view and tool disappear and the base tool still works. Removing a source file alone cannot unload a pack.
+7. Install a different ZIP with that ID only if the original job approvals allow it. Verify the new digest and action. Launch a fresh job for new site approvals or changes to startup pins.
 
-A standalone FCS can watch its own `--pack-dir` for new signed IDs. The same
-restart rule applies. See [loading and trust](../user_guide/LOADING.md) and
+A standalone FCS can watch its own `--pack-dir` for new signed IDs. Restart
+that server to change or remove a release. See [loading and trust](../user_guide/LOADING.md) and
 [FCS pack operations](../../../FlexServ-FCS/docs/user_guide/PACKS.md).

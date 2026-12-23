@@ -29,7 +29,7 @@ python3 scripts/package_pack.py packs/tapis
 
 Review the definition, dependency and privilege changes before approving the refreshed digest. Follow the [site's approval mode](PACK_SIGNING.md#approve-a-release), lint
 the signed archive against the selected site YAML and inspect the resolved
-dependencies. Stop affected jobs before replacing an admitted pack. The
+dependencies. For a pack added during a job, [withdraw it](QUALIFY_A_PACK.md#check-a-running-gateway) before installing another approved ZIP. The
 launcher prepares pins for the next job. See the
 [FCS host configuration guide](../../../FlexServ-FCS/docs/user_guide/CONFIGURATION.md).
 

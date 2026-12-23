@@ -3,7 +3,16 @@
 Use the public `fcs` executable. The v2 design specifies the YAML identifier `fcs.flexserv.tacc/v2`. Validate the pack with the actual schemas and native contracts from the build that will serve it.
 At startup the registry resolves each declared polling dependency to its exact version and effective digest.
 
-To add an approved ZIP with a new pack ID to a managed job, use the Gateway's authenticated upload endpoint or its watched directory. The Gateway waits for all ranks to confirm the installation before advertising the new tools. For a standalone server, use `fcs serve --pack-dir`. Removing a file does not unload it. Stop the job before replacing or withdrawing a loaded pack. See the [installation exercise](../developer/QUALIFY_A_PACK.md#check-a-running-gateway).
+## Manage packs in FlexServ-UI
+
+Sign in at the Gateway root with administrator access. The operator must enable pack installation for this job. Use a signed FCS ZIP for both tools and their optional NativeShell views.
+
+1. Choose **Packs → Install Packs…** and select the approved ZIP. Alternatively, use the authenticated Gateway upload endpoint or stage the ZIP in its watched directory. Wait for every target rank to confirm installation.
+2. Expand the pack ID in **Packs**. Choose **Reload** to verify that same ZIP again and rebuild the catalogs. Use **Refresh discovery** in **Settings** when you only want to refresh the browser's view.
+3. To remove the pack, withdraw its dependents first. Choose **Withdraw**, confirm the prompt and check that its tools and tabs disappear. Wait for all ranks to report the new generation in `GET /api/packs/status`.
+4. To upgrade or roll back, install the replacement ZIP after withdrawal. The original job approvals and caller grants still apply. A changed inventory under exact approval requires a new approval and a new job.
+
+Deleting a watched file leaves the verified pack active. Startup pins and site settings stay fixed. A standalone `fcs serve --pack-dir` watcher can add new IDs. Restart the standalone server to change or remove a release. See the [installation exercise](../developer/QUALIFY_A_PACK.md#check-a-running-gateway).
 
 For [NativeShell documents](../developer/WRITING_A_PACK_UI.md), the signed ZIP includes the UI files. Once the ranks load the approved pack, sign in to the connected app with an authorized MCP token and choose **Refresh discovery** in Settings. Each document appears as a tab.
 

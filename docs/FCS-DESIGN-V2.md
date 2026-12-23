@@ -2062,11 +2062,12 @@ At job start, the Gateway passes exact initial pack identities, versions, digest
 
 For development only, `--allow-unsigned` loads a local directory in standalone mode. It is refused in job mode.
 
-### Updating, rolling back and revoking
+### Managing signed packs in a running job
 
-- **Add or update.** New IDs may join during execution after verification on all target ranks. An identical repeat is harmless. Changes to an already loaded ID require a restart. Removing a watched source file leaves the active copy intact.
-- **Roll back.** Select a retained build and verify its files and current site approvals for the next launch.
-- **Withdraw.** Stop the affected instance. Only an authorized administrator can change site trust. No configuration reload or live revocation runs inside the job.
+- **Add.** The administrator submits a signed ZIP through FlexServ-UI or the Gateway. The Gateway publishes its tools and NativeShell resources once every target rank confirms the same release. Uploading identical bytes again has no effect.
+- **Reload.** For a pack added during the job, verify the stored ZIP again and rebuild each rank's catalog. Reload keeps the same release, job grants and site snapshot.
+- **Withdraw.** Remove dependent packs first. Withdraw the selected ID from the job's desired set. Wait for all ranks to confirm that generation before installing an approved replacement or rolling back to a retained ZIP. Removing a watched file alone leaves the active copy intact.
+- **Change startup pins or site trust.** Launch a new instance. An administrator's withdrawal affects only the selected job. Site approvals stay frozen for the job's lifetime. A standalone FCS watcher accepts additions only.
 
 ## 15. Pack validation at load
 

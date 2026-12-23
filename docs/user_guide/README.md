@@ -20,8 +20,8 @@ When using overrides, export `FLEXSERV_SITE_OVERRIDES_FILE` with the full
 path to `Local_override.yaml` before validation. Point `--site` to the site
 YAML. Use the same selection and files on Gateway and every rank. Jobs retain
 those settings and approvals until they end. New signed pack IDs can join a
-running job under its original rules. Stop FlexServ before updating or
-removing an active pack.
+running job under its original rules. Administrators can reload or withdraw
+those additions in **Packs**. Changes to startup pins require a new job.
 
 1. [Select, verify and load packs](LOADING.md).
 2. Configure the [FCS host](../../../FlexServ-FCS/docs/user_guide/CONFIGURATION.md).

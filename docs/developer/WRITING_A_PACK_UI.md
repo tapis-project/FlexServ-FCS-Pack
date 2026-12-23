@@ -67,7 +67,7 @@ See [Four additions](GATEWAY_UI.md) for editable numbers and [the field referenc
 
 ## 3. Validate and package
 
-Run commands from FlexServ-FCS-Pack on `feature/site-v6-vista`. Use the matching FlexServ-FCS binary and an adjacent [FlexServ-UI checkout](https://github.com/tapis-project/FlexServ-UI/tree/main) on `main`. See the [greeting lab](GREETING_WORKBENCH.md#check-the-manifest-with-flexserv-ui) for copyable checks against the JSON schema and the actual workbench resolver. The resolver checks references and ownership that a JSON syntax check cannot catch.
+Run commands from FlexServ-FCS-Pack on `feature/site-v6-vista`. Use the matching FlexServ-FCS binary and an adjacent [FlexServ-UI checkout](https://github.com/tapis-project/FlexServ-UI) at the revision pinned in `FlexServ/scripts/ui-revision`. See the [greeting lab](GREETING_WORKBENCH.md#check-the-manifest-with-flexserv-ui) for copyable checks against the JSON schema and the actual workbench resolver. The resolver checks references and ownership that a JSON syntax check cannot catch.
 
 Set `root` to the pack root, `FCS` to your binary and `lab` to a scratch directory outside the pack. After every change run
 
@@ -85,7 +85,7 @@ Inspect `pack.yaml`. Both UI files belong under `files`. The preview ZIP only ch
 1. Ask the operator for the connected workbench URL. For a [local Gateway](https://github.com/tapis-project/FlexServ/blob/main/docs/UI.md), open the Gateway root (`/`). Use HTTPS or localhost for the browser's integrity checks. The standalone gallery in FlexServ-UI uses a separate demo catalog.
 2. In **Settings**, set the **MCP token** for the test caller and press Enter. MCP is the protocol the workbench uses to find resources and call tools. Expand the UI pack count and choose **Refresh discovery**. Look for your namespace and any error.
 3. Open **Greeting reader** and press **Read greeting**. Compare with the same call outside the UI. Try a missing required input on a form, switch tabs and return, then test with a caller who lacks access.
-4. A running job [accepts new pack IDs](QUALIFY_A_PACK.md#check-a-running-gateway) under its original approvals. To test removal, stop the disposable job and start one without the pack. Confirm the tab and tool are absent. To test an update, refresh and sign the inventory, review it under the site's approval rules and start a fresh job with that release. Check the new label or result after discovery.
+4. If you [added the pack during the job](QUALIFY_A_PACK.md#check-a-running-gateway), expand its ID in **Packs**, choose **Reload** and run the same action again. Choose **Withdraw** and confirm. Check that both the tab and tool disappear before trying another approved release.
 
 If the tab is missing, use the same caller to check `resources/list` and `resources/read` for `skill://org.example.greeting/gateway-ui/workbench.json`. If it opens but the button fails, check the exact tool, owner and inputs in `tools/list`. See [troubleshooting](WORKBENCH_LANGUAGE.md#diagnose-an-empty-or-stale-workspace).
 
@@ -107,6 +107,6 @@ Edit `edu/example/greeting/.skills/gateway-ui/workbench.json` inside the new pac
 python3 scripts/dev_pack.py "$root" --key "$DEV_KEY" --into "$GATEWAY_PACK_WATCH_DIR"
 ```
 
-The helper increments the patch version on a copy, signs it and stages the ZIP atomically. The site's startup policy must allow the new ID and signature. For digest approval, [sign and approve the exact release](QUALIFY_A_PACK.md) before starting the job. Restart the job to replace a loaded ID.
+The helper increments the patch version on a copy, signs it and stages the ZIP atomically. The site's startup policy must allow the new ID and signature. For digest approval, [sign and approve the exact release](QUALIFY_A_PACK.md) before starting the job. For a later version under the same publisher approval, withdraw the job addition, wait for all ranks, then stage the new ZIP.
 
 A tree, chart, terminal or custom layout needs a [reviewed change in FlexServ-UI](WORKBENCH_LANGUAGE.md#add-a-custom-nativeshell-view). A pack cannot load a gallery component by putting its name in JSON. For ordinary documents, authors need no NativeShell installation or frontend build.

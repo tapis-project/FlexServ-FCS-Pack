@@ -6,7 +6,7 @@ The [complete example](../../examples/network-view) includes the tool definition
 
 ## 1. Make an isolated copy
 
-Run each block in one shell from FlexServ-FCS-Pack on `feature/site-v6-vista`. Use Python 3 with PyYAML, jsonschema and cryptography, Node.js 24, FlexServ-UI on `main` beside this repository and a matching FCS binary. Set `FCS` to its absolute path if necessary.
+Run each block in one shell from FlexServ-FCS-Pack on `feature/site-v6-vista`. Use Python 3 with PyYAML, jsonschema and cryptography, Node.js 24, FlexServ-UI at the revision pinned in `FlexServ/scripts/ui-revision` beside this repository and a matching FCS binary. Set `FCS` to its absolute path if necessary.
 
 ```sh
 FCS=${FCS:-"$PWD/../FlexServ-FCS/target/debug/fcs"}
@@ -97,4 +97,13 @@ Use the [disposable signing block](QUALIFY_A_PACK.md#sign-the-tutorial-with-a-di
 
 With the signed pack [loaded in a disposable job](QUALIFY_A_PACK.md#check-a-running-gateway), open the [connected app](WRITING_A_PACK_UI.md#4-try-the-connected-workbench). Verify that the caller sees both tools and the resource `skill://edu.example.network/gateway-ui/workbench.json`. Open **Network**, run each button and compare the result with a direct call to the same tool using `{}`. An unavailable speed can be null. Host information is sensitive, so keep results within the approved job.
 
-To try a second release, change the label, advance the pack version, refresh the inventory, validate and sign again. Stop the test job. Review the new release under the site's approval mode and start a fresh job with the new ZIP. Confirm the new label appears once. Stop the disposable job when finished.
+## 5. Reload, withdraw and update the Network view
+
+For this exercise start with Network absent from the startup pins. Use an administrator account in FlexServ-UI.
+
+1. Choose **Packs → Install Packs…** and select `network-signed.zip` if you have not already added it. Wait for all ranks to confirm the installation.
+2. Expand `edu.example.network` and choose **Reload**. Verify the generation advances and the signed digest stays the same in `GET /api/packs/status`. Run both actions again. Each should still appear once.
+3. Choose **Withdraw** and confirm. Wait for every rank to report the new generation without `edu.example.network`. Check that the Network tab, both tools and its workbench resource disappear. Verify that another pack still works.
+4. Change the label, advance the pack version, refresh the inventory, validate and sign again. If the original trust rules permit the new release, install the new ZIP. For a new exact approval, launch a fresh job after review. Confirm the new label appears once.
+
+Stop the disposable job when finished.

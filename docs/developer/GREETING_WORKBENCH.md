@@ -48,7 +48,7 @@ The tool name in a UI action is the published name without a major suffix. A wor
 
 ## Check the manifest with FlexServ-UI
 
-Use Python with `jsonschema` and Node.js 24 with an adjacent FlexServ-UI checkout on `main`. Validate the file format first. Then exercise the same owner, action, and view resolution that the browser uses.
+Use Python with `jsonschema` and Node.js 24 with an adjacent FlexServ-UI checkout at the revision pinned in `FlexServ/scripts/ui-revision`. Validate the file format first. Then exercise the same owner, action, and view resolution that the browser uses.
 
 ```sh
 python3 - "$ui/workbench.json" <<'PY'
@@ -85,6 +85,6 @@ Sign the updated source in the [qualification lab](QUALIFY_A_PACK.md). Prepare t
 
 1. Confirm that every target rank reports the expected pack digest. In the [connected NativeShell app](WRITING_A_PACK_UI.md#4-try-the-connected-workbench), enter the MCP token in Settings, expand the UI pack count and select **Refresh discovery**. Verify the pack's namespace and the absence of a discovery error for its resource.
 2. Open **Greetings → Open greeting reader → Read greeting**. The action should return an object containing `"message": "Hello from FCS"`. The signed-call lab checks the backend result independently.
-3. Stop the test job and launch a fresh one with only the base pack. Reconnect with the new job's credentials. Verify the base pack still works and the greeting view and tool are absent.
+3. If you added the ZIP through Gateway, expand `org.example.greeting` in **Packs**, choose **Reload** and run the action again. Choose **Withdraw** and confirm. If you pinned the greeting pack at startup, launch a fresh job with only the base pack instead. Verify that the base pack still works and the greeting view and tool are absent.
 
 To add an editable field, start from a tool whose input schema accepts that named property and match its type in a `fields` entry. The [Workbench language and component catalog](WORKBENCH_LANGUAGE.md) covers field types, tab behavior, existing panels and adding a reviewed NativeShell view to FlexServ-UI. The [shipped arithmetic view](../../examples/arithmetic/four-additions) shows editable operands and a response panel.
