@@ -1,6 +1,6 @@
 # FlexServ Capability Server (FCS) Design Document v2
 
-> Canonical copy: `FlexServ_harness/spec/FCS-DESIGN-V2.md`. This copy differs from it only in naming the built-in tools by their full `io.flexserv.base.*` ids.
+> Canonical copy: `FlexServ_harness/spec/FCS-DESIGN-V2.md`. The copies in FlexServ-FCS and FlexServ-FCS-Pack are kept byte-identical to it.
 
 Nov 23, 2026 · @Wei Zhang
 
@@ -144,10 +144,10 @@ runtime:
   limits: { wall_clock: 30s }
 ```
 
-The two connections are not in the pack. The site administrator adds them to `connections.yaml` (Section 7), and the site's `@programs` set must list `bc`:
+The two connections are not in the pack. The site administrator adds them to `site.connections` (Section 7), and the site's `@programs` set must list `bc`:
 
 ```yaml
-# connections.yaml (site-owned)
+# site.connections (site-owned)
 connections:
   mathjs:
     protocol: rest
@@ -305,7 +305,7 @@ steps:
   - id: eval
     kind: rest
     request:
-      connection: mathjs                 # host, TLS and limits come from connections.yaml
+      connection: mathjs                 # host, TLS and limits come from site.connections
       method: POST
       path: [v4]                         # -> https://api.mathjs.org/v4
       body:
@@ -508,6 +508,7 @@ An FCS-Pack is a directory tree, maintained outside the FCS codebase, holding to
 ```text
 io/flexserv/backend/vllm/       # namespace io.flexserv.backend.vllm
   pack.yaml                            # id, version, publisher, digest of every file, signature
+  settings.yaml                        # optional defaults shared by tools in this pack
   .skills/deploy-vllm/                 # namespace-level skill
     SKILL.md
     workflow.yaml
@@ -804,8 +805,8 @@ Sets are declared in four places. The owner of each is the person who knows its 
 | Source | Declared in | Value set by | Sets |
 | --- | --- | --- | --- |
 | FCS | `sets.yaml` in the FCS source, compiled in | FCS, per run | `@job_dir`, `@scratch` |
-| Site | A `sets:` block for each system in FlexServ-Site-Configs `site_config.yaml` (new; the current schema v5 has none) | Site administrator | `@model_store`, `@system_ro`, `@vllm_images`, `@programs` |
-| Connection | Each entry in the host's `connections.yaml`; the set holds its `allow` URLs and takes its description from the connection | Host administrator | `@tapis`, `@hf` |
+| Site | `site.resources.sets` in the site's v6 YAML | Site administrator | `@model_store`, `@system_ro`, `@vllm_images`, `@programs` |
+| Connection | Each entry in the host's `site.connections`; the set holds its `allow` URLs and takes its description from the connection | Host administrator | `@tapis`, `@hf` |
 | Toolset | The toolset's `sets:` block | Pack author | `@recipes` |
 
 The FCS and site sets every pack can rely on:
@@ -857,7 +858,7 @@ To see what a set is and where it comes from, `fcs sets show @model_store` print
 ### Connections
 
 ```yaml
-# connections.yaml (host-owned; packs and requests cannot override it)
+# site.connections (host-owned; packs and requests cannot override it)
 apiVersion: fcs.flexserv.tacc/v2
 kind: Connections
 http:
@@ -2004,7 +2005,7 @@ A pack reaches a job in four steps: the author lints it, CI signs and publishes 
 | --- | --- | --- | --- |
 | 1. Lint | Pack author | A clean source tree | `fcs pack lint` (Section 15, stages 2 to 8) |
 | 2. Release | Pack CI | A signed, immutable release | Tests, the schema-version check, a maintainer's approval to sign |
-| 3. Approve | Site administrator | An entry in the site's `packs.yaml` | `fcs pack lint` on the release archive against the site configuration, all ten stages |
+| 3. Approve | Site administrator | An entry in `site.pack_trust` | `fcs pack lint` on the release archive against the site configuration, all ten stages |
 | 4. Pin | FAE, at job start | The `packs` entries in each rank's bootstrap | Only approved entries; FCS runs Section 15 on every rank |
 
 ### 1. Lint
@@ -2028,36 +2029,44 @@ The built-in native tools follow the same path through the FCS binary's own rele
 
 ### 3. Approve
 
-A site approves a release by committing an entry to its configuration (FlexServ-Site-Configs), after review:
+The administrator selects a site, system and partition. Gateway and FCS use one shared Rust implementation to read `<Site>_site.yaml` and optionally `<Site>_override.yaml`. The selection, exact file contents and absence of the optional file are bound to the job through `site_snapshot_sha256`. A mismatch stops startup. Job paths and temporary credentials stay outside both files.
+
+A pack can define `variables`, `resources`, `connections` and `policies` once in `settings.yaml`. The signed inventory includes this file when present. A site variable such as `${site.variables.flexserv_shared_resource_dir}` can supply a value. Whole-value references preserve type. Each override requires an exact pack ID, full existing key path and value type. An unknown key adds nothing. A type mismatch leaves that key at the pack value. Apply the other valid entries. Pack settings cannot grant access beyond site policy or modify tool and workflow files directly.
+
+An administrator can use `fcs site approve` to review an archive. The default policy requires an exact match on pack ID, publisher, pack version and signed inventory digest. A new FlexServ release can reuse approval of identical signed contents. A site can instead authorize a publisher for bounded namespaces and grants. A conflicting exact approval blocks that fallback. Installing an archive cannot edit site trust.
+
+Example of the trust section in the site file, with illustrative key and digest placeholders
 
 ```yaml
-# site_config/packs.yaml
-trusted_publishers:
-  tacc-flexserv: { ed25519: "b64url(public key)" }
-packs:
-  - id: io.flexserv.backend.vllm
-    version: 1.4.0
-    sha256: "<pack digest>"
-    publisher: tacc-flexserv
-    ceiling:                          # the pack ceiling (Section 16, layer 3)
-      files: { "@model_store": write, "@job_dir": write }
-      http:  { "@hf": read }
-      exec:  { "@programs": [vllm] }
+site:
+  pack_trust:
+    approval: digest
+    trusted_publishers:
+      tacc-flexserv: { ed25519: "b64url(public key)" }
+    approved_packs:
+      - id: io.flexserv.backend.vllm
+        version: 1.4.0
+        sha256: "<pack digest>"
+        publisher: tacc-flexserv
+        ceiling:                          # the pack ceiling (Section 16, layer 3)
+          files: { "@model_store": write, "@job_dir": write }
+          http:  { "@hf": read }
+          exec:  { "@programs": [vllm] }
 ```
 
 Before committing, the administrator runs `fcs pack lint <archive> --site <site-config>`, which runs all ten stages of Section 15, signature and policy included. It also prints the pack's effective `requires` against the ceiling and every conflict with site policy. A clean run there means every rank on that system will load the pack.
 
 ### 4. Pin
 
-At job start, FAE copies the chosen entries from the site's `packs.yaml` into each rank's bootstrap (`id`, `version`, `sha256`, `publisher_pub`; Section 17) and stages the archives on the nodes, with `fcs pack prepare`. A job may select a subset of the approved packs and narrow their ceilings in job policy. It can never add a pack the site has not approved, or change a digest. Every rank verifies the same digests, and the manifest hash (Section 4) confirms they loaded the same packs.
+At job start, the Gateway passes exact initial pack identities, versions, digests and publisher keys in the protected bootstrap. Every rank checks the same selection and configuration fingerprint. A job may narrow the grants further. Additional IDs must pass the same frozen site rules and job grants.
 
 For development only, `--allow-unsigned` loads a local directory in standalone mode. It is refused in job mode.
 
 ### Updating, rolling back and revoking
 
-- **Update.** A new version is a new approved entry. Packs load only at startup, so a running job keeps the version it started with, and the next job picks up the new one.
-- **Roll back.** Point the site's entry back at the previous version and digest. That release is still published, because releases are never deleted or rebuilt.
-- **Revoke.** Remove the entry, or the publisher key if the key is at fault. New jobs can no longer load the pack. A running job keeps its tools until it ends, unless an admin disables them first through FAE (Section 18).
+- **Add or update.** New IDs may join during execution after verification on all target ranks. An identical repeat is harmless. Changes to an already loaded ID require a restart. Removing a watched source file leaves the active copy intact.
+- **Roll back.** Select a retained build and verify its files and current site approvals for the next launch.
+- **Withdraw.** Stop the affected instance. Only an authorized administrator can change site trust. No configuration reload or live revocation runs inside the job.
 
 ## 15. Pack validation at load
 
@@ -2068,7 +2077,7 @@ FCS checks every pack at startup, before it registers with FAE, in ten fixed sta
 Loading a pack adds tools, so it is a security decision made outside the agent:
 
 - `pack.yaml` lists the SHA-256 of every file (the current checksum inventory, kept), and is signed with the publisher's Ed25519 key. A missing, extra, linked or special file fails the load.
-- The job's bootstrap names the packs it may load: id, version, digest and trusted publisher key. FCS verifies each pack and refuses any other. `--allow-unsigned` exists only for local development and is refused in job mode.
+- The job bootstrap pins startup packs. Each additional ID must pass the frozen trust checks. Unsigned development sources cannot enter a managed job.
 - Pack digests are part of the manifest hash, so every rank loads identical packs.
 - Job or site policy gives each pack a ceiling of primitive scopes. Every tool's `requires` must fit it, and toolset and tool fragments can only narrow further.
 
@@ -2076,11 +2085,11 @@ Loading a pack adds tools, so it is a security decision made outside the agent:
 
 | # | Stage | Checks | On failure |
 | --- | --- | --- | --- |
-| 1 | Trust | As above: the bootstrap names the pack, and the site's packs.yaml has an entry with the same id, version and digest; the `pack.yaml` signature verifies against that publisher key; every file matches its SHA-256; no missing, extra, linked or special files; no two packs claim the same namespace | Refuse to start |
+| 1 | Trust | The release agrees with the startup pins or authorized addition, passes `site.pack_trust`, verifies its file list and signature, and claims a unique namespace | Refuse an invalid startup set or reject a new addition |
 | 2 | Parse | Every YAML file parses; `apiVersion: fcs.flexserv.tacc/v2` (older formats are rejected); `kind` is known; no unknown keys; no `name` or `toolset` field; id segments are `[a-z0-9_]`; no `tool.yaml` has both `steps` and `program` | Refuse to start |
 | 3 | Ids and overlays | Native tools are registered from the binary; YAML ids come from paths; no id is defined twice across all packs; every overlay names a registered native tool | Refuse to start. An overlay field other than `visible`, `enabled` or `policy` is ignored with a warning |
 | 4 | Schemas | `input` and `output` are valid JSON Schema 2020-12; every `$ref` resolves inside the pack; `x-fcs-*` extensions are known and on the right types; no output field is a secret; each template instance validates against its `config_schema` and is expanded | Refuse to start |
-| 5 | References | Every `@name` is declared in `uses_sets` or `sets`, has a description and is the right kind for its key; every `uses_sets` source holds the name on this host; each `program` in a tool body is a file in the pack's inventory or an entry of a declared programs set | Refuse to start. A connection missing from this host's `connections.yaml`, or from the tool's `requires.http`, makes the tool unavailable |
+| 5 | References | Every `@name` is declared in `uses_sets` or `sets`, has a description and is the right kind for its key; every `uses_sets` source holds the name on this host; each `program` in a tool body is a file in the pack's inventory or an entry of a declared programs set | Refuse to start. A connection missing from this host's `site.connections`, or from the tool's `requires.http`, makes the tool unavailable |
 | 6 | Dependency graph | Every call resolves at its pinned major version; no cycle; nesting at most 8; static step inputs fit the callee's schema; native `dependencies` exist; a skill's workflow calls only tools in its scope | Refuse to start |
 | 7 | `requires` and runtime | Only known keys, access levels and long-form fields; tool ⊆ toolset ceiling ⊆ pack ceiling (from the site's approved entry, Section 14); in the graph's topological order, a composite's `requires` is computed as the union of its steps, or its written one covers that union; `world: fixed` only with `distribute: all`; `execution` agrees with the tool's output type | Refuse to start |
 | 8 | Templating | Every `${{ }}` parses; roots and functions are known; `secret.*` appears only in auth slots; `params.<field>` exists in the input schema; `steps.<id>` names an earlier step and a field of its output; no object or array is embedded in text; connection names, program names and tool ids are literal | Refuse to start |
@@ -2442,7 +2451,7 @@ ready: null                          # workers have no API endpoint
 An absolute path is allowed, but it is still checked: FCS canonicalizes it (following symlinks) and runs it only if the result matches an entry of a `programs` set the call is granted. A `programs` set therefore holds names, paths or globs, and may pin a digest:
 
 ```yaml
-# site_config.yaml, sets for one system
+# site.resources, sets for one system
 programs:
   kind: programs
   description: Executables FCS may start on Vista
@@ -2781,7 +2790,7 @@ Where today's modules go:
 | `framework/{tool_dispatcher,invocation,execution_context,workflows}.rs`, `tools/commons/workflow/parallel.rs`, `tools/workflow/` | `exec/` | Change |
 | `framework/service_controls.rs`, `framework/workflow_controls.rs` | `tools/fcs/` | Change: become the admin and task tools |
 | `src/bin/flexserv-capability-server/`, `framework/mcp_tools/` | `surface/`, `src/bin/fcs.rs` | Change |
-| `config/host_config.rs`, `bootstrap/pack_prepare.rs` | `surface/cli` (`fcs host prepare`, `fcs pack prepare`) | Keep the logic; new subcommands |
+| `config/host_config.rs`, `bootstrap/pack_prepare.rs` | `surface/cli` (`fcs site validate`, `fcs pack prepare`) | Resolve site policy in memory and verify signed archives |
 
 **Dependencies.** New, each pinned with `=` like the rest: `anyhow`; `semver` with its `serde` feature; `clap` with `derive`; `syn` (xtask only); `regex` (option `pattern` rules); `tower` and `tracing` as direct dependencies (the verify layer and `TraceSink`; today they arrive through `axum` and `rmcp`); and a CEL interpreter for `where`, pinned to an exact version once phase 4 picks the crate (the candidates are `cel-interpreter` and its successor `cel`). Changed features: `schemars` adds `semver1` and `url2`; `bashkit` moves from `=0.19.0` to `=0.21.1` and adds `http_client` (for `http_transport`) and `python` (for the Monty interpreter and `MeteredAllocator`). Canonical JSON and the units are small modules in `core`, tested against the RFC vectors. Nothing is removed; `zip` stays for the archive format.
 
@@ -3201,7 +3210,7 @@ pub struct ConnectionSpec {                         // kept field for field, exc
     pub delegation: Option<DelegationGrant>,
     // removed: principals, tools (they become sets in profiles, Section 19)
 }
-pub struct SiteSets(pub BTreeMap<SetName, SetDecl>);   // site_config.yaml
+pub struct SiteSets(pub BTreeMap<SetName, SetDecl>);   // site.resources
 pub struct SiteConfig { pub system: SiteSystem, pub sets: SiteSets, pub connections: ConnectionsFile, pub packs: PacksFile, pub policy: PolicyFile }
 pub struct SiteSystem { pub site_id: String, pub system_id: String, pub user_root: String, pub shared_root: String }   // ${user_root}, ${shared_root}
 pub struct PacksFile { pub trusted_publishers: BTreeMap<String, PublisherKey>, pub packs: Vec<ApprovedPack> }
@@ -3559,7 +3568,7 @@ The code that runs the ten stages of Section 15 and produces the frozen state ev
 
 **Native tools at startup.** M5 needs each native tool's definition but must not see how it runs (`ToolCtx` and the loop are M7). The `#[fcs_tool]` macro therefore emits two entries: a `NativeSeed` into M5's `SEEDS` slice (the definition) and a runner into M7's `RUNNERS` table, keyed by the same `ToolId`. The registry is built from seeds alone; M7 checks at startup that every seed has a runner and every runner a seed.
 
-**Which trust source decides.** In job mode the bootstrap's `packs` pins are authoritative: FCS loads exactly those packs, verified against those digests and publisher keys. Each pin must also match an entry of the site's `packs.yaml` (same id, version and digest, and a publisher key the site trusts), and that entry supplies the pack ceiling; a pin with no matching site entry fails stage 1. The built-in native pack is compiled into the binary, needs no pin, and is trusted through the binary's digest; its ceiling is the baseline policy.
+**Which trust source decides.** Check each initial pin against the site's frozen exact or publisher approvals. Match the signed pack digest, publisher, ID and version. Admit additional IDs under the same policy. The built-in tools are part of the signed binary.
 
 ```rust
 // startup/report.rs (new)
@@ -4117,7 +4126,7 @@ pub enum CliCommand {
     #[arg(long)] pub bootstrap: Option<PathBuf>,                          // job mode; written by FAE (Section 17)
     #[arg(long)] pub cert: Option<PathBuf>, #[arg(long)] pub key: Option<PathBuf>,   // default certs/rank<SLURM_PROCID>.{pem,key}
     #[arg(long, default_value = "5m")] pub wait: Span,                   // for the files, then for FAE
-    #[arg(long)] pub site: PathBuf,                                       // site_config.yaml, connections.yaml, packs.yaml, policy.yaml
+    #[arg(long)] pub site: PathBuf,                                       // <Site>_site.yaml
     #[arg(long = "pack", env = "PACK_TO_LOAD")] pub packs: Vec<PathBuf>,   // standalone mode only
     #[arg(long)] pub allow_unsigned: bool,                                // standalone mode only
     #[arg(long, env = "FCS_IDENTITIES_FILE")] pub identities: Option<PathBuf>,
@@ -4147,15 +4156,15 @@ pub fn run(cli: Cli) -> anyhow::Result<std::process::ExitCode>;
 | Today | v2 |
 | --- | --- |
 | `--check-pack`, `--prepare-packs` | `fcs pack lint`, `fcs pack prepare` |
-| `--prepare-host-config`, `--show-site-system-config`, `--site-config-info`, `--check-protected-site-dir` | `fcs host prepare`, `show-site-config`, `site-config-info`, `check-protected-dir` |
+| `--prepare-host-config`, `--show-site-system-config`, `--site-config-info`, `--check-protected-site-dir` | `fcs site validate`, `show-site-config`, `site-config-info`, `check-protected-dir` |
 | `--export-native-contracts`, `--export-distributed-contracts` | `fcs export` |
 | `--format text\|json` | The global `--format` |
 | `--pack`, `PACK_TO_LOAD` | `fcs serve --pack`, standalone mode only |
 | `--allow-unsigned-demo` | `fcs serve --allow-unsigned`, standalone mode only |
-| `--approved-checksums`, `--approved-zip-sha256` | Removed: the bootstrap pins and the site's `packs.yaml` (stage 1) |
-| `--connections`, `--server-config`, `--network-state` | `fcs serve --site`: `connections.yaml` and `site_config.yaml`; network state moves under the job directory |
-| `--workflow-policy`, `--deploy-policy`, `FCS_STREAM_POLICY_JSON` | Removed: the site and job layers of `policy.yaml` (Section 16) |
-| `--bind HOST:GUEST:ro\|rw`, `FCS_TERMINAL_BINDS` | A terminal-mounts set in `site_config.yaml`, granted by policy |
+| `--approved-checksums`, `--approved-zip-sha256` | Removed: the bootstrap pins and `site.pack_trust` (stage 1) |
+| `--connections`, `--server-config`, `--network-state` | Site connections and resources come from the site YAML. Network state lives in the job directory. |
+| `--workflow-policy`, `--deploy-policy`, `FCS_STREAM_POLICY_JSON` | Removed: site.policies and the job policy (Section 16) |
+| `--bind HOST:GUEST:ro\|rw`, `FCS_TERMINAL_BINDS` | A terminal-mounts set in `site.resources`, granted by policy |
 | `--arithmetic-demo-principals`, `FCS_DEMO_TOKEN` | Removed: standalone identities only, with no demo fallback (Section 17) |
 | `FCS_ALLOWED_TOOLS` | Removed: `visible`, `enabled` and the policy's `tools:` rules |
 | `FCS_AUTHORIZATION_FILE` | Removed: policy `bindings`; stored grants become `DelegationRecord` (M6) |

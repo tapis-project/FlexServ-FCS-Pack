@@ -280,3 +280,11 @@ ui:
 `scripts/package_pack.py` builds such a package when the pack has an extension
 folder: `extensions/<pack id>/` by default, or the folder `--extension` names.
 
+
+## Portable pack settings
+
+Define defaults once in an optional `settings.yaml` next to `pack.yaml`. Its top-level sections are `variables`, `resources`, `connections` and `policies`. Use any subset. Refer to a site value such as `${site.variables.flexserv_user_resource_dir}/models` in a setting. Keep site paths and credentials out of the pack.
+
+The model pack exposes `policies.downloads.max_calls`. Its download tool uses `${settings.policies.downloads.max_calls}` for the runtime limit. The entire reference keeps the integer type. Overrides require the full pack ID, path and original value type. Direct edits to tool definitions through site overrides have no effect.
+
+After changing a setting, run `python3 scripts/package_pack.py packs/model --refresh` and then `python3 scripts/package_pack.py packs/model`. Review the inventory change and sign through the release workflow. The signature covers the file through its inventory hash. Changing a site override needs no pack rebuild. See [Loading](../user_guide/LOADING.md).

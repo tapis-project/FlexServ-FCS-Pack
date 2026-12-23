@@ -1,6 +1,13 @@
 # FlexServ Capability Pack
 
-This repository publishes signed packs for the FlexServ Capability Server (`fcs`). A site can pin fundamental packs at startup and hot-load approved optional packs into a running job.
+This repository publishes signed packs for the FlexServ Capability Server (`fcs`). Each release works across sites. An administrator configures the site in
+`<Site>_site.yaml` and can adjust declared defaults for any number of packs in
+one optional `<Site>_override.yaml`. Keep both files outside the release.
+
+Gateway and FCS keep the configuration they loaded at startup. A running job
+can add a signed pack with a new ID under its existing approval rules. Stop
+FlexServ before changing or removing an active pack. See [site approval](docs/developer/PACK_SIGNING.md#approve-a-release)
+and [pack settings](docs/developer/FORMAT.md#portable-pack-settings).
 
 **New pack authors:** follow [The FCS Pack Author's Handbook](docs/developer/PACK_AUTHORING.md) from an empty directory to a signed tool, agent workflow and clickable [NativeShell tab](docs/developer/WRITING_A_PACK_UI.md). It includes the YAML field reference, the Workbench component catalog, a [network tutorial](docs/developer/TUTORIAL_NETWORK_VIEW.md) and five [coding-agent skills](.agents/skills).
 
@@ -31,12 +38,12 @@ with a vault token.
 
 ## Check the catalog
 
-From this repository root:
+Run the unit tests from this checkout. For release qualification supply
+a plain FCS binary and a separate binary built with `--features arithmetic-tutorials`.
 
 ```sh
-FCS_BIN="$PWD/../FlexServ-FCS/target/debug"
-python3 scripts/qualify_packs.py --fcs "$FCS_BIN/fcs"
-python3 -m unittest discover -s tests -p '*.py'
+python3 -m unittest discover -s tests -p 'test_*.py'
+python3 scripts/qualify_packs.py --fcs "$FCS" --tutorial-fcs "$TUTORIAL_FCS"
 ```
 
 `scripts/release_packs.py` packages each root into its release ZIP. See

@@ -1,0 +1,102 @@
+# Local standalone tutorial. Replace every trust placeholder before use.
+schema_version: 6
+site:
+  id: Local
+  variables:
+    flexserv_shared_resource_dir: /opt/flexserv/local/shared
+    flexserv_user_resource_dir: HOST_EVAL($HOME)/.flexserv/local/private
+  systems:
+    Linux:
+      partitions:
+        local: {}
+    MacOS:
+      partitions:
+        local: {}
+  resources:
+    sets:
+      '@programs':
+        kind: programs
+        description: Host calculator approved for the arithmetic tutorial.
+        value:
+          # Set this to the local bc binary discovered by check.py.
+          bc: /usr/bin/bc
+      '@system_ro':
+        kind: paths
+        description: Operating system runtime exposed read-only under Bubblewrap.
+        value: [/usr/**]
+  connections:
+    connections:
+      mathjs:
+        protocol: rest
+        base_url: http://127.0.0.1:8765
+        allow: [http://127.0.0.1:8765/v4]
+        methods: [POST]
+        allow_private: [127.0.0.1/32]
+        redirects: none
+      sondahub:
+        protocol: mcp
+        base_url: http://127.0.0.1:8765/mcp
+        allow: [http://127.0.0.1:8765/mcp]
+        methods: [POST, GET, DELETE]
+        remote_tools: [add]
+        allow_private: [127.0.0.1/32]
+        redirects: none
+      arithmetic_demo_rest:
+        protocol: rest
+        base_url: http://127.0.0.1:8765/square
+        allow: [http://127.0.0.1:8765/square]
+        methods: [POST]
+        allow_private: [127.0.0.1/32]
+        redirects: none
+      arithmetic_demo_mcp:
+        protocol: mcp
+        base_url: http://127.0.0.1:8765/mcp
+        allow: [http://127.0.0.1:8765/mcp]
+        methods: [POST, GET, DELETE]
+        remote_tools: [divide]
+        allow_private: [127.0.0.1/32]
+        redirects: none
+  policies:
+    bindings:
+      arithmetic-reader: operator
+    bashkit:
+      languages: [bash, python]
+    profiles:
+      operator:
+        files:
+          '@system_ro': read
+        exec:
+          bc:
+            args:
+              allow: [-l]
+            sandbox:
+              backend: bwrap
+              mounts: [{from: '@system_ro', mode: ro}]
+              bwrap:
+                # check.py populates runtime links from the local Linux filesystem.
+                symlinks: {}
+  pack_trust:
+    approval: digest
+    # Site approval template. check.py replaces each public key and inventory digest
+    # placeholder when it creates and signs the tutorial archives.
+    trusted_publishers:
+      FlexServ tutorial:
+        ed25519: "<base64url Ed25519 public key>"
+    approved_packs:
+      - id: io.flexserv.tutorial
+        version: 2.0.0
+        publisher: FlexServ tutorial
+        sha256: "<SHA-256 hex of four-additions pack.yaml>"
+        ceiling:
+          bashkit: python
+          http: {'@mathjs': write, '@sondahub': write}
+          exec: {'@programs': [bc]}
+      - id: io.flexserv.example.composite.arithmetic
+        version: 2.0.0
+        publisher: FlexServ tutorial
+        sha256: "<SHA-256 hex of composition pack.yaml>"
+        ceiling:
+          bashkit: shell
+          host: read
+          http: {'@arithmetic_demo_mcp': write, '@arithmetic_demo_rest': write}
+          exec: {'@programs': [bc]}

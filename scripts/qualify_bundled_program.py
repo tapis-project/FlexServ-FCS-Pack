@@ -2,6 +2,7 @@
 """Qualify one signed pack-owned program with the installed FCS binary."""
 import argparse
 import json
+import os
 from pathlib import Path
 import secrets
 import shutil
@@ -13,7 +14,7 @@ import zipfile
 import yaml
 
 from package_pack import API_VERSION, package, refresh
-from qualify_packs import REPOSITORY, standalone_calls, test_signer
+from qualify_packs import REPOSITORY, SELECTION, standalone_calls, test_signer
 
 
 TOOL = "qualification.bundle.inspect"
@@ -62,26 +63,37 @@ def qualify(fcs, temp):
     archive = package(root, temp / "signed.zip", signing_key=key)
     shutil.rmtree(root)  # The server can obtain this program and its nonce only from the ZIP.
 
-    site = temp / "site"
-    site.mkdir()
-    write(site / "site_config.yaml", {"sets": {"programs": {
-        "kind": "programs", "description": "No host programs.", "value": {},
-    }}})
-    approved = {"trusted_publishers": {"Qualification": {"ed25519": public}}, "packs": [{
-        "id": "qualification", "version": "1.0.0", "sha256": digest,
-        "publisher": "Qualification", "ceiling": NEEDS,
-    }]}
-    write(site / "packs.yaml", approved)
+    site = temp / "Test_site.yaml"
     actor = "bundle-qualification"
-    policy = site / "policy.yaml"
     sandbox = {"backend": "bwrap", "network": "none", "mounts": [], "devices": []}
-    write(policy, {
-        "apiVersion": API_VERSION, "kind": "Policy", "bindings": {actor: "operator"},
-        "profiles": {"operator": {"exec": {"bin/probe": {"sandbox": sandbox}}}},
-    })
-    call, token = standalone_calls(fcs, temp, actor, policy)
+    approved = {
+        "approval": "digest",
+        "trusted_publishers": {"Qualification": {"ed25519": public}},
+        "approved_packs": [{
+            "id": "qualification", "version": "1.0.0", "sha256": digest,
+            "publisher": "Qualification", "ceiling": NEEDS,
+        }],
+    }
+    document = {"schema_version": 6, "site": {
+        "id": "Test",
+        "systems": {"CPU": {"partitions": {"local": {}}}},
+        "variables": {"flexserv_shared_resource_dir": str(temp / "shared"),
+                      "flexserv_user_resource_dir": str(temp / "flexserv")},
+        "resources": {"sets": {"programs": {
+            "kind": "programs", "description": "No host programs.", "value": {},
+        }}},
+        "connections": {},
+        "pack_trust": approved,
+        "policies": {
+            "bindings": {actor: "operator"},
+            "profiles": {"operator": {"exec": {"bin/probe": {"sandbox": sandbox}}}},
+        },
+    }}
+    write(site, document)
+    call, token = standalone_calls(fcs, temp, actor)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("FLEXSERV_SITE_")}
     subprocess.run([str(fcs), "pack", "lint", str(archive), "--site", str(site)], check=True,
-                   stdout=subprocess.DEVNULL)
+                   env={**env, **SELECTION}, stdout=subprocess.DEVNULL)
     executable = "qualification/bundle/inspect/bin/probe"
     altered = temp / "altered.zip"
     with zipfile.ZipFile(archive) as signed, zipfile.ZipFile(altered, "w") as changed:
@@ -93,11 +105,10 @@ def qualify(fcs, temp):
     tampered = call(altered, TOOL, {}, site, token)
     if tampered.returncode == 0 or f"Digest mismatch: {executable}" not in tampered.stderr:
         raise RuntimeError("Altered bundled program did not fail inventory verification: " + tampered.stderr)
-    untrusted = temp / "untrusted"
-    shutil.copytree(site, untrusted)
+    untrusted = temp / "untrusted.yaml"
     _, other_key = test_signer()
     approved["trusted_publishers"]["Qualification"]["ed25519"] = other_key
-    write(untrusted / "packs.yaml", approved)
+    write(untrusted, document)
     rejected = call(archive, TOOL, {}, untrusted, token)
     if rejected.returncode == 0 or "signature verification failed" not in rejected.stderr:
         raise RuntimeError("Substituted publisher unexpectedly accepted")

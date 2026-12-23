@@ -160,5 +160,38 @@ class Packaging(unittest.TestCase):
                 packager.check(root)
 
 
+class PackSettings(unittest.TestCase):
+    def test_optional_settings_and_tampering(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            v1_pack(root)
+            packager.check(root)
+            settings = root / "io/tapis/settings.yaml"
+            settings.write_text("variables: {workers: 4}\n")
+            packager.refresh(root)
+            inventory = packager.check(root)
+            self.assertEqual(inventory["files"]["settings.yaml"],
+                             hashlib.sha256(settings.read_bytes()).hexdigest())
+            settings.write_text("variables: {workers: 5}\n")
+            with self.assertRaisesRegex(ValueError, "stale"):
+                packager.check(root)
+
+    def test_settings_reject_unknown_or_ambiguous_sections(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            v1_pack(root)
+            settings = root / "io/tapis/settings.yaml"
+            for value in ["tools: {}", "resources: 1", "[]", "variables: {x: 1, x: 2}", "policies: {1: true}"]:
+                with self.subTest(value):
+                    settings.write_text(value)
+                    packager.refresh(root)
+                    with self.assertRaisesRegex(ValueError, "settings.yaml"):
+                        packager.check(root)
+            settings.rename(root / "io/tapis/demo/settings.yaml")
+            packager.refresh(root)
+            with self.assertRaisesRegex(ValueError, "settings.yaml"):
+                packager.check(root)
+
+
 if __name__ == '__main__':
     unittest.main()

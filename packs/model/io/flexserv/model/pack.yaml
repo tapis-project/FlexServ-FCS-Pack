@@ -22,11 +22,12 @@ files:
   "hf_hub/verify/tool.yaml": 4e680765952069cd509819645bf6f696f438f55453a9839ff8b750cda0d2f945
   "models/download/schemas/input.json": 65f0c4ff7b84eeb6444d0f68cdd25f0560b67fcf907f6aeb87fb6d557c4da215
   "models/download/schemas/output.json": beb7d527f2c32457eeeec982f6c5157eb27ebef79ff85b652708f14a0aeafec3
-  "models/download/tool.yaml": b94f308d355ec8836c57f730669ab39657eef61b160379e996ca1a03ac927dba
+  "models/download/tool.yaml": 15226e4b7df9feb2d6122d0f4d784df84b1f5fb0755f4e27018f44534f566ad7
   "models/toolset.yaml": 685fcf48a1b0dc40d5a947498c968a328e3f0b4e63ed7dc652b4c3cd68d60873
   "pools/copy_to_private/tool.yaml": 31413bb9949d1b9266aed75ed0bc4433ad6a65ae2abd34285257783f1629da61
   "pools/promote/tool.yaml": b3c6b205cd108bbfcf08f1a305f3d3f1cc6b30e3bb4198c1b021d1d2b8c5f16e
   "pools/toolset.yaml": 2a0e71bc6c62fbd3a0064c562a01ac62abf88010da20e7df83ca18681170d782
+  "settings.yaml": 48e79a3adffa13c7a3b3ac4fc2d6e0a41d9c5665895de279bf7d859d518c38eb
 ui:
   "extension.js": f302c409b0259d19f5fa1e84412444d8f71c542884fabb18a0fb254241045c67
   "package.json": 893845d3ca494c9e30d92bfd76ba00d9a00873d94d333bad087148c31d0b08f9

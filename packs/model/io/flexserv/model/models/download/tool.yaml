@@ -15,7 +15,7 @@ runtime:
   execution: long_running
   limits:
     wall_clock: 7200s
-    calls: 64
+    calls: "${settings.policies.downloads.max_calls}"
 steps:
 - id: runtime
   kind: call

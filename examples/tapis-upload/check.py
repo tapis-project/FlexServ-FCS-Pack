@@ -37,6 +37,7 @@ STEPS = ("generate_source", "grep_markdown", "number_lines", "save", "stream", "
 DENIED = 2001
 OUT_OF_SCOPE = 2003
 NOT_FOUND = 1002
+PROCESS_FAILED = 4002
 
 
 class TapisFixture(BaseHTTPRequestHandler):
@@ -62,26 +63,40 @@ class TapisFixture(BaseHTTPRequestHandler):
         pass
 
 
-def write_site(site, source, origin, languages=("bash", "python")):
-    site.mkdir()
-    for file in ("site_config.yaml", "policy.yaml", "connections.yaml"):
-        data = yaml.safe_load((EXAMPLE / "site" / file).read_text())
-        if file == "site_config.yaml":
-            data["sets"]["@upload_source"]["value"] = [str(source / "**")]
-        elif file == "policy.yaml":
-            data["bashkit"]["languages"] = list(languages)
-        elif origin:
-            tapis = data["connections"]["tapis"]
-            tapis.update(base_url=origin, allow=[origin + ROUTE],
-                         allow_private=["127.0.0.1/32"], allow_insecure_loopback_credentials=True)
-            tapis["delegation"]["scopes"] = [origin + ROUTE]
-            # Another connection captures the incoming header so the Tapis
-            # connection must enforce its own vault-only decision.
-            data["connections"]["capture_fixture"] = {
-                **tapis,
-                "delegation": {**tapis["delegation"], "allow-passthrough": True},
-            }
-        (site / file).write_text(yaml.safe_dump(data, sort_keys=False))
+def site_env():
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("FCS_", "FLEXSERV_", "MCP_"))
+           and k != "PACK_TO_LOAD"}
+    env.update(FLEXSERV_SITE_ID="Local", FLEXSERV_SYSTEM_ID="MacOS" if sys.platform == "darwin" else "Linux",
+               SLURM_JOB_PARTITION="local")
+    return env
+
+
+def write_site(site, source, origin, languages=("bash", "python"), public_key=None):
+    document = yaml.safe_load((EXAMPLE / "site/Local_site.yaml").read_text())
+    config = document["site"]
+    config["resources"]["sets"]["@upload_source"]["value"] = [str(source / "**")]
+    config["policies"]["bashkit"]["languages"] = list(languages)
+    if public_key:
+        approvals = config["pack_trust"]
+        approvals["trusted_publishers"]["FlexServ tutorial"]["ed25519"] = public_key
+        inventory = PACKS[0] / namespace_dir(PACKS[0]) / "pack.yaml"
+        approvals["approved_packs"][0]["sha256"] = hashlib.sha256(inventory.read_bytes()).hexdigest()
+    else:
+        # Loopback serves only the explicitly supplied unsigned source trees.
+        config["pack_trust"] = {}
+    if origin:
+        connections = config["connections"]["connections"]
+        tapis = connections["tapis"]
+        tapis.update(base_url=origin, allow=[origin + ROUTE],
+                     allow_private=["127.0.0.1/32"], allow_insecure_loopback_credentials=True)
+        tapis["delegation"]["scopes"] = [origin + ROUTE]
+        # Another connection captures the incoming header so the Tapis
+        # connection must enforce its own vault-only decision.
+        connections["capture_fixture"] = {
+            **tapis,
+            "delegation": {**tapis["delegation"], "allow-passthrough": True},
+        }
+    site.write_text(yaml.safe_dump(document, sort_keys=False))
 
 
 @asynccontextmanager
@@ -92,8 +107,7 @@ async def serve(fcs, site, output):
         "principal": "tapis-upload-reader", "token_env": "UPLOAD_FIXTURE_TOKEN", "vault_write": True,
     }]))
     identities.chmod(0o600)
-    env = {name: value for name, value in os.environ.items()
-           if not name.startswith(("FCS_", "FLEXSERV_", "MCP_")) and name != "PACK_TO_LOAD"}
+    env = site_env()
     env.update(UPLOAD_FIXTURE_TOKEN=token, SCRATCH=str(output), OUTPUT_LOG_ROOT=str(output / "logs"))
     packs = [arg for pack in PACKS for arg in ("--pack", str(pack))]
     process = await asyncio.create_subprocess_exec(
@@ -193,7 +207,7 @@ def verify(address, bearer, fixture, source, output, outside):
     assert (output / "matches.txt").read_bytes() == expected
     assert fixture.requests == [(ROUTE, vault_token, [("file", "matches.txt", expected)])]
 
-    refused(call, params("no-match.txt", keyword="no matching lines"), 1000)
+    refused(call, params("no-match.txt", keyword="no matching lines"), PROCESS_FAILED)
     assert not (output / "no-match.txt").exists()
     refused(call, params("wrong-mount.txt", mount_at="/elsewhere"), DENIED, OUT_OF_SCOPE)
     refused(call, params("wrong-source.txt", source_dir=str(outside)), OUT_OF_SCOPE)
@@ -229,25 +243,19 @@ async def qualify(fcs, base, fixture):
     (source / "nested/excluded.md").write_text("[FlexServ] 333 nested file\n")
     (allowed / "unselected.md").write_text("[FlexServ] 333 wrong directory\n")
 
-    live = base / "live-site"
-    write_site(live, allowed, origin=None)
+    live = base / "Local_site.yaml"
     key, public = test_signer()
     archive = package(PACKS[0], base / "tapis-upload.zip", key)
-    approvals = yaml.safe_load((EXAMPLE / "site/packs.yaml").read_text())
-    approvals["trusted_publishers"]["FlexServ tutorial"]["ed25519"] = public
-    inventory = PACKS[0] / namespace_dir(PACKS[0]) / "pack.yaml"
-    approvals["packs"][0]["sha256"] = hashlib.sha256(inventory.read_bytes()).hexdigest()
-    (live / "packs.yaml").write_text(yaml.safe_dump(approvals, sort_keys=False))
+    write_site(live, allowed, origin=None, public_key=public)
     for example in (PACKS[0], archive):
-        subprocess.run([str(fcs), "pack", "lint", str(example), str(PACKS[1]), "--site", str(live),
-                        "--allow-unsigned"], check=True, stdout=subprocess.DEVNULL, timeout=30,
-                       env={**os.environ, "FLEXSERV_JOB_DIR": str(output)})
+        subprocess.run([str(fcs), "pack", "lint", str(example), str(PACKS[1]), "--site", str(live)], check=True, stdout=subprocess.DEVNULL, timeout=30,
+                       env={**site_env(), "FLEXSERV_JOB_DIR": str(output)})
     origin = f"http://127.0.0.1:{fixture.server_port}"
-    site = base / "fixture-site"
+    site = base / "fixture-site.yaml"
     write_site(site, allowed, origin)
     async with serve(fcs, site, output) as (address, bearer):
         await asyncio.to_thread(verify, address, bearer, fixture, source, output, outside)
-    shell_site = base / "shell-site"
+    shell_site = base / "shell-site.yaml"
     write_site(shell_site, allowed, origin, languages=("bash",))
     async with serve(fcs, shell_site, output) as (address, bearer):
         await asyncio.to_thread(

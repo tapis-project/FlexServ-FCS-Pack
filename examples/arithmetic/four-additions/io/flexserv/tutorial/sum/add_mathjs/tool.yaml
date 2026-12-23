@@ -12,7 +12,7 @@ steps:
   - id: eval
     kind: rest
     request:
-      connection: mathjs                 # host, TLS and limits come from connections.yaml
+      connection: mathjs                 # host, TLS and limits come from site.connections
       method: POST
       path: [v4]                         # The tutorial site routes this path to its local provider.
       body:

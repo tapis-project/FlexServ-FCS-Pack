@@ -8,18 +8,12 @@ The extension instructions below apply only to the legacy VS Code host.
     python3 scripts/dev_pack.py packs/network --key ~/.local/state/flexserv/local-demo/publisher.ed25519 \\
         --into <the Gateway's watched pack directory> [--watch]
 
-Each push packages the working pack (and its extension) as a new release: a copy whose
-version has a patch number from the clock, so every push is newer than the last and the
-Gateway takes it as an upgrade. The copy is scanned with the fixed checks (its record says
-"unreviewed", so the site must not require a passing scan, as a development site does not),
-signed with your key and put into the watched directory under a temporary name, then
-renamed into place. The Gateway checks it, every rank loads it, and the workbench replaces
-the extension in place, without a page reload: its views draw again and its open tabs come
-back through their serializers. With --watch it pushes again whenever a file of the pack or
-extension changes.
-
-The working tree is never changed. The site must trust the key's publisher for the pack's
-namespace (`trusted_publishers` in its packs.yaml).
+Each push signs a working copy with a distinct patch version and stages it under a
+temporary name before renaming it into place. A running job can pick up a new ID
+once. Restart the job to load later revisions of that ID, including changes staged by
+--watch. The development scan is unreviewed and requires an explicit local scan
+exception. The site must authorize the signing key and namespace under
+site.pack_trust.trusted_publishers. The working tree stays unchanged.
 """
 
 import argparse

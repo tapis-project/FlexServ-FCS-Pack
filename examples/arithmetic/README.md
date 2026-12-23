@@ -33,14 +33,17 @@ each called tool.
   Toolset and tool policy fragments may narrow the authority supplied by the
   site. See the [toolset limit](composition/io/flexserv/example/composite/arithmetic/workflows/policy.yaml)
   and [tool policy](composition/io/flexserv/example/composite/arithmetic/workflows/expression_mixed/policy.yaml).
-- The site operator provides the [programs and sets](site/site_config.yaml),
-  [outbound connections](site/connections.yaml), [policy bindings and sandbox](site/policy.yaml),
-  and [approved publisher and inventory digests](site/packs.yaml).
-  These files live next to the pack roots. The checker fills in local paths,
-  ephemeral ports and publisher material in a temporary site directory.
-- The job owner supplies a [job policy](site/job-policy.yaml) from outside the
-  archive. The example narrows one tool's call budget and refuses one otherwise
-  available tool. Credentials are generated for each run.
+- The site operator provides a single [Local_site.yaml](site/Local_site.yaml).
+  It defines program paths in `site.resources.sets`, permitted loopback services
+  in `site.connections.connections`, policy bindings and sandbox rules in
+  `site.policies`, and exact publisher approvals in `site.pack_trust`.
+  The checker selects `Local`, `Linux` or `MacOS`, and partition `local`.
+  It substitutes the local `bc` path, ephemeral ports and test signing material
+  in a temporary copy and passes its path with `--site`.
+- The job owner supplies a separate [job policy](job-policy.yaml) via
+  `fcs serve --policy` for the signed run. The example narrows one tool's call
+  budget and refuses one otherwise available tool. Credentials are generated
+  for each run.
 
 ## Run the walkthrough
 

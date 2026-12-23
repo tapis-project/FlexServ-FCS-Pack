@@ -1,40 +1,64 @@
 # Qualify a pack for distribution
 
-A useful release check answers three questions. Does the signed ZIP contain the bytes the site approved? Can an authorized caller execute a representative tool from that ZIP? Does withdrawing the pack also withdraw its Gateway resources?
+A useful release check answers three questions. Does the signed ZIP contain the bytes the site approved? Can an authorized caller execute a representative tool from that ZIP? Does Gateway wait for every target rank to confirm the new release before publishing it?
 
 ## Sign the tutorial with a disposable publisher
 
-Continue in the shell from [Build your first FCS pack](FIRST_PACK.md), with `lab`, `root`, `ns` and `FCS` set. Python needs `cryptography` and PyYAML. The following block uses the same packager and temporary key generator as CI. Everything it writes goes into the tutorial directory. The test publisher key exists in memory only.
+Continue in the shell from [Build your first FCS pack](FIRST_PACK.md), with `lab`, `root`, `ns` and `FCS` set. Python needs `cryptography` and PyYAML. Use a fresh shell without inherited job configuration or digest pins. The following block creates a temporary schema v6 site for a local CPU test. Only the public key goes in the site YAML. The private key exists in memory for this signing operation.
 
 ```sh
-site="$lab/site"
+site="$lab/Test_site.yaml"
 signed="$lab/greeting-signed.zip"
-mkdir -p "$site"
+export FLEXSERV_SITE_ID=Test FLEXSERV_SYSTEM_ID=CPU SLURM_JOB_PARTITION=local
 PYTHONPATH=scripts python3 - "$root" "$signed" "$site" <<'PY'
-import hashlib, sys
+import sys
 from pathlib import Path
 import yaml
 from package_pack import identity, package
 from qualify_packs import test_signer
 
 root, archive, site = map(Path, sys.argv[1:])
-namespace, manifest = identity(root)
-inventory = (root / namespace / "pack.yaml").read_bytes()
+_, manifest = identity(root)
 key, public = test_signer()
 package(root, archive, signing_key=key)
-entry = {k: manifest[k] for k in ("id", "version", "publisher")}
-entry.update(sha256=hashlib.sha256(inventory).hexdigest(), ceiling={})
-approvals = {"trusted_publishers": {entry["publisher"]: {"ed25519": public}}, "packs": [entry]}
-(site / "packs.yaml").write_text(yaml.safe_dump(approvals, sort_keys=False))
+base = site.parent.resolve()
+document = {
+    "schema_version": 6,
+    "site": {
+        "id": "Test",
+        "systems": {"CPU": {"partitions": {"local": {}}}},
+        "variables": {
+            "flexserv_shared_resource_dir": str(base / "shared"),
+            "flexserv_user_resource_dir": str(base / "private"),
+        },
+        "resources": {"sets": {}},
+        "connections": {},
+        "policies": {"bindings": {"greeting-author": "operator"}},
+        "pack_trust": {
+            "approval": "digest",
+            "trusted_publishers": {manifest["publisher"]: {"ed25519": public}},
+            "approved_packs": [],
+        },
+    },
+}
+site.write_text(yaml.safe_dump(document, sort_keys=False))
 PY
+"$FCS" site approve --site "$site" "$signed" --format json
+```
+
+Check the proposed ID, version, publisher, manifest digest and permission ceiling. The greeting requests no primitive permissions. The preview leaves the file unchanged. After reviewing the proposal, record the exact approval, lint the ZIP and inspect the resulting trust decision.
+
+```sh
+"$FCS" site approve --site "$site" "$signed" --yes
 "$FCS" pack lint "$signed" --site "$site" --format json
+"$FCS" site explain --site "$site" "$signed" --format json
 ```
 
 The `packs` entry should report `org.example.greeting` and `trust: site-approved-signature`. The site's `sha256` covers the exact `pack.yaml` bytes. The `.zip.sha256` sidecar covers the entire archive for transport. In a real deployment the site operator obtains the public key independently and reviews the requested ceiling before approving the inventory digest. [Release process](RELEASES.md)
 
 ## Execute a signed call
 
-The following subshell creates a private identity and grants it the local `operator` profile. It runs the standalone MCP handler without starting a network listener. The temporary bearer expires from the shell environment when the block finishes.
+The following subshell creates a private identity. The binding in `site.policies` selects its local `operator` profile. It runs the standalone MCP handler without starting a network listener. The temporary bearer expires from the shell environment when the block finishes.
 
 ```sh
 (
@@ -43,11 +67,10 @@ The following subshell creates a private identity and grants it the local `opera
   export GREETING_TEST_TOKEN=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')
   export FCS_BEARER_TOKEN="$GREETING_TEST_TOKEN"
   printf '%s\n' '[{"principal":"greeting-author","token_env":"GREETING_TEST_TOKEN"}]' > "$lab/identities.json"
-  printf '%s\n' '{"apiVersion":"fcs.flexserv.tacc/v2","kind":"Policy","bindings":{"greeting-author":"operator"}}' > "$lab/policy.json"
   TMPDIR="$lab" SCRATCH="$lab" OUTPUT_LOG_ROOT="$lab/logs" \
     "$FCS" call org.example.greeting.catalog.greet '{}' --format json \
       --pack "$signed" --site "$site" --identities "$lab/identities.json" \
-      --policy "$lab/policy.json" --network-state "$lab/network" > "$lab/result.json"
+      --network-state "$lab/network" > "$lab/result.json"
   python3 - "$lab/result.json" <<'PY'
 import json, sys
 from pathlib import Path
@@ -55,8 +78,28 @@ reply = json.loads(Path(sys.argv[1]).read_text())
 assert reply == {"message": "Hello from FCS"}, reply
 print(reply["message"])
 PY
+  cat > "$lab/deny.yaml" <<'YAML'
+apiVersion: fcs.flexserv.tacc/v2
+kind: Policy
+tools:
+  org.example.greeting.catalog.greet: deny
+YAML
+  if TMPDIR="$lab" SCRATCH="$lab" OUTPUT_LOG_ROOT="$lab/logs" \
+    "$FCS" call org.example.greeting.catalog.greet '{}' --format json \
+      --pack "$signed" --site "$site" --identities "$lab/identities.json" \
+      --policy "$lab/deny.yaml" --network-state "$lab/network" > "$lab/denial.log" 2>&1
+  then
+    echo "Unexpected success under the deny policy" >&2
+    exit 1
+  fi
+  grep '2001' "$lab/denial.log"
 )
 ```
+
+The second call supplies an optional standalone restriction with `--policy`.
+The same caller and archive now receive a permission denial (2001). Keep site
+bindings and grants in the single site file. Managed jobs take job restrictions
+from their bootstrap.
 
 ## Prove that changing a payload breaks verification
 
@@ -95,13 +138,24 @@ The production publisher uses the protected tag workflow. A tutorial signature e
 
 ## Check a running Gateway
 
-Use Gateway and FCS builds with hot pack support. The site approves the signed release in its `packs.yaml`, by its trusted publisher or by its exact digest, and the Gateway caller has grants for its tool names. Start each rank with the shared `--pack-dir` and its fundamental packs pinned with `--pack`.
+Start a disposable job with a pinned base pack and a second, signed pack ID
+that is absent from the starting set. Before launching, check that
+`site.pack_trust` permits both releases, and that the caller has grants for the
+optional tools. When using an override, set `FLEXSERV_SITE_OVERRIDES_FILE`
+to the same `<Site>_override.yaml` on Gateway and every rank. A job keeps the
+site, selected system and partition, override bytes and approvals it started with.
 
-1. With the [connected NativeShell workbench](WRITING_A_PACK_UI.md#4-try-the-connected-workbench) open as the authorized caller, record the base tools and resources. Copy the approved archive to a temporary name in the watched directory, then rename it to end in `.zip` (or `.vsix`) on that same filesystem.
-2. After the rank scan and Gateway discovery, inspect `tools/list`. For a pack contributing UI, read `skill://<namespace>/gateway-ui/workbench.json` and run its advertised action. Check the actual tool result on the intended ranks.
-3. Move the ZIP out of the watched directory. Check that the base feature still works, the optional view disappears, and a fresh call or resource read for the removed pack is rejected. To test replacement, approve the new digest if the site approves by digest, and atomically replace the old ZIP at the same path.
-4. The default scan interval is five seconds. `SIGHUP` requests a scan on each watching rank. **Refresh discovery** in Gateway Settings rereads the Gateway catalog. An invalid replacement can leave the last approved release in service. Check rank logs and observed catalog generations when diagnosing a delay.
+For a Gateway-managed test configure the Gateway store (`GATEWAY_PACK_DIR`),
+matching checker (`GATEWAY_PACK_FCS`), startup archives (`GATEWAY_PACK_PINNED`)
+and a private `fcs serve --pack-dir` for each rank. Use a fresh store for
+each test job. The Gateway can also monitor its own `GATEWAY_PACK_WATCH_DIR`.
 
-For a separate browser check, run the [NativeShell live test](https://github.com/tapis-project/FlexServ-UI/blob/main/docs/connected-workbench.md) against its disposable three-worker demo. It exercises Four additions in the browser and intercepts pack writes.
+1. Record the initial tools and resources using the test caller in the [connected NativeShell workbench](WRITING_A_PACK_UI.md#4-try-the-connected-workbench).
+2. Submit the signed archive to the Gateway's authenticated `POST /admin/packs?filename=greeting.zip` endpoint as the raw body, or atomically rename a completed ZIP into the Gateway watch directory. Use the Gateway as the entry point for managed jobs.
+3. Check `GET /api/packs/status` with an authorized credential. Look for the requested generation and matching installed digest on every target rank. Until all ranks confirm, the new tools and workbench views must remain hidden. The base pack should remain usable.
+4. Check `tools/list`, read the signed `skill://<namespace>/gateway-ui/workbench.json` resource if present, and run an advertised action. **Refresh discovery** in Settings refreshes the visible catalog. It does not reload configuration.
+5. Try adding a different release with the same ID. Verify the refusal and call the original tool again. Removing a file does not unload a pack. For a real update or removal, stop the job, revise the release set and any required approvals, then launch a fresh job. Check the new digest or the absence of that ID and confirm the base tool still works.
 
-For a repeatable two-rank test of Cluster → Model → Four additions → withdrawal, use the sibling Gateway checkout's `python3 tests/test_hot_packs_e2e.py` after building its UI, Gateway and arithmetic-enabled FCS. The fixture provisions those specific optional namespaces. A different pack needs its own site approval. [Gateway test runner](https://github.com/tapis-project/FlexServ/blob/feature/vscode_ui/tests/test_hot_packs_e2e.py) · [FCS loading semantics](https://github.com/tapis-project/FlexServ-FCS/blob/feature/vscode_ui/docs/user_guide/PACKS.md)
+A standalone FCS can watch its own `--pack-dir` for new signed IDs. The same
+restart rule applies. See [loading and trust](../user_guide/LOADING.md) and
+[FCS pack operations](../../../FlexServ-FCS/docs/user_guide/PACKS.md).

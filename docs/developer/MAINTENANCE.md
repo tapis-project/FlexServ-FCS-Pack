@@ -27,7 +27,10 @@ without changing it:
 python3 scripts/package_pack.py packs/tapis
 ```
 
-Review the definition, dependency and privilege changes before approving the refreshed digest. Lint the signed archive against the site, check the resolved dependencies and update the job bootstrap pin after site approval. See the
+Review the definition, dependency and privilege changes before approving the refreshed digest. Follow the [site's approval mode](PACK_SIGNING.md#approve-a-release), lint
+the signed archive against the selected site YAML and inspect the resolved
+dependencies. Stop affected jobs before replacing an admitted pack. The
+launcher prepares pins for the next job. See the
 [FCS host configuration guide](../../../FlexServ-FCS/docs/user_guide/CONFIGURATION.md).
 
 ## Regenerate the model and engine indexes

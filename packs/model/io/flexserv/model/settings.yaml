@@ -1,0 +1,3 @@
+policies:
+  downloads:
+    max_calls: 64

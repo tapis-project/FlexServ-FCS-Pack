@@ -17,7 +17,7 @@ ties a signature to a scan.
 
 With --into, the report is also written into each extension as `scan.json`, so that
 packaging lists it under `ui` and the publisher's signature covers it. The Gateway reads it
-there before it publishes the extension (the site's `scan` rule in packs.yaml). `scan.json`
+there before it publishes the extension (the site's `site.pack_trust.scan` rule). `scan.json`
 is never one of the files a scan reads.
 
 Usage: scan_extension.py [--source <directory of pack roots> | --pack <root> ...] [--output scan-reports]

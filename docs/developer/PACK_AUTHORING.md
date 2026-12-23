@@ -12,7 +12,7 @@ An FCS pack can ship a callable tool, the instructions an agent needs to use it,
 | Teach an agent a multi-tool procedure and publish its resources | [4. Runtime skills and workflows](RUNTIME_SKILLS.md) |
 | Give a pack its first clickable Gateway UI | [5. Build the greeting Workbench](GREETING_WORKBENCH.md) |
 | Look up UI syntax, check view ownership or plan a NativeShell component | [6. Workbench language and component catalog](WORKBENCH_LANGUAGE.md) |
-| Sign a release, exercise a real call, or test hot installation and removal | [7. Qualify and install a pack](QUALIFY_A_PACK.md) |
+| Sign a release, exercise a real call, or test a live addition and a restart | [7. Qualify and install a pack](QUALIFY_A_PACK.md) |
 
 For a hands-on first pass, run chapters **1 → 4 → 5 → 7** in one shell from the FlexServ-FCS-Pack repository root. Chapters 2, 3 and 6 are references and extension exercises. Start with Python 3, PyYAML and a matching `fcs` binary. The signing lab uses Python `cryptography`. The UI lab's two offline checks use Python `jsonschema`, Node.js 24 and an adjacent FlexServ-UI checkout on `main`. A managed, authorized job is needed for the final Gateway installation exercise. The greeting itself needs no GPU, external service or production signing key.
 
@@ -42,6 +42,15 @@ The name of one capability changes form at a few interfaces. In this book the pa
 | Add navigation, a typed form, or a tool result | Compose a `document` from text, local links and tool actions. | [Four additions](../../examples/arithmetic/four-additions) |
 | Present a custom interactive widget | Add a NativeShell renderer in FlexServ-UI, register its owner and placement, and publish the view declaration in the pack. Qualify both releases together. | [Workbench component chapter](WORKBENCH_LANGUAGE.md) |
 
+## Configure portable defaults
+
+Define the values an operator can change in the pack's optional
+[`settings.yaml`](FORMAT.md#portable-pack-settings). Keep machine paths,
+trusted keys and host grants in the site's v6 catalog. The site administrator
+can change an existing typed value for one exact pack ID through the single
+site override file. Test the same signed archive with and without that file.
+See the [model download example](../user_guide/LOADING.md#customize-the-model-download-limit).
+
 ## Debug a pack from the outside in
 
 | Symptom | First check | What distinguishes the cause |
@@ -51,7 +60,7 @@ The name of one capability changes form at a few interfaces. In this book the pa
 | The tool works but the skill is missing | Inspect `skills/list` and `skills/get` using the same caller. | Confirm a visible tool in scope, the physical owner, frontmatter, and that both the prose and workflow are in the inventory. |
 | Settings reports zero UI packs or discovery issues | Expand Settings discovery. Check the current caller's resource listing and read the namespace's `gateway-ui/workbench.json` resource. | Direct FCS discovery tests the serving rank. Gateway resolver errors identify wrong ownership, shape, renderer grants or missing navigation targets. A visible built-in panel alone cannot establish pack discovery. |
 | A form opens but the action fails | Compare the submitted public tool name and typed arguments to `fcs tools show`. Invoke the same input through authenticated MCP. | A returned tool error puts the failure downstream of view discovery. For a failed model transfer, check the first failing tool and its site dependency before looking for bytes on disk. |
-| A change seems to have no effect | Check the approved digest, ZIP filename, each rank's catalog generation and the Gateway's discovery status. | The watcher and the Gateway refresh independently. An invalid replacement may leave the previous verified catalog active. See the withdrawal and forced-refresh exercise. |
+| A change seems to have no effect | Check the approved digest, ZIP filename, each rank's catalog generation and the Gateway's discovery status. | A new ID appears after all ranks confirm it. Changing an existing ID or the site YAML requires a restart. See [Gateway qualification](QUALIFY_A_PACK.md#check-a-running-gateway). |
 
 ## Use the handbook with a coding agent
 
@@ -62,9 +71,9 @@ This repository includes five checkout-local skills. Example requests below work
 | [`fcs-pack-author`](../../.agents/skills/fcs-pack-author/SKILL.md) | “Build a read-only greeting pack from scratch and show its tool contract.” | Published name, example call, source/ZIP comparison and returned value. |
 | [`fcs-pack-workflow`](../../.agents/skills/fcs-pack-workflow/SKILL.md) | “Add a namespace workflow that calls the greeting tool, and show what an authorized client reads.” | Skill URI, resolved call, metadata, resource bytes and digests. |
 | [`fcs-pack-workbench`](../../.agents/skills/fcs-pack-workbench/SKILL.md) | “Add a tab that opens a greeting reader. Reuse an existing renderer.” | Validated manifest, resolved target, tool arguments and observed action result. |
-| [`fcs-pack-qualify`](../../.agents/skills/fcs-pack-qualify/SKILL.md) | “Qualify this archive and test loading and withdrawing it on a managed test job.” | Approved digest, authenticated result, initial and final catalogs, behavior of the base pack and the removed action. |
+| [`fcs-pack-qualify`](../../.agents/skills/fcs-pack-qualify/SKILL.md) | “Qualify this archive, add it to a test job and verify a fresh run without it.” | Approved digest, authenticated result, initial and final catalogs, behavior of the base pack and the removed action. |
 | [`fcs-extension-review`](../../.agents/skills/fcs-extension-review/SKILL.md) | “Review the extension of this pack against the security rules before I sign it.” | Every finding by rule, file and line, the verdict, and the report under `scan-reports/`. |
 
 ## Capstone
 
-Build a pack for a second read-only dataset. Give it a tool with an input parameter and a documented validation failure, a workflow that uses the value, and a two-view UI with an editable field. Hand another developer the ZIP, the expected input/output, its public verification material and a list of its dependencies. They should be able to approve it in a test site, run it, install and remove it while Cluster stays active, and identify which layer rejected a deliberately invalid sample. Use the [release guide](RELEASES.md) when that tested pack is ready to publish.
+Build a pack for a second read-only dataset. Give it a tool with an input parameter and a documented validation failure, a workflow that uses the value, and a two-view UI with an editable field. Hand another developer the ZIP, the expected input/output, its public verification material and a list of its dependencies. They should be able to approve it in a test site, add its ID while Cluster stays active, verify its absence after a restart without it, and identify which layer rejected a deliberately invalid sample. Use the [release guide](RELEASES.md) when that tested pack is ready to publish.

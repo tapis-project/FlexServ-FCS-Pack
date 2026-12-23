@@ -4,7 +4,7 @@
 
 ## Who supplies the keys?
 
-TACC, the official pack publisher, generates an Ed25519 key pair once on a trusted machine. The publisher supplies the public key to site administrators through a trusted channel. Each administrator verifies that key independently before recording it in the site's `packs.yaml`. A key supplied by a downloaded pack cannot establish trust.
+TACC, the official pack publisher, generates an Ed25519 key pair once on a trusted machine. The publisher supplies the public key to site administrators through a trusted channel. Each administrator verifies that key independently before recording it in the site's `<Site>_site.yaml` under `site.pack_trust.trusted_publishers`. A key supplied by a downloaded pack cannot establish trust.
 
 ```text
                          TACC publisher
@@ -19,8 +19,8 @@ TACC, the official pack publisher, generates an Ed25519 key pair once on a trust
     protected GitHub environment       v                 v
     fcs-pack-signing             Release checks     Site administrator
               |                        |                 |
-      Reviewer approval                |            packs.yaml
-              |                        |            trusted_publishers
+      Reviewer approval                |        <Site>_site.yaml
+              |                        |        site.pack_trust
               v                        |                 |
        Sign pack.yaml                  |                 |
               |                        |                 |
@@ -30,7 +30,7 @@ TACC, the official pack publisher, generates an Ed25519 key pair once on a trust
                                        |                 |
                                        v                 v
                                   Deployer verifies packs
-                                  and records approved digests
+                                  against the site's grants
                                               |
                                               v
                                   FCS verifies at load time
@@ -40,7 +40,7 @@ TACC, the official pack publisher, generates an Ed25519 key pair once on a trust
 | --- | --- | --- |
 | GitHub environment secret | `FCS_PACK_SIGNING_KEY` | Private key in PKCS#8 PEM format, available to the approved signing step |
 | GitHub environment variable | `FCS_PACK_PUBLISHER_KEY` | Matching public key for release verification |
-| Site policy | `trusted_publishers.TACC.ed25519` | Public key that Deployer and FCS use to verify TACC signatures |
+| Site policy | `site.pack_trust.trusted_publishers.TACC.ed25519` | Public key that Deployer and FCS use to verify TACC signatures |
 
 Both public key settings use the same 32 raw bytes encoded as unpadded base64url. The installer, Gateway, FCS and compute nodes never need the private key. Keep it out of Git, logs and release artifacts.
 
@@ -48,7 +48,9 @@ Each additional publisher generates its own pair. A site can trust multiple publ
 
 ## What does the publisher sign?
 
-For example, the release job stages the model pack, validates the inventory against its files and signs the exact bytes of the staged `pack.yaml`. Each pack gets its own signature.
+For example, the release job stages the model pack, validates the inventory against its files and signs the exact bytes of the staged `pack.yaml`. Each pack gets its own signature. An optional `settings.yaml` beside the
+manifest is covered by its entry in `files`. A site's overrides are separate
+from the released payload, so changing them needs no new signature.
 
 ```text
   Tools, scripts, resources       Optional extension files
@@ -85,17 +87,20 @@ Three SHA-256 checks serve different purposes.
 | Bytes hashed | Where the expected digest lives | What it checks |
 | --- | --- | --- |
 | Whole ZIP | Release checksum sidecar | The downloaded archive matches the published bytes |
-| Exact `pack.yaml` | Approved pack entry in `packs.yaml` | The site selected this precise inventory |
+| Exact `pack.yaml` | `site.pack_trust.approved_packs` in digest mode | The site selected this precise inventory |
 | Each payload or UI file | Signed `files` or `ui` mapping in `pack.yaml` | File contents match the publisher's inventory |
 
 For a ZIP with an extension, the pack namespace sits under `extension/fcs/`. The signed `ui` mapping covers the extension files, including the scan report. The ZIP checksum alone cannot authenticate the publisher.
 
 ## How does FCS verify the pack?
 
-Deployer checks the publisher, signature, inventory and requested permissions against the site's policy. For an approved update within the existing permission limits, the installer records the new manifest digest in the installed build's `site/packs.yaml`. The launcher stages that policy for the job and invokes `fcs pack prepare` with the job's site directory.
+The installer verifies the released archive and checks the site's grants. It
+never edits the trust policy. The launcher calls `fcs pack prepare` with the
+site YAML file and pins the returned identities in the job bootstrap. Each
+rank independently verifies its signed archives and the site snapshot.
 
 ```text
-  ZIP + site packs.yaml
+  ZIP + <Site>_site.yaml
            |
            v
   Read the original pack.yaml bytes and pack.sig
@@ -121,17 +126,58 @@ Deployer checks the publisher, signature, inventory and requested permissions ag
   Failure at any required check ----> Reject the pack
 ```
 
-The diagram shows the checks for an official installation. FCS also supports a separately configured publisher namespace policy. An existing matching ID and version with a different publisher or digest fails even under that policy.
+The diagram shows the checks for an official installation. FCS also supports a separately configured publisher namespace policy. For a pinned ID, the candidate must match an approved tuple. Multiple releases of the same ID can be approved for different jobs.
 
 For example, release `v2.0.0-alpha2` uses `2.0.0` in the pack manifest. Release metadata records the full prerelease version. The manifest digest identifies the exact approved inventory even when multiple releases use the same numeric version.
 
-## Check a downloaded pack
+## Approve a release
 
-Use the same FCS binary and approved site directory as the job. Run these commands from the directory containing the ZIP and its checksum sidecar.
+Choose the site's approval mode before installing the release. Both modes verify
+the signature with the independently trusted publisher key.
 
-```bash
+| `site.pack_trust.approval` | What the operator reviews |
+| --- | --- |
+| `digest` | Each approved ID, version, publisher, exact inventory digest and permission ceiling in `approved_packs`. An identical signed pack keeps its approval across FlexServ releases. |
+| `publisher` | The publisher's allowed `namespaces` and `ceiling`. A new signed release within those grants needs no new pin. An ID with any exact approvals must match one of those entries, even in this mode. |
+
+Select a site, system and partition from the site's catalog. This example
+uses the Local profile. Use the operator's writable site file and a fresh
+shell for approvals. If the site has an override file, export its absolute path
+as `FLEXSERV_SITE_OVERRIDES_FILE`. See [site setup](../../../FlexServ-Site-Configs/README.md)
+for preparing the catalog. Run from the directory containing the signed ZIP
+and its sidecar.
+
+```sh
+export FLEXSERV_SITE_ID=Local FLEXSERV_SYSTEM_ID=Linux SLURM_JOB_PARTITION=local
+export FLEXSERV_SITE_CONFIG_FILE=/etc/flexserv/Local_site.yaml
+FCS_SITE="$FLEXSERV_SITE_CONFIG_FILE"
 sha256sum --check model-pack.zip.sha256
-fcs pack lint model-pack.zip --site "${FCS_SITE:?Set FCS_SITE to the approved site directory}"
+```
+
+When an exact approval is needed, preview it first. The site YAML must
+already contain the trusted public key. Review the proposed ceiling as well
+as the identity. Include any required companion archives in the same command.
+
+```sh
+fcs site approve --site "$FCS_SITE" model-pack.zip --format json
+```
+
+After review, the site administrator can add the approved entries atomically.
+Skip this command for releases authorized by namespace.
+
+```sh
+fcs site approve --site "$FCS_SITE" model-pack.zip --yes
+```
+
+Check the resulting decision with the intended FCS build. Repeat the check
+for each target selection. A job already in progress still uses the
+configuration and approvals it read at startup. Stop the affected job or
+standalone instance before changing an admitted ID, withdrawing a release
+or changing trust. Launch again with the updated files and pins.
+
+```sh
+fcs pack lint model-pack.zip --site "$FCS_SITE"
+fcs site explain --site "$FCS_SITE" model-pack.zip --format json
 ```
 
 | Change | Expected outcome |

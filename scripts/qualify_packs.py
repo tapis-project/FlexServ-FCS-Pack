@@ -94,7 +94,16 @@ def test_signer():
     return key, base64.urlsafe_b64encode(public).decode().rstrip("=")
 
 
-def standalone_calls(fcs, temp, actor, policy):
+SELECTION = {"FLEXSERV_SITE_ID": "Test", "FLEXSERV_SYSTEM_ID": "CPU", "SLURM_JOB_PARTITION": "local"}
+
+
+def write_site(destination, trust):
+    document = yaml.safe_load((FIXTURE_SITE / "Test_site.yaml").read_text())
+    document["site"]["pack_trust"] = trust
+    destination.write_text(yaml.safe_dump(document, sort_keys=False))
+
+
+def standalone_calls(fcs, temp, actor, policy=None):
     """Return an authenticated in-process MCP caller with a private synthetic identity."""
     token = secrets.token_urlsafe(32)
     identities = temp / "local-identities.json"
@@ -108,11 +117,13 @@ def standalone_calls(fcs, temp, actor, policy):
         "SCRATCH": str(temp),
         "OUTPUT_LOG_ROOT": str(temp / "logs"),
         "PACK_FIXTURE_BEARER": token,
+        **SELECTION,
     }
     def call(archive, name, args, directory, bearer):
         command = [
             str(fcs), "call", name, json.dumps(args), "--pack", str(archive.resolve()),
-            "--site", str(directory), "--identities", str(identities), "--policy", str(policy),
+            "--site", str(directory), "--identities", str(identities),
+            *(["--policy", str(policy)] if policy is not None else []),
             "--network-state", str(temp / "network"),
         ]
         return subprocess.run(command, cwd=temp, env=dict(env, FCS_BEARER_TOKEN=bearer),
@@ -124,11 +135,9 @@ def standalone_calls(fcs, temp, actor, policy):
 def call_signed_archives(fcs, archives, site, temp):
     """Dispatch through the production MCP router using only each approved archive."""
     live_site = temp / "standalone-site"
-    shutil.copytree(site, live_site)
-    # These two local operations need an artifact store and host inventory. An
-    # empty connection catalog starts the store without any outbound authority.
-    connections = {"apiVersion": "fcs.flexserv.tacc/v2", "kind": "Connections", "connections": {}}
-    (live_site / "connections.yaml").write_text(yaml.safe_dump(connections))
+    local = yaml.safe_load(site.read_bytes())
+    local["site"]["connections"] = {"connections": {}}
+    live_site.write_text(yaml.safe_dump(local))
     actor = "pack-qualification"
     put = "io.tapis.artifacts.put"
     observe = "io.flexserv.backend.vllm.deploy.observe_rank"
@@ -167,13 +176,11 @@ def call_signed_archives(fcs, archives, site, temp):
             workbench_tools[name] = [view["label"] for view in manifest["views"]]
 
     rejected_site = temp / "different-publisher"
-    shutil.copytree(live_site, rejected_site)
-    trust = yaml.safe_load((rejected_site / "packs.yaml").read_bytes())
+    trust = local["site"]["pack_trust"]
     _, wrong_publisher = test_signer()
     trust["trusted_publishers"]["TACC"]["ed25519"] = wrong_publisher
-    (rejected_site / "packs.yaml").write_text(yaml.safe_dump(trust))
-
-    pins = {pack["id"]: pack for pack in trust["packs"]}
+    rejected_site.write_text(yaml.safe_dump(local))
+    pins = {pack["id"]: pack for pack in trust["approved_packs"]}
     rejection_checked = set()
     for archive, name, args in cases:
         approved = call(archive, name, args, live_site, token)
@@ -255,8 +262,7 @@ def call_signed_archives(fcs, archives, site, temp):
 
 def qualify_signed(fcs, roots, archives, publisher_key, temp, export_contracts=None):
     site = temp / "site"
-    shutil.copytree(FIXTURE_SITE, site)
-    ceilings = yaml.safe_load((site / "pack-ceilings.yaml").read_text())
+    ceilings = yaml.safe_load((FIXTURE_SITE / "pack-ceilings.yaml").read_text())
     approved = []
     publishers = set()
     for root in roots:
@@ -270,10 +276,10 @@ def qualify_signed(fcs, roots, archives, publisher_key, temp, export_contracts=N
         })
     if publishers != {"TACC"}:
         raise ValueError(f"Unexpected official pack publishers: {publishers}")
-    (site / "packs.yaml").write_text(yaml.safe_dump({
+    write_site(site, {
         "trusted_publishers": {"TACC": {"ed25519": publisher_key}},
-        "packs": approved,
-    }, sort_keys=False))
+        "approved_packs": approved,
+    })
     for root in roots:
         archive = released(archives, root.name)
         report = json.loads(subprocess.check_output([str(fcs), "pack", "lint", str(archive), "--site", str(site)]))
@@ -304,10 +310,10 @@ def qualify_signed(fcs, roots, archives, publisher_key, temp, export_contracts=N
         if Path(item["path"]).read_bytes() != Path(source).read_bytes():
             raise ValueError("Pack preparation changed a signed archive")
     missing_site = temp / "missing-approval"
-    shutil.copytree(site, missing_site)
-    approvals = yaml.safe_load((missing_site / "packs.yaml").read_text())
-    approvals["packs"] = [pack for pack in approvals["packs"] if pack["id"] != "io.flexserv.model"]
-    (missing_site / "packs.yaml").write_text(yaml.safe_dump(approvals))
+    document = yaml.safe_load(site.read_text())
+    trust = document["site"]["pack_trust"]
+    trust["approved_packs"] = [pack for pack in trust["approved_packs"] if pack["id"] != "io.flexserv.model"]
+    missing_site.write_text(yaml.safe_dump(document))
     rejected, staged_directory = prepare(missing_site, "unapproved-prepare")
     if rejected.returncode == 0 or any(staged_directory.iterdir()):
         raise ValueError("Preparation published files without approval for every archive")
@@ -317,17 +323,15 @@ def qualify_signed(fcs, roots, archives, publisher_key, temp, export_contracts=N
         return json.loads(report)["policy_hash"]
 
     second = temp / "different-connection-origin"
-    shutil.copytree(site, second)
-    authority = yaml.safe_load((second / "connections.yaml").read_text())
-    authority["connections"]["hf"].update(base_url="https://relay.example", allow=["https://relay.example/"])
-    (second / "connections.yaml").write_text(yaml.safe_dump(authority))
+    authority = yaml.safe_load(site.read_text())
+    authority["site"]["connections"]["connections"]["hf"].update(base_url="https://relay.example", allow=["https://relay.example/"])
+    second.write_text(yaml.safe_dump(authority))
     if fingerprint(site) == fingerprint(second):
         raise ValueError("Site policy hash did not bind the changed connection origin")
     bad_site = temp / "invalid-tenant-route"
-    shutil.copytree(site, bad_site)
-    policy = yaml.safe_load((bad_site / "connections.yaml").read_text())
-    policy["connections"]["tapis"]["redirects"] = "same_origin"
-    (bad_site / "connections.yaml").write_text(yaml.safe_dump(policy))
+    policy = yaml.safe_load(site.read_text())
+    policy["site"]["connections"]["connections"]["tapis"]["redirects"] = "same_origin"
+    bad_site.write_text(yaml.safe_dump(policy))
     unhealthy = subprocess.run([
         str(fcs), "pack", "lint", str(released(archives, "tapis")), "--site", str(bad_site),
     ], capture_output=True, text=True)
@@ -353,8 +357,9 @@ def qualify_signed(fcs, roots, archives, publisher_key, temp, export_contracts=N
 def example_ceilings():
     """The ceilings the examples' own sites grant their packs, by pack id."""
     ceilings = {}
-    for site in sorted(REPOSITORY.glob("examples/*/site/packs.yaml")):
-        ceilings.update({entry["id"]: entry["ceiling"] for entry in yaml.safe_load(site.read_text())["packs"]})
+    for site in sorted(REPOSITORY.glob("examples/*/site/Local_site.yaml")):
+        trust = yaml.safe_load(site.read_text())["site"]["pack_trust"]
+        ceilings.update({entry["id"]: entry["ceiling"] for entry in trust["approved_packs"]})
     return ceilings
 
 
@@ -376,13 +381,12 @@ def qualify_released_extras(fcs, roots, archives, publisher_key, temp):
         if registry(fcs, [*roots, root], pins) != registry(fcs, [*official_archives, archive], pins):
             raise ValueError(f"The directory and archive manifests differ for {filename}")
         site = temp / f"site-{document['id']}"
-        shutil.copytree(FIXTURE_SITE, site)
         approved = [{"id": item["id"], "version": item["version"], "sha256": pin, "publisher": item["publisher"],
                      "ceiling": ceilings.get(item["id"], {})} for _, item, pin in official + [(root, document, digest)]]
-        (site / "packs.yaml").write_text(yaml.safe_dump({
+        write_site(site, {
             "trusted_publishers": {name: {"ed25519": publisher_key} for name in {item["publisher"] for item in approved}},
-            "packs": approved,
-        }, sort_keys=False))
+            "approved_packs": approved,
+        })
         report = json.loads(subprocess.check_output(
             [str(fcs), "pack", "lint", *map(str, official_archives), str(archive), "--site", str(site)]))
         resolved = next(pack for pack in report["packs"] if pack["id"] == document["id"])
@@ -402,6 +406,10 @@ def main():
                         help="fcs built with --features arithmetic-tutorials, for the examples and tutorials: the "
                              "arithmetic tutorials call its tutorial natives. Default: --fcs")
     args = parser.parse_args()
+    for key in list(os.environ):
+        if key.startswith("FLEXSERV_SITE_"):
+            os.environ.pop(key)
+    os.environ.update(SELECTION)
     if bool(args.signed_archives) != bool(args.publisher_key):
         parser.error("published archives require --signed-archives and --publisher-key together")
     roots = [args.source / name for name in PACK_ROOTS]

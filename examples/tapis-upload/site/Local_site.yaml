@@ -1,0 +1,80 @@
+# Local standalone tutorial. Replace every trust placeholder before use.
+schema_version: 6
+site:
+  id: Local
+  variables:
+    flexserv_shared_resource_dir: /opt/flexserv/local/shared
+    flexserv_user_resource_dir: HOST_EVAL($HOME)/.flexserv/local/private
+  systems:
+    Linux:
+      partitions:
+        local: {}
+    MacOS:
+      partitions:
+        local: {}
+  resources:
+    sets:
+      '@programs':
+        kind: programs
+        description: Required by other Tapis toolsets. This tutorial grants no host programs.
+        value: {}
+      '@upload_source':
+        kind: paths
+        description: Host directories approved for the read-only Markdown tutorial mount.
+        value: [/srv/fcs/markdown/**]
+  connections:
+    connections:
+      tapis:
+        protocol: rest
+        base_url: {from_token: iss}
+        methods: [POST]
+        allow: ['https://tacc.tapis.io/v3/files/ops/demo-system/tutorial-uploads']
+        redirects: none
+        delegation:
+          allow-passthrough: false
+          headers: [x-tapis-token]
+          secret-keys: [tapis.access_token]
+          locations: [headers]
+          scopes: ['https://tacc.tapis.io/v3/files/ops/demo-system/tutorial-uploads']
+  policies:
+    bindings:
+      tapis-upload-reader: operator
+    tools:
+      io.flexserv.base.fcs.vault.put: allow
+      io.flexserv.example.tapis_upload.reports.upload_via_tapis: allow
+    profiles:
+      operator:
+        files: {'@upload_source': read, '@job_dir': write}
+        http: {'@tapis': write}
+        host: allow
+    bashkit:
+      languages: [bash, python]
+      network: none
+      limits:
+        max_stdout_bytes: 64KiB
+      mounts:
+        - from: '@upload_source'
+          to: /source
+          mode: ro
+          include: ['*.md']
+        - from: '@job_dir'
+          to: /generated
+          mode: ro
+          include: ['*.md']
+  pack_trust:
+    approval: digest
+    # Supply the publisher key and inventory digest for the signed tutorial ZIP.
+    trusted_publishers:
+      FlexServ tutorial:
+        ed25519: "<base64url Ed25519 public key>"
+    approved_packs:
+      - id: io.flexserv.example.tapis_upload
+        version: 2.0.0
+        publisher: FlexServ tutorial
+        sha256: "<SHA-256 hex of pack.yaml>"
+        ceiling:
+          bashkit: python
+          host: read
+          files: {'@upload_source': read, '@job_dir': write}
+          http: {'@tapis': write}
+          secrets: {tapis_token: tapis.access_token}

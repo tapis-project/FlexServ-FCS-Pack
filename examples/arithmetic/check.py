@@ -30,45 +30,44 @@ from qualify_runtime import ToolFailure, check_shipped_skills, mcp_call
 
 SUM = "io.flexserv.tutorial.sum."
 ARITHMETIC = "io.flexserv.example.composite.arithmetic."
-JOB_POLICY = TUTORIAL / "site/job-policy.yaml"
+JOB_POLICY = TUTORIAL / "job-policy.yaml"
 OPERANDS = {"a": 2, "b": 3, "c": 10, "d": 4, "e": 2}
 DENIED = 2001
 
 
-def write_site(site, port, isolation, approval):
-    site.mkdir()
-    config = yaml.safe_load((TUTORIAL / "site/site_config.yaml").read_text())
+def site_env():
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("FCS_", "FLEXSERV_", "MCP_"))
+           and k != "PACK_TO_LOAD"}
+    env.update(FLEXSERV_SITE_ID="Local", FLEXSERV_SYSTEM_ID="MacOS" if sys.platform == "darwin" else "Linux",
+               SLURM_JOB_PARTITION="local")
+    return env
+
+
+def local_site(port, isolation):
+    template = (TUTORIAL / "site/Local_site.yaml").read_text()
+    document = yaml.safe_load(template.replace(":8765", f":{port}"))
+    config = document["site"]
+    sets = config["resources"]["sets"]
     program = which("bc")
     if program is None:
         raise ValueError("Install the host bc program before running the tutorial")
-    config["sets"]["@programs"]["value"]["bc"] = str(Path(program).resolve(strict=True))
-    policy = yaml.safe_load((TUTORIAL / "site/policy.yaml").read_text())
-    operator = policy["profiles"]["operator"]
+    sets["@programs"]["value"]["bc"] = str(Path(program).resolve(strict=True))
+    operator = config["policies"]["profiles"]["operator"]
     if isolation == "bwrap":
         bwrap = operator["exec"]["bc"]["sandbox"]["bwrap"]
         bwrap["symlinks"] = {str(path): str(path.resolve()) for name in ("/lib", "/lib64")
                              if (path := Path(name)).is_symlink()}
     else:
         operator.pop("files")
-        config["sets"].pop("@system_ro")
+        sets.pop("@system_ro")
         operator["exec"]["bc"]["sandbox"] = {"backend": "basic"}
-    connections = (TUTORIAL / "site/connections.yaml").read_text().replace(":8765", f":{port}")
-    (site / "connections.yaml").write_text(connections)
-    for name, content in (("site_config.yaml", config), ("policy.yaml", policy)):
-        (site / name).write_text(yaml.safe_dump(content, sort_keys=False))
-    approved_site = site.parent / "approved-site"
-    approved_site.mkdir()
-    for name in ("connections.yaml", "site_config.yaml", "policy.yaml"):
-        (approved_site / name).write_bytes((site / name).read_bytes())
-    (approved_site / "packs.yaml").write_text(yaml.safe_dump(approval, sort_keys=False))
-    return approved_site
+    return document
 
 
-def sign_archives(roots, output):
+def sign_archives(roots, output, approval):
     key, public = test_signer()
-    approval = yaml.safe_load((TUTORIAL / "site/packs.yaml").read_text())
     approval["trusted_publishers"]["FlexServ tutorial"]["ed25519"] = public
-    entries = {entry["id"]: entry for entry in approval["packs"]}
+    entries = {entry["id"]: entry for entry in approval["approved_packs"]}
     archives = []
     for root in roots:
         manifest = check(root)
@@ -78,14 +77,14 @@ def sign_archives(roots, output):
         assert entry["version"] == manifest["version"]
         entry["sha256"] = hashlib.sha256(inventory.read_bytes()).hexdigest()
         archives.append(package(root, output / (root.name + ".zip"), key))
-    return archives, approval
+    return archives
 
 
 def lint(fcs, packs, site, unsigned):
     args = [str(fcs), "pack", "lint", *map(str, packs), "--site", str(site)]
     if unsigned:
         args.append("--allow-unsigned")
-    return json.loads(subprocess.check_output(args, text=True, timeout=30))
+    return json.loads(subprocess.check_output(args, text=True, timeout=30, env=site_env()))
 
 
 @contextmanager
@@ -96,7 +95,7 @@ def serve(fcs, packs, site, directory, unsigned, job_policy=None):
     with ids.open("x") as stream:
         ids.chmod(0o600)
         json.dump([{"principal": "arithmetic-reader", "token_env": "ARITHMETIC_TOKEN"}], stream)
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("FCS_", "FLEXSERV_", "MCP_"))}
+    env = site_env()
     env.update(ARITHMETIC_TOKEN=token, SCRATCH=str(directory), OUTPUT_LOG_ROOT=str(directory / "logs"))
     args = [str(fcs), "serve", "--site", str(site), "--identities", str(ids),
             "--bind", "127.0.0.1:0", "--job-dir", str(directory),
@@ -236,7 +235,7 @@ def verify_skill_scope(fcs, root, invalid, site):
     workflow.write_text(text.replace("call: workflows.expression_steps@2", "call: io.flexserv.base.task.status@2"))
     refresh(invalid)
     args = [str(fcs), "pack", "lint", str(invalid), "--site", str(site), "--allow-unsigned"]
-    result = subprocess.run(args, text=True, capture_output=True, timeout=30)
+    result = subprocess.run(args, text=True, capture_output=True, timeout=30, env=site_env())
     assert result.returncode and "scope" in (result.stdout + result.stderr).lower(), (
         result.stdout + result.stderr)
 
@@ -245,23 +244,24 @@ def main(fcs, isolation):
     roots = [TUTORIAL / name for name in ("four-additions", "composition")]
     with TemporaryDirectory(prefix="fcs-arithmetic-tutorial-") as temp:
         base = Path(temp)
-        archives, approval = sign_archives(roots, base)
         with LoopbackServer() as provider:
             tcp = Thread(target=provider.serve_forever, daemon=True)
             tcp.start()
             try:
-                site = base / "site"
-                approved = write_site(site, provider.server_port, isolation, approval)
+                site = base / "Local_site.yaml"
+                document = local_site(provider.server_port, isolation)
+                archives = sign_archives(roots, base, document["site"]["pack_trust"])
+                site.write_text(yaml.safe_dump(document, sort_keys=False))
                 for source, signed in zip(roots, archives):
                     lint(fcs, [source], site, True)
-                    lint(fcs, [signed], approved, False)
+                    lint(fcs, [signed], site, False)
                 lint(fcs, roots, site, True)
-                lint(fcs, archives, approved, False)
+                lint(fcs, archives, site, False)
                 verify_skill_scope(fcs, roots[1], base / "invalid", site)
                 with serve(fcs, roots, site, base / "source-run", True) as endpoint:
                     verify_mcp(*endpoint, restricted=False, provider=provider)
                 print("Source roots passed live arithmetic, trace and skill checks")
-                with serve(fcs, archives, approved, base / "archive-run", False, JOB_POLICY) as endpoint:
+                with serve(fcs, archives, site, base / "archive-run", False, JOB_POLICY) as endpoint:
                     verify_mcp(*endpoint, restricted=True, provider=provider)
                 print("Signed ZIPs passed live arithmetic, trace, skill and job policy checks")
             finally:

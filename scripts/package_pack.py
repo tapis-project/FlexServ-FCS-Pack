@@ -139,11 +139,46 @@ def refresh(root, version=None, publisher=None, extension=None):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+class _SettingsLoader(yaml.SafeLoader):
+    """Do not silently discard nested duplicate keys during packaging."""
+
+    def construct_mapping(self, node, deep=False):
+        result = {}
+        for key_node, value_node in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            if not isinstance(key, str) or not key or key in result:
+                raise ValueError("settings.yaml requires unique, nonempty string keys")
+            result[key] = self.construct_object(value_node, deep=deep)
+        return result
+
+
+def check_settings(namespace):
+    """Check pack-owned defaults only. Resolution needs a selected site at runtime."""
+    path = namespace / "settings.yaml"
+    if any(other != path for other in namespace.rglob("settings.yaml")):
+        raise ValueError("settings.yaml belongs beside pack.yaml")
+    if not path.exists():
+        return
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 1024 * 1024:
+        raise ValueError("settings.yaml must be a regular file of at most 1 MiB")
+    try:
+        settings = yaml.load(path.read_bytes(), Loader=_SettingsLoader)
+    except yaml.YAMLError as error:
+        raise ValueError("Cannot parse settings.yaml") from error
+    allowed = {"variables", "resources", "connections", "policies"}
+    if not isinstance(settings, dict) or any(
+        key not in allowed or not isinstance(section, dict)
+        for key, section in settings.items()
+    ):
+        raise ValueError("settings.yaml accepts only variables, resources, connections and policies mappings")
+
+
 def check(root, extension=None):
     """Refuse a pack FCS would refuse: stale inventory, stray files, nesting, another apiVersion.
     The inventory is compared with the pack's extension too, given or found by convention."""
     root = Path(root)
     namespace, document = identity(root)
+    check_settings(Path(root) / namespace)
     extension = extension or default_extension(root, document["id"])
     stray = [path for path in root.rglob("*")
              if (path.is_symlink() or not path.is_dir()) and namespace not in path.relative_to(root).parents]

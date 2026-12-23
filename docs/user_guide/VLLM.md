@@ -24,7 +24,7 @@ Guided mode confirms a feasible strategy even when only one fits. Automated mode
 uses the first feasible entry of `strategy_prefs` with `features: []`. If none
 matches, FAE reports the feasible choices and stops.
 
-Install the matching release `vllm-args.json` as `program-specs/vllm.json` under the host site directory. FCS reads the parser snapshot at startup and includes it in the registered manifest through the policy fingerprint. The planner uses those immutable version and option definitions, so an agent can compose a launch even when host observation and program execution are denied. Starting the resulting launch requires its own execution grant.
+Install the matching release `vllm-args.json` as `program-specs/vllm.json` beside the site's `<Site>_site.yaml` file. FCS reads the parser snapshot at startup and includes it in the registered manifest through the policy fingerprint. The planner uses those immutable version and option definitions, so an agent can compose a launch even when host observation and program execution are denied. Starting the resulting launch requires its own execution grant.
 
 Configure the `hf` and `recipes` GET connections, the shared `model_store`, the
 approved `vllm` program, its launch policy and the site's port range. The HF endpoint
@@ -53,9 +53,10 @@ skill. [Guided and automated procedure (§21)](../FCS-DESIGN-V2.md)
 
 ## Site runtime prerequisites
 
-Site administrators provision the runtime before jobs use it. From this repository
-root, the following command shape invokes the site's vLLM installer; set the target
-system and partition and the exact reviewed package version first:
+Site administrators provision the runtime before jobs use it. Follow
+[site setup](../../../FlexServ-Site-Configs/README.md) to select the v6 site
+file, system and partition. From this repository root, set the exact reviewed
+package version and invoke the installer.
 
 ```sh
 : "${FLEXSERV_SHARED_RESOURCE_DIR:?Set the approved site shared root}"
@@ -69,10 +70,11 @@ system and partition and the exact reviewed package version first:
 ```
 
 The site uv-managed Python and `flexserv-env.sh` must already be provisioned. The
-installer selects the partition's environment at `virt_envs/vllm-<system>-<partition>`,
+installer selects the partition's environment under the shared root at
+`software/vllm/systems/<system>/<partition>/current/venv`,
 checks it and activates it for later jobs. Read the
-[backend installation procedure](https://github.com/tapis-project/FlexServ-Site-Configs/blob/a2adc74b033416f3cc4ace52b074e226129ab777/spec/backend_install_spec.md)
-for wheel selection; loading the pack installs nothing. FCS host profiles approve
+[backend installation procedure](../../../FlexServ-Site-Configs/spec/backend_install_spec.md)
+for wheel selection. The pack uses the installed environment. FCS host profiles approve
 the interpreter, model paths, devices, ports and filesystem roots independently.
 
 ## Reviewed deployment tools

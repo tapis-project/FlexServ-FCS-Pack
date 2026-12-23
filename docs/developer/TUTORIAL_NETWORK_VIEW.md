@@ -93,8 +93,8 @@ JS
 
 ## 4. Sign and try it
 
-Use the [disposable signing block](QUALIFY_A_PACK.md#sign-the-tutorial-with-a-disposable-publisher) with this lab's `root`, `lab` and `FCS`. Change the output filename to `network-signed.zip` and the approval to `ceiling={"host": "read"}`. Keep this approval confined to the lab. The old example's site file approves different bytes. For deployment use your site's trusted signing and approval process.
+Use the [disposable signing block](QUALIFY_A_PACK.md#sign-the-tutorial-with-a-disposable-publisher) with this lab's `root`, `lab` and `FCS`. Change the output filename to `network-signed.zip`. Before confirming the preview, verify that the ID is `edu.example.network` and the requested ceiling grants only host read access. Keep this approval confined to the lab. The [extension example's template](../../examples/network-view/site/Local_site.yaml) describes a different inventory. For deployment use your site's trusted signing and approval process.
 
 With the signed pack [loaded in a disposable job](QUALIFY_A_PACK.md#check-a-running-gateway), open the [connected app](WRITING_A_PACK_UI.md#4-try-the-connected-workbench). Verify that the caller sees both tools and the resource `skill://edu.example.network/gateway-ui/workbench.json`. Open **Network**, run each button and compare the result with a direct call to the same tool using `{}`. An unavailable speed can be null. Host information is sensitive, so keep results within the approved job.
 
-To try a second release, change the label, advance the pack version, refresh the inventory, validate and sign again. Have the operator approve the new digest, replace the optional ZIP and refresh discovery. Confirm the new label appears once. Withdraw the lab ZIP when finished.
+To try a second release, change the label, advance the pack version, refresh the inventory, validate and sign again. Stop the test job. Review the new release under the site's approval mode and start a fresh job with the new ZIP. Confirm the new label appears once. Stop the disposable job when finished.

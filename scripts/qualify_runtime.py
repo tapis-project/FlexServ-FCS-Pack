@@ -184,18 +184,18 @@ async def qualify(args, base, port):
     directory = store / MODEL / COMMIT
     directory.mkdir(parents=True)
     (directory / "config.json.partial").write_bytes(FILE[:7])
-    site = yaml.safe_load((SOURCE / "tests/fixtures/qualification-site/site_config.yaml").read_text())
+    document = yaml.safe_load((SOURCE / "tests/fixtures/qualification-site/Test_site.yaml").read_text())
+    selected = document["site"]
+    selected["variables"].update(flexserv_shared_resource_dir=str(base / "shared"),
+                                 flexserv_user_resource_dir=str(base / "private"))
+    site = selected["resources"]
     site["sets"]["model_store"]["value"] = [str(store / "**")]
     site["sets"]["private_models"]["value"] = [str(store / "**")]
     site["sets"]["public_models"]["value"] = [str(public_store / "**")]
-    (base / "site_config.yaml").write_text(yaml.safe_dump(site))
     host = "http://127.0.0.1:" + str(port)
     endpoint = {"protocol": "rest", "base_url": host, "allow": [host + "/"], "methods": ["GET"],
                 "allow_private": ["127.0.0.1/32"], "redirects": "none"}
-    (base / "connections.yaml").write_text(yaml.safe_dump({
-        "apiVersion": "fcs.flexserv.tacc/v2", "kind": "Connections",
-        "connections": {key: dict(endpoint) for key in ("hf", "recipes")},
-    }))
+    selected["connections"] = {"connections": {key: dict(endpoint) for key in ("hf", "recipes")}}
     # Ordinary checks use the installed CPU parser reference. The protected
     # tag job supplies the parser bytes just exported from its GPU image.
     (base / "program-specs").mkdir()
@@ -209,8 +209,7 @@ async def qualify(args, base, port):
         {"principal": "other-user", "token_env": "OTHER_TOKEN"},
     ]))
     (base / "ids").chmod(0o600)
-    (base / "policy.yaml").write_text(yaml.safe_dump({
-        "apiVersion": "fcs.flexserv.tacc/v2", "kind": "Policy",
+    selected["policies"] = {
         "bindings": {"qualification-owner": "operator", "other-user": "operator"},
         "tools": {
             "io.tapis.artifacts.put": "allow", "io.tapis.artifacts.delete": "allow",
@@ -220,16 +219,19 @@ async def qualify(args, base, port):
             "host": "deny", "http": {"@hf": "read", "@recipes": "read"},
             "files": {"@private_models": "write", "@public_models": "write"},
         }},
-    }))
+    }
+    config = base / "Test_site.yaml"
+    config.write_text(yaml.safe_dump(document))
     env = {key: value for key, value in os.environ.items()
            if not key.startswith(("FCS_", "FLEXSERV_", "MCP_")) and key != "PACK_TO_LOAD"}
+    env.update(FLEXSERV_SITE_ID="Test", FLEXSERV_SYSTEM_ID="CPU", SLURM_JOB_PARTITION="local")
     env.update(SCRATCH=str(base), QUALIFICATION_TOKEN=token, OTHER_TOKEN=other_token,
                MCP_BIND_ADDR="127.0.0.1:0", OUTPUT_LOG_ROOT=str(base / "logs"))
     packs = [arg for pack in sorted(args.source.iterdir()) if pack.is_dir() for arg in ("--pack", str(pack.resolve()))]
     server = await asyncio.create_subprocess_exec(
         str(args.fcs.resolve()), "serve", "--allow-unsigned",
         *packs,
-        "--site", str(base), "--identities", str(base / "ids"), "--job-dir", str(base),
+        "--site", str(config), "--identities", str(base / "ids"), "--job-dir", str(base),
         "--network-state", str(base / "network"), env=env,
         stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
     )
@@ -247,7 +249,7 @@ async def qualify(args, base, port):
         task = asyncio.create_task(server.stderr.read())
         await asyncio.to_thread(check_shipped_skills, address, token, args.source)
         async def call(tool, obj):
-            if tool.startswith("task."):
+            if tool.startswith("io.flexserv.base.task."):
                 name = tool
             elif tool.startswith("hf_hub."):
                 name = MODEL_NAMESPACE + tool

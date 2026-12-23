@@ -3,7 +3,7 @@
 Use the public `fcs` executable. The v2 design specifies the YAML identifier `fcs.flexserv.tacc/v2`. Validate the pack with the actual schemas and native contracts from the build that will serve it.
 At startup the registry resolves each declared polling dependency to its exact version and effective digest.
 
-With `fcs serve --pack-dir` on each rank, installing or withdrawing approved ZIPs or `.vsix` files updates the running catalog. The [hot-install exercise](../developer/QUALIFY_A_PACK.md#check-a-running-gateway) follows the change from the rank scan through Gateway discovery.
+With `fcs serve --pack-dir` on each rank, adding an approved ZIP or `.vsix` with a new pack ID updates the running catalog. Removing a file does not unload it. Stop the job before replacing or withdrawing an installed pack. The [hot-install exercise](../developer/QUALIFY_A_PACK.md#check-a-running-gateway) follows the change from the rank scan through Gateway discovery.
 
 For [NativeShell documents](../developer/WRITING_A_PACK_UI.md), the signed ZIP includes the UI files. Once the ranks load the approved pack, sign in to the connected app with an authorized MCP token and choose **Refresh discovery** in Settings. Each document appears as a tab. Legacy VSIX support in the loader does not enable browser extensions in NativeShell.
 
@@ -41,8 +41,8 @@ the detached signature in `pack.sig`. Calculate the pack digest as the SHA-256 o
 the inventory bytes. Each file listed in the inventory has its own content digest.
 Use the ZIP sidecar to check the transport bytes.
 
-Approve the publisher's public key out of band and store it under `trusted_publishers`
-in your site's `packs.yaml`. Add each approved pack's id, exact version, inventory
+Approve the publisher's public key out of band and store it under `site.pack_trust.trusted_publishers`
+in your site's `<Site>_site.yaml`. Add each approved pack's id, exact version, inventory
 digest, publisher and primitive ceiling. Use the site's real sets and connections for
 admission. Then validate each approved archive with the same FCS build the job uses.
 
@@ -53,10 +53,25 @@ fcs pack lint vllm-pack.zip --site "$FCS_SITE"
 fcs pack lint sglang-pack.zip --site "$FCS_SITE"
 ```
 
-FAE pins the site-approved entries into the job bootstrap. An upgrade requires a new
-approved digest. To revoke a publisher for new jobs, remove its key. Keep the source
+FAE pins the site-approved entries into the job bootstrap. In exact mode, approve new signed contents once. Identical signed packs retain approval across FlexServ upgrades. Publisher mode permits updates within previously approved limits. To revoke a publisher for new jobs, remove its key. Keep the source
 commit, pack versions and digests from `pack-source.json` and the inventories with
 your site approval record. [Publisher's release process](../developer/RELEASES.md).
+
+## Customize the model download limit
+
+Set `FCS_SITE` to the site YAML and `FLEXSERV_SITE_OVERRIDES_FILE` to the optional overrides file. An example for the Local site follows.
+
+```yaml
+schema_version: 6
+site_id: Local
+packs:
+  io.flexserv.model:
+    policies:
+      downloads:
+        max_calls: 32
+```
+
+The pack's default is 64. An integer 32 changes the download tool's call limit. Text `"32"` leaves it at 64. Unknown keys do not add settings. The change applies only to this pack in jobs that start with this file. Access to files and services still depends on site policy.
 
 ## Configure and run
 

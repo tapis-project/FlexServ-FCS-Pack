@@ -19,7 +19,7 @@ The tutorial is a separate pack with its own inventory.
 
 In `io.flexserv.base.fs.write_text@2`, the `@2` selects major version 2 of `io.flexserv.base.fs.write_text`.
 When FCS loads the pack, it resolves the reference to the exact registered
-version, such as `1.0.0`, and records it in the manifest.
+version, such as `2.0.0`, and records it in the manifest.
 See the [FCS Pack Format guide](../../../FlexServ-FCS/docs/developer/PACK_FORMAT.md#ids).
 
 The tool stops before saving the report when no Markdown line matches. A keyword
@@ -34,20 +34,19 @@ and [tool YAML](pack/io/flexserv/example/tapis_upload/reports/upload_via_tapis/t
 
 ## Configure a site
 
-Copy `site_config.yaml`, `policy.yaml` and `connections.yaml` from the
-[site samples](site) into a site configuration directory. Set the
-`@upload_source` roots in [site_config.yaml](site/site_config.yaml), bind
-the authenticated principal to the example's operator profile, and run
-FCS with a dedicated `--job-dir` for the output.
+Copy [Local_site.yaml](site/Local_site.yaml) and edit the copy. Set the
+`@upload_source` roots under `site.resources.sets`, bind the authenticated
+principal in `site.policies.bindings`, and run FCS with a dedicated `--job-dir`
+for the output.
 
-[The site policy](site/policy.yaml) grants host read access for the rank's
+The `site.policies` section grants host read access for the rank's
 hostname, source reads, and job-directory writes. It permits the workflow and
 vault provisioning. Its BashKit rules expose only `*.md` from the caller's
 `/source` mount and the workflow's `/generated` mount. Choose a symlink-free
 host source directory. Policy keeps both BashKit steps offline. The Python step
 receives the text in a new interpreter without a host mount.
 
-[The Tapis connection](site/connections.yaml) allows a POST only to the approved
+The `site.connections.connections.tapis` entry allows a POST only to the approved
 TACC Tapis system and directory subtree. Change the system and directory in both
 the destination and credential-scope rules if your deployment uses other
 approved locations. Call `io.flexserv.base.fcs.vault.put` as the same principal with key
@@ -56,14 +55,15 @@ have vault write access to provision its token. With
 `delegation.allow-passthrough: false`, the connection uses the vault token to
 derive the tenant and authenticate the upload. An inbound token cannot supply it.
 
-In standalone mode, point FCS at both namespace roots. Add `--allow-unsigned`
-when developing from source directories. In job mode, use signed packs and
-supply approvals for both archives under the site's `packs.yaml`. The
-[approval template](site/packs.yaml) shows the tutorial's entry.
-See [loading packs](../../docs/user_guide/LOADING.md).
+For a signed job, replace the placeholders in `site.pack_trust` and approve
+both archives under `approved_packs`. See [loading packs](../../docs/user_guide/LOADING.md).
+For local development from source, set `site.pack_trust` to `{}` in the copy,
+then supply the source roots and the file path. Use `MacOS` for the system
+on a Mac.
 
 ```sh
-fcs serve --site /path/to/site --identities /path/to/identities.json \
+export FLEXSERV_SITE_ID=Local FLEXSERV_SYSTEM_ID=Linux SLURM_JOB_PARTITION=local
+fcs serve --site /path/to/Local_site.yaml --identities /path/to/identities.json \
   --job-dir /path/to/output --pack examples/tapis-upload/pack --pack packs/tapis \
   --allow-unsigned
 ```
