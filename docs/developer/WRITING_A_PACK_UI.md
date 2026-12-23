@@ -95,7 +95,7 @@ From this checkout, create a separate working tree for a small tool and a Native
 
 ```bash
 lab=$(mktemp -d)
-python3 scripts/new_pack.py edu.example.greeting --title Greeting --publisher Example --root "$lab"
+python3 scripts/new_pack.py edu.example.greeting --title Greeting --publisher developer --root "$lab"
 root="$lab/packs/greeting"
 python3 scripts/package_pack.py "$root" "$lab/greeting.zip"
 "$FCS" pack lint "$lab/greeting.zip" --allow-unsigned
@@ -107,6 +107,6 @@ Edit `edu/example/greeting/.skills/gateway-ui/workbench.json` inside the new pac
 python3 scripts/dev_pack.py "$root" --key "$DEV_KEY" --into "$GATEWAY_PACK_WATCH_DIR"
 ```
 
-The helper increments the patch version on a copy, signs it and stages the ZIP atomically. The site's startup policy must allow the new ID and signature. For digest approval, [sign and approve the exact release](QUALIFY_A_PACK.md) before starting the job. For a later version under the same publisher approval, withdraw the job addition, wait for all ranks, then stage the new ZIP.
+The [local Network example](TUTORIAL_NETWORK_VIEW.md#local-gateway-demo) shows how to use the demo publisher. The helper increments the patch version on a copy, signs it and stages the ZIP atomically. The site's startup policy must allow the new ID and signature. For digest approval, [sign and approve the exact release](QUALIFY_A_PACK.md) before starting the job. For a later version under the same publisher approval, withdraw the job addition, wait for all ranks, then stage the new ZIP.
 
 A tree, chart, terminal or custom layout needs a [reviewed change in FlexServ-UI](WORKBENCH_LANGUAGE.md#add-a-custom-nativeshell-view). A pack cannot load a gallery component by putting its name in JSON. For ordinary documents, authors need no NativeShell installation or frontend build.

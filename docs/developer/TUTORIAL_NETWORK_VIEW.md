@@ -21,7 +21,7 @@ apiVersion: fcs.flexserv.tacc/v2
 kind: Pack
 id: edu.example.network
 version: 2.0.0
-publisher: Example
+publisher: developer
 files: {}
 YAML
 ```
@@ -93,7 +93,33 @@ JS
 
 ## 4. Sign and try it
 
+Choose one signing setup. The local Gateway creates its own demo key. A separate test site can approve a disposable key by digest. Keep the two sets of keys and approvals separate.
+
+### Local Gateway demo
+
+Build the [connected workbench](https://github.com/tapis-project/FlexServ/blob/feature/site-v6-vista/docs/UI.md#start-a-local-job) and the tutorial-enabled FCS first. In a second shell, start the Gateway from the FlexServ checkout. Use a private, empty directory to watch for ZIPs.
+
+```bash
+export FLEXSERV_LOCAL_PACK_DIR=$(mktemp -d)
+echo "$FLEXSERV_LOCAL_PACK_DIR"
+FLEXSERV_LOCAL_FCS_COUNT=2 ./run-local-with-fcs.sh
+```
+
+Back in the lab shell, set `inbox` to the directory printed above. Use the same `XDG_STATE_HOME` as the launcher. The demo approves the publisher `developer` for `edu.example.*` with host read access. Keep that publisher in the isolated `pack.yaml` from step 1. The shipped example uses a different publisher.
+
+```bash
+inbox=/path/printed/by/the/launcher
+DEV_KEY="${XDG_STATE_HOME:-$HOME/.local/state}/flexserv/local-demo/publisher.ed25519"
+python3 scripts/dev_pack.py "$root" --key "$DEV_KEY" --into "$inbox"
+```
+
+The helper signs a copy and stages it atomically. Gateway picks up the new ZIP. To try an update, follow step 5, edit the label in `$ui/workbench.json` and run the helper again after withdrawal. It assigns a new patch version to the copy.
+
+### Standalone signing lab
+
 Use the [disposable signing block](QUALIFY_A_PACK.md#sign-the-tutorial-with-a-disposable-publisher) with this lab's `root`, `lab` and `FCS`. Change the output filename to `network-signed.zip`. Before confirming the preview, verify that the ID is `edu.example.network` and the requested ceiling grants only host read access. Keep this approval confined to the lab. The [standalone site template](../../examples/network-view/site/Local_site.yaml) shows where to set the verified key and inventory digest for your own release. For deployment use your site's trusted signing and approval process.
+
+### Check the tab
 
 With the signed pack [loaded in a disposable job](QUALIFY_A_PACK.md#check-a-running-gateway), open the [connected app](WRITING_A_PACK_UI.md#4-try-the-connected-workbench). Verify that the caller sees both tools and the resource `skill://edu.example.network/gateway-ui/workbench.json`. Open **Network**, run each button and compare the result with a direct call to the same tool using `{}`. An unavailable speed can be null. Host information is sensitive, so keep results within the approved job.
 
@@ -101,7 +127,7 @@ With the signed pack [loaded in a disposable job](QUALIFY_A_PACK.md#check-a-runn
 
 For this exercise start with Network absent from the startup pins. Use an administrator account in FlexServ-UI.
 
-1. Choose **Packs → Install Packs…** and select `network-signed.zip` if you have not already added it. Wait for all ranks to confirm the installation.
+1. Choose **Packs → Install Packs…** and select your approved signed ZIP if you have not already added it. The local demo already installed it from the watched directory. Wait for all ranks to confirm the installation.
 2. Expand `edu.example.network` and choose **Reload**. Verify the generation advances and the signed digest stays the same in `GET /api/packs/status`. Run both actions again. Each should still appear once.
 3. Choose **Withdraw** and confirm. Wait for every rank to report the new generation without `edu.example.network`. Check that the Network tab, both tools and its workbench resource disappear. Verify that another pack still works.
 4. Change the label, advance the pack version, refresh the inventory, validate and sign again. If the original trust rules permit the new release, install the new ZIP. For a new exact approval, launch a fresh job after review. Confirm the new label appears once.

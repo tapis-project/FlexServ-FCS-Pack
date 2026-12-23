@@ -4,15 +4,17 @@
 For NativeShell tabs, follow docs/developer/WRITING_A_PACK_UI.md.
 The connected workbench reads .skills/gateway-ui/workbench.json.
 
-    python3 scripts/dev_pack.py examples/network-view/packs/network --key ~/.local/state/flexserv/local-demo/publisher.ed25519 \\
-        --into <the Gateway's watched pack directory> [--watch]
+    python3 scripts/dev_pack.py "$root" --key "$DEV_KEY" \\
+        --into "$inbox" [--watch]
 
 Each push signs a working copy with a distinct patch version and stages it under a
 temporary name before renaming it into place. Even with --watch, staging a
 new version cannot replace an active ID. In FlexServ-UI, withdraw the previous
 job-added pack and wait for all ranks before staging the next version.
 The site must authorize the signing key and namespace under
-site.pack_trust.trusted_publishers. The working tree stays unchanged.
+site.pack_trust.trusted_publishers. For the local Gateway, use publisher
+developer and an edu.example.* ID in your lab copy. See the Network tutorial
+for the local DEV_KEY and root paths. The working tree stays unchanged.
 """
 
 import argparse
