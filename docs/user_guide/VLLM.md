@@ -26,12 +26,14 @@ matches, FAE reports the feasible choices and stops.
 
 Install the matching release `vllm-args.json` as `program-specs/vllm.json` beside the site's `<Site>_site.yaml` file. FCS reads the parser snapshot at startup and includes it in the registered manifest through the policy fingerprint. The planner uses those immutable version and option definitions, so an agent can compose a launch even when host observation and program execution are denied. Starting the resulting launch requires its own execution grant.
 
-Configure the `hf` and `recipes` GET connections, the shared `model_store`, the
-approved `vllm` program, its launch policy and the site's port range. The HF endpoint
+In the selected v6 site YAML, declare the `hf` and `recipes` GET endpoints
+under `site.connections.connections`. Define the shared `model_store` and
+the `programs` set containing the approved `vllm` executable under
+`site.resources.sets`. Configure launch grants in `site.policies` and
+check the assigned service port range. The HF endpoint
 must serve repository metadata with blob sizes and file digests and honor byte ranges.
 Sites using a Hugging Face CDN on another origin need a site-approved same-origin mirror
-or relay for downloads. Live Vista and LS6 acceptance requires the actual allocation,
-infrastructure image and FAE workflow engine.
+or relay for downloads. Full deployment tests require the target allocation, runtime image and FAE workflow engine.
 
 Review the proposed commands, their option sources and any optional tuning in
 guided mode. The workflow then calls `deploy.start_rank@2` once with

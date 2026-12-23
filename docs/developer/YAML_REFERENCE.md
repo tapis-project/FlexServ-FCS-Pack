@@ -17,7 +17,45 @@ This chapter covers `apiVersion: fcs.flexserv.tacc/v2`. Keys are case sensitive.
 | `metadata.description` | Required string | Explain the operation and what the caller receives. This text is published to clients. |
 | `metadata.labels` | Optional map, default `{}` | String keys and string values for descriptive metadata. Quote values such as `"true"` that YAML might coerce. |
 
-For example, vLLM ships version 2 of `start_rank` inside version 1 of its `deploy` toolset. A caller pins the **tool's** major version. [Tool](../../packs/vllm/io/flexserv/backend/vllm/deploy/start_rank/tool.yaml) · [Toolset](../../packs/vllm/io/flexserv/backend/vllm/deploy/toolset.yaml)
+For example, vLLM ships version 2 of `start_rank` inside version 2 of its `deploy` toolset. A caller pins the **tool's** major version. [Tool](../../packs/vllm/io/flexserv/backend/vllm/deploy/start_rank/tool.yaml) · [Toolset](../../packs/vllm/io/flexserv/backend/vllm/deploy/toolset.yaml)
+
+## Optional `settings.yaml`
+
+One `settings.yaml` beside `pack.yaml` can declare portable defaults under
+`variables`, `resources`, `connections` and `policies`. Include any subset in
+the signed inventory. A setting may reference a site variable such as
+`"${site.variables.flexserv_shared_resource_dir}/models"`. Site variables
+are shared values. They need no environment export.
+
+The [model defaults](../../packs/model/io/flexserv/model/settings.yaml) and
+[download tool](../../packs/model/io/flexserv/model/models/download/tool.yaml)
+demonstrate the two sides of a typed setting.
+
+```yaml
+# settings.yaml
+policies:
+  downloads:
+    max_calls: 64
+```
+
+```yaml
+# tool.yaml excerpt
+runtime:
+  limits:
+    calls: "${settings.policies.downloads.max_calls}"
+```
+
+Use a whole value for a `${settings.…}` reference. FCS inserts the resolved
+value into the tool before checking the tool schema. The quoted expression
+above yields an integer. A call-time expression such as `${{params.name}}`
+instead reads a caller's input during execution.
+
+The administrator can supply one [override file](../user_guide/LOADING.md#customize-the-model-download-limit)
+for all packs. FCS checks overrides when it loads the corresponding ID.
+Only an exact ID, existing key path and matching value type replace a
+default. An unknown key or a string in place of an integer leaves the
+original value intact. Without a settings file a pack exposes no overridable
+keys. Site grants and signed ceilings still constrain execution.
 
 ## `toolset.yaml`
 

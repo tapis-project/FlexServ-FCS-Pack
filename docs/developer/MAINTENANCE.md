@@ -102,6 +102,13 @@ python3 -m unittest discover -s tests -p '*.py'
 To package one root by hand, name an output ZIP:
 `python3 scripts/package_pack.py packs/vllm out.zip`.
 
+The qualification script uses [Test_site.yaml](../../tests/fixtures/qualification-site/Test_site.yaml)
+with the `Test` site, `CPU` system and `local` partition. It injects test signing
+material and [fixture ceilings](../../tests/fixtures/qualification-site/pack-ceilings.yaml)
+into a disposable copy. The ceiling table is test input only. For standalone
+example templates see [arithmetic](../../examples/arithmetic/site/Local_site.yaml)
+and [Tapis upload](../../examples/tapis-upload/site/Local_site.yaml).
+
 The qualification script loads packs individually and as a bundle. It compares the
 manifest from the directories to the manifest from the ZIPs and checks the catalog
 ids against the definitions in the source tree. For signed release qualification

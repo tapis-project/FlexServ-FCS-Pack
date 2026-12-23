@@ -44,6 +44,12 @@ members inspect the approved HF runtime, resolve one immutable manifest,
 preflight shared storage, transfer assigned files and verify the selected checkpoint.
 It does not start inference or install the Hugging Face SDK.
 
+The [pack default](../../packs/model/io/flexserv/model/settings.yaml) for
+`policies.downloads.max_calls` is 64. A site administrator can supply an
+integer in [the site's override file](LOADING.md#customize-the-model-download-limit)
+for the exact ID `io.flexserv.model`. This affects the tool's call budget
+in new jobs. Existing site permissions still apply.
+
 ## Identity and repository selection for the reviewed tool
 
 Use the implemented canonical identity grammar:
@@ -82,8 +88,8 @@ Host interfaces map those same roots as follows:
 | --- | --- | --- |
 | Site-derived paths | `public_model_repo_path` | `private_model_repo_path` |
 | FCS profile | `public_repo` | `private_repo` |
-| Tapis preparation | `public_model_dir` | `private_model_dir` |
-| Job environment | `PUB_MODEL_HOST` | `PRI_MODEL_HOST` |
+| Site root in `site.variables` | `flexserv_shared_resource_dir` | `flexserv_user_resource_dir` |
+| Job environment | `PUB_MODEL_REPO` | `PRI_MODEL_REPO` |
 
 Resolve them from approved site/user configuration. An identical path string on
 two nodes does not prove shared storage. Repository selection, symlink protection

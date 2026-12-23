@@ -54,7 +54,7 @@ Check the proposed ID, version, publisher, manifest digest and permission ceilin
 "$FCS" site explain --site "$site" "$signed" --format json
 ```
 
-The `packs` entry should report `org.example.greeting` and `trust: site-approved-signature`. The site's `sha256` covers the exact `pack.yaml` bytes. The `.zip.sha256` sidecar covers the entire archive for transport. In a real deployment the site operator obtains the public key independently and reviews the requested ceiling before approving the inventory digest. [Release process](RELEASES.md)
+The `pack lint` report's `packs` entry should show `org.example.greeting` and `trust: site-approved-signature`. The site's `sha256` covers the exact `pack.yaml` bytes. The `.zip.sha256` sidecar covers the entire archive for transport. In a real deployment the site operator obtains the public key independently and reviews the requested ceiling before approving the inventory digest. [Release process](RELEASES.md)
 
 ## Execute a signed call
 
@@ -134,7 +134,7 @@ The greeting ZIP is an independently signed tutorial archive. Its private test s
 | Include the root in `PACK_ROOTS`, add its reviewed primitive ceiling, and exercise a representative signed call from its own archive. | [Qualifier and signed call cases](../../scripts/qualify_packs.py) · [Fixture ceilings](../../tests/fixtures/qualification-site/pack-ceilings.yaml) |
 | Run pack tests and the release qualifier against a compatible FCS revision. | From the Pack checkout run `python3 -m unittest discover -s tests -p '*.py'` and `python3 scripts/qualify_packs.py --fcs "$FCS" --tutorial-fcs "$TUTORIAL_FCS"`, with `$FCS` a plain FCS build and `$TUTORIAL_FCS` one built with `--features arithmetic-tutorials` ([Maintenance](MAINTENANCE.md)). Record the tested revisions, digests, and observed result. |
 
-The production publisher uses the protected tag workflow. A tutorial signature establishes trust only in its temporary site. [Release procedure](RELEASES.md) · [CI workflow](../../.github/workflows/ci.yml)
+The production publisher uses the protected release workflow. A tutorial signature establishes trust only in its temporary site. [Release procedure](RELEASES.md) · [CI workflow](../../.github/workflows/ci.yml)
 
 ## Check a running Gateway
 
