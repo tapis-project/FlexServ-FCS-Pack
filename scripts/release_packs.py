@@ -1,15 +1,8 @@
 #!/usr/bin/env python3
 """Package every released pack into a release archive, with source provenance.
 
-A release publishes the official packs (each root under `packs/`, as `<root>-pack.zip` or
-`.vsix`), the examples and the tutorials (as `<pack id>.zip` or `.vsix`); `pack-source.json`
-lists them by group.
-
-Each signed release covers the exact checked-in inventory. Development builds can package the
-same source trees without a publisher key.
-
-A pack with an extension is packaged only if the extension passes the fixed security checks,
-and is signed only with a passing scan report for exactly its files (scan_extension.py).
+Each pack ZIP starts at its namespace. The signed inventory covers both tool definitions
+and NativeShell resources. Local builds can include examples and tutorials.
 """
 
 import argparse
@@ -19,19 +12,11 @@ import os
 from pathlib import Path
 import subprocess
 
-import package_pack
-from package_pack import archive_name, check, default_extension, package, refresh, released_extras
-import scan_extension
+from package_pack import archive_name, check, package, released_extras
 
 
-def build(source, output, commit, signing_key=None, scan_reports=None, extras=(), roots=None):
-    """Check and package each pack root under `source` (or the pack roots `roots`), and `extras`
-    (`(group, root, file name)`, the examples and tutorials); write `pack-source.json`. Return
-    the archives.
-
-    `scan_reports` is the directory of `<pack id>.json` reports. Signing a pack that has an
-    extension requires its report; the report is published beside the package.
-    """
+def build(source, output, commit, signing_key=None, extras=(), roots=None):
+    """Build the selected namespaces and record their source in pack-source.json."""
     output = Path(output)
     if roots is None:
         source = Path(source)
@@ -43,28 +28,7 @@ def build(source, output, commit, signing_key=None, scan_reports=None, extras=()
     archives, groups = [], {"packs": {}, "examples": {}, "tutorials": {}}
     for group, root, filename in [("packs", root, archive_name(root)) for root in roots] + list(extras):
         document = check(root)
-        extension = default_extension(root, document["id"])
-        report = None
-        if extension:
-            broken = scan_extension.static_findings(scan_extension.read_extension(extension))
-            if broken:
-                raise ValueError(f"The extension of {document['id']} breaks the security rules: " + "; ".join(
-                    f"{item['rule']} {item['file']}:{item['line']} {item['explanation']}" for item in broken))
-            if signing_key is not None:
-                path = Path(scan_reports or "") / f"{document['id']}.json"
-                if scan_reports is None or not path.is_file():
-                    raise ValueError(f"There is no scan report for the extension of {document['id']}; it cannot be signed")
-                report = path.read_bytes()
-                scan_extension.require_pass(json.loads(report), extension)
-                # The record ships in the extension, listed in the inventory, so the signature
-                # covers it and the Gateway can check it before it publishes the extension.
-                (Path(extension) / scan_extension.SCAN_RECORD).write_bytes(report)
-                refresh(root, extension=extension)
-                document = check(root)
         archives.append(package(root, output / filename, signing_key=signing_key))
-        name = filename.rsplit(".", 1)[0]
-        if report is not None:
-            (output / (name + "-scan.json")).write_bytes(report)
         groups[group][filename] = {"id": document["id"], "version": str(document["version"]),
                                    "publisher": document["publisher"]}
     (output / "pack-source.json").write_text(
@@ -74,7 +38,7 @@ def build(source, output, commit, signing_key=None, scan_reports=None, extras=()
 
 
 def main():
-    """Package without modifying any definition; signing adds each scan record to its inventory."""
+    """Package without modifying any definition."""
     parser = argparse.ArgumentParser(description=__doc__)
     which = parser.add_mutually_exclusive_group()
     which.add_argument("--source", type=Path,
@@ -85,7 +49,6 @@ def main():
     key = parser.add_mutually_exclusive_group()
     key.add_argument("--signing-key", type=Path, help="path to the publisher's Ed25519 PKCS#8 PEM")
     key.add_argument("--signing-key-env", help="environment variable holding the publisher's Ed25519 PKCS#8 PEM")
-    parser.add_argument("--scan-reports", type=Path, help="directory of extension scan reports; needed to sign a pack with an extension")
     args = parser.parse_args()
     signing_key = None
     if args.signing_key or args.signing_key_env:
@@ -98,7 +61,7 @@ def main():
             parser.error("the publisher key must be Ed25519")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     repository = args.source is None and args.pack is None
-    build(args.source or Path("packs"), args.output, commit, signing_key=signing_key, scan_reports=args.scan_reports,
+    build(args.source or Path("packs"), args.output, commit, signing_key=signing_key,
           extras=released_extras(Path(__file__).resolve().parents[1]) if repository else (), roots=args.pack)
     inventory = "".join(
         f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n"

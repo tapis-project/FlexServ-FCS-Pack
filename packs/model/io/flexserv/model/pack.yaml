@@ -28,12 +28,3 @@ files:
   "pools/promote/tool.yaml": b3c6b205cd108bbfcf08f1a305f3d3f1cc6b30e3bb4198c1b021d1d2b8c5f16e
   "pools/toolset.yaml": 2a0e71bc6c62fbd3a0064c562a01ac62abf88010da20e7df83ca18681170d782
   "settings.yaml": 48e79a3adffa13c7a3b3ac4fc2d6e0a41d9c5665895de279bf7d859d518c38eb
-ui:
-  "extension.js": f302c409b0259d19f5fa1e84412444d8f71c542884fabb18a0fb254241045c67
-  "package.json": 893845d3ca494c9e30d92bfd76ba00d9a00873d94d333bad087148c31d0b08f9
-  "package.nls.json": ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356
-  "webview/domain/model-catalog.js": 14b39c3ff30febc63526ec155acefaf40bc45b06fd3f5ac21cee8d8e869a3a5c
-  "webview/main.js": 7cf4a56733c4eda1a51164141f4964b340ec10c82c96b33c9645e2813cd9d9de
-  "webview/ui/fetch-panel.js": bfba4fb15c51139fcb21fac45f4df3087ef582388e5430927fc9691558214ab8
-  "webview/ui/model-catalog.js": 9dc25dd5c83c97ece69cdfcb752c123c5cbd6fc1a7e4f7a6ab09b7dcec474bd5
-  "webview/ui/model-mgmt.js": c802004518c427dd042d9c9e0bef1a613fa7bc840bd615b823d11f6a235333d1

@@ -4,7 +4,7 @@ Add a **Greetings** tab and a **Greeting reader** editor to the pack from [Build
 
 ## Write the two views
 
-From the FlexServ-FCS-Pack checkout on `feature/vscode_ui`, continue in the same shell with `ns`, `root` and `FCS` set.
+From the FlexServ-FCS-Pack checkout on `feature/site-v6-vista`, continue in the same shell with `ns`, `root` and `FCS` set.
 
 ```sh
 ui="$ns/.skills/gateway-ui"

@@ -2,7 +2,7 @@
 """Release checks that need no FCS: the tag's version and the publisher key.
 
 `check_release_version.py 2.0.0` fails unless every released pack (the official packs, the
-examples and the tutorials) and every pack extension records version 2.0.0.
+examples and the tutorials) records version 2.0.0.
 
 `check_release_version.py --signatures dist --publisher-key KEY` fails unless every archive
 in `dist` holds a `pack.sig` that verifies its `pack.yaml` against KEY, the publisher's raw
@@ -12,14 +12,14 @@ published public key is caught here, before any site sees the release.
 
 import argparse
 import base64
-import json
+import hashlib
 from pathlib import Path
 import sys
 import zipfile
 
 import yaml
 
-from package_pack import PACK_FILE, SIGNATURE_FILE, default_extension, identity, released_extras
+from package_pack import PACK_FILE, SIGNATURE_FILE, identity, released_extras
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -31,17 +31,12 @@ def released_roots(repository=ROOT):
 
 
 def version_problems(version, repository=ROOT):
-    """Name each released pack or extension whose version is not `version`."""
+    """Name each released pack whose version is not `version`."""
     problems = []
     for root in released_roots(repository):
         document = identity(root)[1]
         if str(document["version"]) != version:
             problems.append(f"{document['id']} is {document['version']}")
-        extension = default_extension(root, document["id"])
-        if extension:
-            recorded = json.loads((Path(extension) / "package.json").read_text()).get("version")
-            if str(recorded) != version:
-                problems.append(f"the extension of {document['id']} is {recorded}")
     return problems
 
 
@@ -59,7 +54,7 @@ def signature_problems(directory, key):
     """Name each archive in `directory` whose inventory is unsigned or signed by another key."""
     from cryptography.exceptions import InvalidSignature
 
-    archives = sorted(path for path in Path(directory).iterdir() if path.suffix in (".zip", ".vsix"))
+    archives = sorted(path for path in Path(directory).iterdir() if path.suffix == ".zip")
     if not archives:
         return [f"there are no archives in {directory}"]
     problems = []
@@ -78,7 +73,22 @@ def signature_problems(directory, key):
                 key.verify(bundle.read(signature), bundle.read(inventories[0]))
             except InvalidSignature:
                 problems.append(f"{archive.name} is not signed by the publisher key")
-            yaml.safe_load(bundle.read(inventories[0]))
+                continue
+            manifest = yaml.safe_load(bundle.read(inventories[0]))
+            prefix = manifest["id"].replace(".", "/") + "/"
+            files = manifest["files"]
+            if any(name.startswith(".skills/gateway-ui/") for name in files):
+                for leaf in ("SKILL.md", "workbench.json"):
+                    path = f".skills/gateway-ui/{leaf}"
+                    if path not in files:
+                        problems.append(f"{archive.name} lacks a signed {path}")
+            expected = [prefix + name for name in (PACK_FILE, SIGNATURE_FILE, *files)]
+            if sorted(names) != sorted(expected):
+                problems.append(f"{archive.name} does not contain exactly the inventoried namespace")
+                continue
+            for name, digest in files.items():
+                if hashlib.sha256(bundle.read(prefix + name)).hexdigest() != digest:
+                    problems.append(f"{archive.name} has a digest mismatch for {name}")
     return problems
 
 

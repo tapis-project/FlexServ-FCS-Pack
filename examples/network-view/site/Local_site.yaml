@@ -18,7 +18,7 @@ site:
   pack_trust:
     approval: digest
     # Approve the released network view tutorial at a site: supply the publisher key and the
-    # inventory digest (the SHA-256 of pack.yaml in the release's edu.example.network.vsix).
+    # inventory digest (the SHA-256 of pack.yaml in the signed ZIP).
     trusted_publishers:
       FlexServ tutorial:
         ed25519: "<base64url Ed25519 public key>"

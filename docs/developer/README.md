@@ -16,10 +16,9 @@ Commands run from the FlexServ-FCS-Pack repository root unless stated otherwise.
 | [Tapis upload tutorial](../../examples/tapis-upload/README.md) | Pass structured output between BashKit, native filesystem tools and an existing Tapis upload tool. |
 | [Maintenance and validation](MAINTENANCE.md) | Change definitions, refresh inventories and check assets. |
 | [Release publication](RELEASES.md) | Build and verify the versioned release assets. |
-| [Writing a pack's UI](WRITING_A_PACK_UI.md) | Build, validate and test a NativeShell document and migrate an old extension. |
+| [Writing a pack's UI](WRITING_A_PACK_UI.md) | Build, validate and test a NativeShell document. |
 | [Tutorial: a network view of the cluster](TUTORIAL_NETWORK_VIEW.md) | Package the existing network tools with two NativeShell actions and verify the ZIP. |
-| [Security rules for a pack's extension](EXTENSION_SECURITY.md) | Legacy VSIX releases only. What an extension may do, and the scan that checks it before signing. |
 | [Recipe browser projection](../../tools/io.flexserv.backend.vllm.recipes/PLANNING.md) | Build and verify the vLLM model and hardware indexes. |
 
 The [user guide](../user_guide/README.md) covers loading and operation. Tool
-implementation details are in the [FCS developer guide](https://github.com/tapis-project/FlexServ-FCS/blob/feature/vscode_ui/docs/developer/README.md).
+implementation details are in the [FCS developer guide](https://github.com/tapis-project/FlexServ-FCS/blob/feature/site-v6-vista/docs/developer/README.md).

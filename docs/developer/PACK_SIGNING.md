@@ -53,14 +53,14 @@ manifest is covered by its entry in `files`. A site's overrides are separate
 from the released payload, so changing them needs no new signature.
 
 ```text
-  Tools, scripts, resources       Optional extension files
+  Tools, scripts, resources       NativeShell skill files
               |                              |
        SHA-256 per file               SHA-256 per file
               |                              |
               v                              v
        +------------------------------------------------+
        | pack.yaml                                      |
-       | id, version, publisher, files, optional ui      |
+       | id, version, publisher, files                   |
        +------------------------------------------------+
               |                              |
               | exact bytes                  | SHA-256
@@ -72,10 +72,11 @@ from the released payload, so changing them needs no new signature.
               |
               v
   model-pack.zip
-  +-- extension/fcs/io/flexserv/model/pack.yaml
-  +-- extension/fcs/io/flexserv/model/pack.sig
-  +-- extension/fcs/io/flexserv/model/... payload files
-  +-- extension/... UI files and scan report
+  +-- io/flexserv/model/pack.yaml
+  +-- io/flexserv/model/pack.sig
+  +-- io/flexserv/model/.skills/gateway-ui/SKILL.md
+  +-- io/flexserv/model/.skills/gateway-ui/workbench.json
+  +-- io/flexserv/model/... other payload files
               |
               +--> SHA-256 of ZIP --> model-pack.zip.sha256
 ```
@@ -88,9 +89,9 @@ Three SHA-256 checks serve different purposes.
 | --- | --- | --- |
 | Whole ZIP | Release checksum sidecar | The downloaded archive matches the published bytes |
 | Exact `pack.yaml` | `site.pack_trust.approved_packs` in digest mode | The site selected this precise inventory |
-| Each payload or UI file | Signed `files` or `ui` mapping in `pack.yaml` | File contents match the publisher's inventory |
+| Each payload or UI file | Signed `files` mapping in `pack.yaml` | File contents match the publisher's inventory |
 
-For a ZIP with an extension, the pack namespace sits under `extension/fcs/`. The signed `ui` mapping covers the extension files, including the scan report. The ZIP checksum alone cannot authenticate the publisher.
+The namespace starts at the ZIP root. The inventory covers the NativeShell document and the tools it invokes. The ZIP checksum alone cannot authenticate the publisher.
 
 ## How does FCS verify the pack?
 

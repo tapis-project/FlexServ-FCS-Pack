@@ -78,7 +78,7 @@ The catalog test compares the release trees against [`tests/catalog-tools.txt`](
 
 | Namespace | Toolsets | Release |
 | --- | --- | --- |
-| `io.flexserv.model` | `catalog`, `hf_hub`, `models`, `pools` | `model-pack.vsix` |
+| `io.flexserv.model` | `catalog`, `hf_hub`, `models`, `pools` | `model-pack.zip` |
 | `io.tapis` | `access`, `access_credentials`, `apps`, `artifacts`, `context`, `files`, `flexserv`, `jobs`, `jobs_outputs`, `paths`, `pods`, `responses`, `ssh_authorized_keys`, `ssh_keypair`, `ssh_target`, `systems`, `systems_credentials`, `workflows` | `tapis-pack.zip` |
 | `io.flexserv.backend.vllm` | `deploy`, `recipes` | `vllm-pack.zip` |
 | `io.flexserv.backend.sglang` | `recipes` | `sglang-pack.zip` |
@@ -198,88 +198,25 @@ An option:
 
 ## NativeShell workbench files
 
-For a [NativeShell tab](WRITING_A_PACK_UI.md), put `.skills/gateway-ui/SKILL.md` and `.skills/gateway-ui/workbench.json` beside the toolsets under the namespace. Refresh the ordinary `files` inventory. Ship the signed pack ZIP. The connected Web app draws these documents and does not execute extension scripts.
+For a [NativeShell tab](WRITING_A_PACK_UI.md), put `.skills/gateway-ui/SKILL.md` and `.skills/gateway-ui/workbench.json` beside the toolsets under the namespace. Refresh the ordinary `files` inventory. Ship the signed pack ZIP. FlexServ-UI reads the document over the authenticated MCP connection and renders it in NativeShell.
 
-## A pack as a VS Code extension package
+## Release ZIP layout
 
-This section documents the legacy archive format for maintainers. It also applies to existing release ZIPs with the VSIX layout. Keep required signature and scan checks in place.
+The ZIP starts with the pack namespace. Replace each dot in the pack ID with a slash. For example, the model pack includes these files.
 
-A pack may be shipped as a `.vsix`, the package format of VS Code extensions,
-so that one file carries the pack's tools for FCS and its UI for the legacy
-VS Code workbench.
-A `.vsix` is a ZIP archive.
-
-```
-<publisher>.<name>-<version>.vsix
-├── extension.vsixmanifest            packaging metadata
-├── [Content_Types].xml               packaging metadata
-└── extension/
-    ├── package.json                  the extension manifest the workbench reads
-    ├── extension.js                  the extension's script
-    ├── webview/                      its pages, as ES modules (optional)
-    │   └── main.js ...
-    ├── ...                           icons and other files the extension shows
-    └── fcs/                          the pack, exactly as described above
-        └── io/flexserv/model/
-            ├── pack.yaml
-            ├── pack.sig
-            └── <toolset>/toolset.yaml ...
+```text
+model-pack.zip
+└── io/flexserv/model/
+    ├── pack.yaml
+    ├── pack.sig
+    ├── settings.yaml
+    ├── .skills/gateway-ui/
+    │   ├── SKILL.md
+    │   └── workbench.json
+    └── … toolsets and other skills
 ```
 
-Rules:
-
-- Everything under `extension/fcs/` is the pack. Its layout, `pack.yaml` and
-  `pack.sig` are unchanged, and FCS loads it as it loads any pack.
-- Every other file under `extension/` belongs to the extension. `pack.yaml`
-  lists each of them under `ui`, keyed by its path relative to `extension/`,
-  with its SHA-256. A file that is not listed, a listed file that is missing,
-  or a digest that differs makes the package invalid. The publisher's
-  signature over `pack.yaml` therefore covers the extension as well as the tools.
-- `extension.vsixmanifest` and `[Content_Types].xml` are the only files allowed
-  outside `extension/`. They are packaging metadata: nothing serves or runs
-  them, and they are not listed.
-- The extension id is `<publisher>.<name>` and allows only letters, digits and
-  hyphens, so it cannot be the reverse-domain namespace. The namespace stays
-  the directory path under `fcs/` and the `id` in `pack.yaml`.
-- `ui` is checked when the pack is read from a `.vsix`. A pack read from a
-  directory or a plain ZIP has no extension files to check it against.
-
-The extension is named after the pack: its `name` is the pack id with each `.`
-replaced by `-` (`io-flexserv-model`). Every view, command and other id it
-contributes starts with the pack id and a dot (`io.flexserv.model.catalog`),
-except a view container, whose id VS Code allows no dots in: it starts with the
-hyphenated id and a `-` (`edu-example-network-box`). Its script is a `browser`
-entry, it lists `flexserv.core` under `extensionDependencies`, and it names its
-pack under `flexserv`, with nothing else there:
-
-```json
-"flexserv": { "pack": "io.flexserv.model" }
-```
-
-The Gateway refuses to publish an extension that breaks one of these rules.
-
-The model pack's page files (`webview/`) are written from their source in the
-FlexServ repository by `newui/scripts/pack-webview.mjs` there, because the
-Gateway's own page shows the same components; each file says so in its first
-line.
-
-```yaml
-apiVersion: fcs.flexserv.tacc/v2
-kind: Pack
-id: io.flexserv.model
-version: 1.2.0
-publisher: TACC
-files:
-  "catalog/toolset.yaml": 9f2c...
-ui:
-  "package.json": 41ab...
-  "extension.js": c07d...
-  "webview/main.js": 7be0...
-```
-
-`scripts/package_pack.py` builds such a package when the pack has an extension
-folder: `extensions/<pack id>/` by default, or the folder `--extension` names.
-
+The paths in `pack.yaml` are relative to that namespace. Its `files` map covers every payload file, including the two UI files. The publisher signs the exact inventory bytes and stores the detached signature beside it. No site files belong in the ZIP. See [Pack signing and verification](PACK_SIGNING.md).
 
 ## Portable pack settings
 

@@ -2,11 +2,11 @@
 
 Build a **Network** tab with two buttons. **Read interfaces** returns the host name and interfaces. **Read link speeds** returns interface data, including speeds when the host reports them. The tools read existing observations. They do not run a traffic test.
 
-The [original example](../../examples/network-view) also contains a VS Code tree and a 3D page. Those scripts cannot run in the connected NativeShell host. This tutorial reuses the two tool definitions and displays their structured results. A graphical map or a selector for individual ranks would need [host support](WORKBENCH_LANGUAGE.md#add-a-custom-nativeshell-view).
+The [complete example](../../examples/network-view) includes the tool definitions and a [Workbench document](../../examples/network-view/packs/network/edu/example/network/.skills/gateway-ui/workbench.json). This lab builds the view in a separate directory. A graphical map or a selector for individual ranks would need [host support](WORKBENCH_LANGUAGE.md#add-a-custom-nativeshell-view).
 
 ## 1. Make an isolated copy
 
-Run each block in one shell from FlexServ-FCS-Pack on `feature/vscode_ui`. Use Python 3 with PyYAML, jsonschema and cryptography, Node.js 24, FlexServ-UI on `main` beside this repository and a matching FCS binary. Set `FCS` to its absolute path if necessary.
+Run each block in one shell from FlexServ-FCS-Pack on `feature/site-v6-vista`. Use Python 3 with PyYAML, jsonschema and cryptography, Node.js 24, FlexServ-UI on `main` beside this repository and a matching FCS binary. Set `FCS` to its absolute path if necessary.
 
 ```sh
 FCS=${FCS:-"$PWD/../FlexServ-FCS/target/debug/fcs"}
@@ -26,7 +26,7 @@ files: {}
 YAML
 ```
 
-This lab uses an isolated test publisher and a fresh inventory. Never install it alongside another release of `edu.example.network`. For a real pack, use your own namespace, publisher and version, and change the directory path and tool names together. The packager automatically looks for `extensions/<pack id>` two directories above the root. Copying only `nodes/` into a clean lab avoids picking up the old extension and its signed inventory.
+This lab uses an isolated test publisher and a fresh inventory. Never install it alongside another release of `edu.example.network`. For a real pack, use your own namespace, publisher and version, and change the directory path and tool names together. Copy only `nodes/` into the lab so that you can author the UI files and generate a fresh inventory.
 
 ## 2. Connect the two tools
 
@@ -93,7 +93,7 @@ JS
 
 ## 4. Sign and try it
 
-Use the [disposable signing block](QUALIFY_A_PACK.md#sign-the-tutorial-with-a-disposable-publisher) with this lab's `root`, `lab` and `FCS`. Change the output filename to `network-signed.zip`. Before confirming the preview, verify that the ID is `edu.example.network` and the requested ceiling grants only host read access. Keep this approval confined to the lab. The [extension example's template](../../examples/network-view/site/Local_site.yaml) describes a different inventory. For deployment use your site's trusted signing and approval process.
+Use the [disposable signing block](QUALIFY_A_PACK.md#sign-the-tutorial-with-a-disposable-publisher) with this lab's `root`, `lab` and `FCS`. Change the output filename to `network-signed.zip`. Before confirming the preview, verify that the ID is `edu.example.network` and the requested ceiling grants only host read access. Keep this approval confined to the lab. The [standalone site template](../../examples/network-view/site/Local_site.yaml) shows where to set the verified key and inventory digest for your own release. For deployment use your site's trusted signing and approval process.
 
 With the signed pack [loaded in a disposable job](QUALIFY_A_PACK.md#check-a-running-gateway), open the [connected app](WRITING_A_PACK_UI.md#4-try-the-connected-workbench). Verify that the caller sees both tools and the resource `skill://edu.example.network/gateway-ui/workbench.json`. Open **Network**, run each button and compare the result with a direct call to the same tool using `{}`. An unavailable speed can be null. Host information is sensitive, so keep results within the approved job.
 

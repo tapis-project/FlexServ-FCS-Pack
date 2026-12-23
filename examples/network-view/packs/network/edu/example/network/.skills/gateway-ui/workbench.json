@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "views": [
+    {
+      "id": "network",
+      "label": "Network",
+      "icon": "cluster",
+      "region": "center",
+      "component": "document",
+      "body": [
+        {
+          "type": "text",
+          "text": "Read network interfaces and link speeds on the selected worker."
+        },
+        {
+          "type": "tool",
+          "label": "Read interfaces",
+          "tool": "edu.example.network.nodes.interfaces"
+        },
+        {
+          "type": "tool",
+          "label": "Read link speeds",
+          "tool": "edu.example.network.nodes.link_speed"
+        }
+      ]
+    }
+  ]
+}

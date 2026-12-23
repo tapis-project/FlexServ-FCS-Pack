@@ -27,13 +27,7 @@ MODEL = "Qwen/Qwen3-4B"
 
 
 def released(archives, name):
-    """The release archive of pack root `name`: a `.vsix` when the pack has an extension."""
     return archives / archive_name(REPOSITORY / "packs" / name)
-
-
-def member(archive, path):
-    """The name of pack file `path` inside `archive`; a `.vsix` keeps the pack under `extension/fcs/`."""
-    return ("extension/fcs/" if archive.suffix == ".vsix" else "") + path
 
 
 def registry(fcs, paths, digests):
@@ -172,7 +166,7 @@ def call_signed_archives(fcs, archives, site, temp):
         name = f"{namespace}.catalog.views"
         cases.append((archive, name, {}))
         with ZipFile(archive) as packed:
-            manifest = json.loads(packed.read(member(archive, namespace.replace(".", "/") + "/.skills/gateway-ui/workbench.json")))
+            manifest = json.loads(packed.read(namespace.replace(".", "/") + "/.skills/gateway-ui/workbench.json"))
             workbench_tools[name] = [view["label"] for view in manifest["views"]]
 
     rejected_site = temp / "different-publisher"
@@ -219,7 +213,7 @@ def call_signed_archives(fcs, archives, site, temp):
             if name in (sglang_get, vllm_get):
                 asset = owner.replace(".", "/") + "/recipes/conf/recipes.json"
                 with ZipFile(archive) as payload:
-                    commit = json.loads(payload.read(member(archive, asset)))["source"]["commit"]
+                    commit = json.loads(payload.read(asset))["source"]["commit"]
                 if (result["model_id"] != MODEL or not result["model"]["recipes"]
                         or result.get("source_commit") != commit
                         or not all("source" in recipe and "variants" in recipe for recipe in result["model"]["recipes"])):
@@ -250,7 +244,7 @@ def call_signed_archives(fcs, archives, site, temp):
         raise ValueError("SGLang recipe lookup did not return null for an unknown model")
     signed = released(archives, "model")
     corrupted = temp / ("altered-" + signed.name)
-    asset = member(signed, "io/flexserv/model/catalog/conf/engine_model_index.json")
+    asset = "io/flexserv/model/catalog/conf/engine_model_index.json"
     with ZipFile(signed) as original, ZipFile(corrupted, "w") as copy:
         for entry in original.infolist():
             data = original.read(entry)

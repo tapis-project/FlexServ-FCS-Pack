@@ -3,9 +3,9 @@
 Use the public `fcs` executable. The v2 design specifies the YAML identifier `fcs.flexserv.tacc/v2`. Validate the pack with the actual schemas and native contracts from the build that will serve it.
 At startup the registry resolves each declared polling dependency to its exact version and effective digest.
 
-With `fcs serve --pack-dir` on each rank, adding an approved ZIP or `.vsix` with a new pack ID updates the running catalog. Removing a file does not unload it. Stop the job before replacing or withdrawing an installed pack. The [hot-install exercise](../developer/QUALIFY_A_PACK.md#check-a-running-gateway) follows the change from the rank scan through Gateway discovery.
+To add an approved ZIP with a new pack ID to a managed job, use the Gateway's authenticated upload endpoint or its watched directory. The Gateway waits for all ranks to confirm the installation before advertising the new tools. For a standalone server, use `fcs serve --pack-dir`. Removing a file does not unload it. Stop the job before replacing or withdrawing a loaded pack. See the [installation exercise](../developer/QUALIFY_A_PACK.md#check-a-running-gateway).
 
-For [NativeShell documents](../developer/WRITING_A_PACK_UI.md), the signed ZIP includes the UI files. Once the ranks load the approved pack, sign in to the connected app with an authorized MCP token and choose **Refresh discovery** in Settings. Each document appears as a tab. Legacy VSIX support in the loader does not enable browser extensions in NativeShell.
+For [NativeShell documents](../developer/WRITING_A_PACK_UI.md), the signed ZIP includes the UI files. Once the ranks load the approved pack, sign in to the connected app with an authorized MCP token and choose **Refresh discovery** in Settings. Each document appears as a tab.
 
 ## Select a payload
 

@@ -1,6 +1,7 @@
 """The release's own checks: the tag version and the publisher key, without FCS."""
 import base64
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 import unittest
@@ -28,7 +29,8 @@ class ReleaseVersion(unittest.TestCase):
     def test_another_version_names_each_pack(self):
         problems = check.version_problems('0.0.1')
         self.assertIn('io.tapis is 2.0.0', problems)
-        self.assertTrue(any(problem.startswith('the extension of io.flexserv.model') for problem in problems))
+        self.assertIn('io.flexserv.model is 2.0.0', problems)
+        self.assertEqual(len(problems), len(list(check.released_roots())))
 
 
 class PublisherKey(unittest.TestCase):
@@ -50,6 +52,17 @@ class PublisherKey(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             self.package(directory, None)
             self.assertEqual(check.signature_problems(directory, other), ['tapis-pack.zip is not signed'])
+
+    def test_missing_native_shell_document_fails_official_release(self):
+        key = Ed25519PrivateKey.generate()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / 'model'
+            shutil.copytree(ROOT / 'packs/model', root)
+            (root / 'io/flexserv/model/.skills/gateway-ui/workbench.json').unlink()
+            package_pack.refresh(root)
+            package_pack.package(root, Path(directory) / 'model-pack.zip', signing_key=key)
+            self.assertEqual(check.signature_problems(directory, key.public_key()),
+                             ['model-pack.zip lacks a signed .skills/gateway-ui/workbench.json'])
 
     def test_a_short_key_is_refused(self):
         with self.assertRaises(ValueError):

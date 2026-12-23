@@ -68,18 +68,7 @@ class ReleasePacks(unittest.TestCase):
                     data = {name: packed.read(name) for name in packed.namelist()}
                 original = {path.relative_to(root).as_posix(): path.read_bytes()
                             for path in root.rglob('*') if path.is_file()}
-                extension = ROOT / 'extensions' / NAMESPACES[root.name].replace('/', '.')
-                if extension.is_dir():
-                    # Released as a .vsix: the pack under extension/fcs/, the extension beside it.
-                    self.assertEqual(archive.suffix, '.vsix', archive.stem)
-                    original = {f'extension/fcs/{name}': content for name, content in original.items()}
-                    original |= {f'extension/{path.relative_to(extension).as_posix()}': path.read_bytes()
-                                 for path in extension.rglob('*') if path.is_file()}
-                    for metadata in ('extension.vsixmanifest', '[Content_Types].xml'):
-                        self.assertIn(metadata, data, archive.stem)
-                        del data[metadata]
-                else:
-                    self.assertEqual(archive.suffix, '.zip', archive.stem)
+                self.assertEqual(archive.suffix, '.zip', archive.stem)
                 self.assertEqual(data, original, archive.stem)
             source = json.loads((Path(directory) / 'pack-source.json').read_text())
             self.assertEqual(source['commit'], 'a' * 40)
@@ -100,7 +89,7 @@ class ReleasePacks(unittest.TestCase):
             'tutorials': {
                 'io.flexserv.tutorial.zip': 'io.flexserv.tutorial',
                 'io.flexserv.example.composite.arithmetic.zip': 'io.flexserv.example.composite.arithmetic',
-                'edu.example.network.vsix': 'edu.example.network',
+                'edu.example.network.zip': 'edu.example.network',
             },
         })
         self.assertEqual(len(outputs), len(NAMESPACES) + len(extras))
@@ -112,50 +101,46 @@ class ReleasePacks(unittest.TestCase):
         self.assertEqual([archive.name for archive in outputs], ['tapis-pack.zip'])
         self.assertEqual(list(source['packs']), ['tapis-pack.zip'])
 
-    def test_signing_an_extension_needs_a_passing_scan_of_the_same_files(self):
+    def test_signed_packs_and_examples_ship_only_their_inventoried_namespace(self):
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-        import scan_extension
+        import check_release_version
         key = Ed25519PrivateKey.generate()
         with tempfile.TemporaryDirectory() as directory:
-            # Signing writes the scan record into the extension, so work on a copy.
-            repository = Path(directory) / 'repository'
-            shutil.copytree(PACKS / 'model', repository / 'packs/model')
-            shutil.copytree(ROOT / 'extensions/io.flexserv.model', repository / 'extensions/io.flexserv.model')
-            packs, folder = repository / 'packs', repository / 'extensions/io.flexserv.model'
-            report = scan_extension.scan(folder, review=False)
-            self.assertEqual(report['verdict'], 'unreviewed')
-            reports, out = Path(directory) / 'reports', Path(directory) / 'out'
-            reports.mkdir()
-            with self.assertRaisesRegex(ValueError, 'no scan report'):
-                release.build(packs, out, 'a' * 40, signing_key=key, scan_reports=reports)
-            (reports / 'io.flexserv.model.json').write_text(json.dumps(report))
-            with self.assertRaisesRegex(ValueError, 'did not pass'):
-                release.build(packs, out, 'a' * 40, signing_key=key, scan_reports=reports)
-            (reports / 'io.flexserv.model.json').write_text(json.dumps({**report, 'verdict': 'pass', 'ui': {}}))
-            with self.assertRaisesRegex(ValueError, 'different files'):
-                release.build(packs, out, 'a' * 40, signing_key=key, scan_reports=reports)
-            passed = json.dumps({**report, 'verdict': 'pass'})
-            (reports / 'io.flexserv.model.json').write_text(passed)
-            outputs = release.build(packs, out, 'a' * 40, signing_key=key, scan_reports=reports)
-            self.assertIn('model-pack.vsix', {archive.name for archive in outputs})
-            # The report is published beside the package it covers, and ships inside it,
-            # listed in the signed inventory.
-            self.assertEqual((out / 'model-pack-scan.json').read_text(), passed)
-            with zipfile.ZipFile(out / 'model-pack.vsix') as package:
-                self.assertEqual(package.read('extension/scan.json').decode(), passed)
-                inventory = package.read('extension/fcs/io/flexserv/model/pack.yaml').decode()
-            self.assertIn('"scan.json"', inventory)
+            out = Path(directory)
+            outputs = release.build(PACKS, out, 'a' * 40, signing_key=key, extras=release.released_extras(ROOT))
+            self.assertEqual(check_release_version.signature_problems(out, key.public_key()), [])
+            for archive in outputs:
+                with self.subTest(pack=archive.name), zipfile.ZipFile(archive) as bundle:
+                    self.assertEqual(archive.suffix, '.zip')
+                    inventory, = [name for name in bundle.namelist() if name.endswith('/pack.yaml')]
+                    manifest = yaml.safe_load(bundle.read(inventory))
+                    prefix = manifest['id'].replace('.', '/') + '/'
+                    self.assertEqual(inventory, prefix + 'pack.yaml')
+                    self.assertCountEqual(bundle.namelist(), [prefix + name for name in
+                                                              ['pack.yaml', 'pack.sig', *manifest['files']]])
+                    self.assertNotIn('ui', manifest)
+                    if manifest['id'] in ('io.tapis', 'io.flexserv.backend.sglang'):
+                        self.assertFalse(any(name.startswith('.skills/gateway-ui/') for name in manifest['files']))
+                        continue
+                    for leaf in ('SKILL.md', 'workbench.json'):
+                        path = '.skills/gateway-ui/' + leaf
+                        self.assertEqual(manifest['files'][path],
+                                         hashlib.sha256(bundle.read(prefix + path)).hexdigest())
 
-    def test_an_extension_that_breaks_a_fixed_rule_is_not_packaged_at_all(self):
+    def test_release_check_rejects_changed_workbench_payload(self):
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        import check_release_version
+        key = Ed25519PrivateKey.generate()
         with tempfile.TemporaryDirectory() as directory:
-            repository = Path(directory) / 'repository'
-            shutil.copytree(PACKS / 'model', repository / 'packs/model')
-            shutil.copytree(ROOT / 'extensions/io.flexserv.model', repository / 'extensions/io.flexserv.model')
-            with open(repository / 'extensions/io.flexserv.model/extension.js', 'a') as script:
-                script.write("\nfetch('/v1/flexserv/models');\n")
-            release.package_pack.refresh(repository / 'packs/model')
-            with self.assertRaisesRegex(ValueError, 'N1 extension.js'):
-                release.build(repository / 'packs', Path(directory) / 'out', 'a' * 40)
+            out = Path(directory)
+            archive, = release.build(None, out, 'a' * 40, signing_key=key, roots=[PACKS / 'workbench-tools'])
+            with zipfile.ZipFile(archive) as bundle:
+                data = {name: bundle.read(name) for name in bundle.namelist()}
+            data['io/flexserv/ui/tools/.skills/gateway-ui/workbench.json'] = b'{}'
+            with zipfile.ZipFile(archive, 'w') as changed:
+                for name, body in data.items():
+                    changed.writestr(name, body)
+            self.assertTrue(check_release_version.signature_problems(out, key.public_key()))
 
     def test_scanner_calls_the_tapis_native(self):
         scanner = yaml.safe_load(

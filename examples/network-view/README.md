@@ -1,8 +1,15 @@
 # Network view tutorial
 
-For NativeShell, follow the [two-button network lab](../../docs/developer/TUTORIAL_NETWORK_VIEW.md). It uses a copy of the tools and builds a standalone ZIP. The files here preserve the legacy example.
+The [Network tab](packs/network/edu/example/network/.skills/gateway-ui/workbench.json) in FlexServ-UI calls two tools to read host interfaces and link speeds. The pack inventory covers the NativeShell document and both tools.
 
-The [archived extension walkthrough](https://github.com/tapis-project/FlexServ-FCS-Pack/blob/c9ac9309a6515f2649f096d12f50493c4577000b/docs/developer/TUTORIAL_NETWORK_VIEW.md) explains the original tree and 3D page for maintainers. The old example pairs `packs/network/` with `extensions/edu.example.network/`. Its site approval belongs to that release. The lab uses a new inventory and needs separate approval.
+Build a preview from this repository's root.
+
+```bash
+python3 scripts/package_pack.py examples/network-view/packs/network /tmp/network.zip
+fcs pack lint /tmp/network.zip --allow-unsigned
+```
+
+Follow the [two-button network lab](../../docs/developer/TUTORIAL_NETWORK_VIEW.md) to recreate the view in a disposable directory, check its actions, sign the ZIP and try it in a job.
 
 The [standalone site template](site/Local_site.yaml) shows the host read
 ceiling for this example. Replace the public key and `pack.yaml` digest in

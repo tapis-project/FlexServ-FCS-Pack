@@ -3,7 +3,6 @@
 
 For NativeShell tabs, follow docs/developer/WRITING_A_PACK_UI.md.
 The connected workbench reads .skills/gateway-ui/workbench.json.
-The extension instructions below apply only to the legacy VS Code host.
 
     python3 scripts/dev_pack.py packs/network --key ~/.local/state/flexserv/local-demo/publisher.ed25519 \\
         --into <the Gateway's watched pack directory> [--watch]
@@ -11,13 +10,11 @@ The extension instructions below apply only to the legacy VS Code host.
 Each push signs a working copy with a distinct patch version and stages it under a
 temporary name before renaming it into place. A running job can pick up a new ID
 once. Restart the job to load later revisions of that ID, including changes staged by
---watch. The development scan is unreviewed and requires an explicit local scan
-exception. The site must authorize the signing key and namespace under
+--watch. The site must authorize the signing key and namespace under
 site.pack_trust.trusted_publishers. The working tree stays unchanged.
 """
 
 import argparse
-import json
 from pathlib import Path
 import shutil
 import sys
@@ -26,8 +23,7 @@ import time
 
 import yaml
 
-from package_pack import default_extension, identity, package, refresh
-import scan_extension
+from package_pack import identity, package, refresh
 
 
 def load_key(path):
@@ -49,29 +45,15 @@ def development_version(version, now=None):
 def push(pack_root, key, into, now=None):
     """Package one development release of the pack at `pack_root` into `into`; returns its path."""
     pack_root = Path(pack_root).resolve()
-    namespace, document = identity(pack_root)
-    extension = default_extension(pack_root, document["id"])
+    _, document = identity(pack_root)
     version = development_version(document["version"], now)
     with tempfile.TemporaryDirectory() as staging:
         staging = Path(staging)
         stage_root = staging / "packs" / pack_root.name
-        shutil.copytree(pack_root, stage_root)
-        stage_extension = None
-        if extension:
-            stage_extension = staging / "extensions" / document["id"]
-            shutil.copytree(extension, stage_extension)
-            (stage_extension / scan_extension.SCAN_RECORD).unlink(missing_ok=True)
-            manifest = json.loads((stage_extension / "package.json").read_text())
-            manifest["version"] = version
-            (stage_extension / "package.json").write_text(json.dumps(manifest, indent=2) + "\n")
-            report = scan_extension.scan(stage_extension, review=False)
-            if report["verdict"] == "fail":
-                raise ValueError("The extension breaks the security rules: " + "; ".join(
-                    f"{item['rule']} {item['file']}:{item['line']} {item['explanation']}" for item in report["fixed"]))
-            (stage_extension / scan_extension.SCAN_RECORD).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
-        refresh(stage_root, version=version, extension=stage_extension)
-        name = f"{document['id']}.{'vsix' if extension else 'zip'}"
-        built = package(stage_root, staging / name, signing_key=key, extension=stage_extension)
+        shutil.copytree(pack_root, stage_root, symlinks=True)
+        refresh(stage_root, version=version)
+        name = f"{document['id']}.zip"
+        built = package(stage_root, staging / name, signing_key=key)
         into = Path(into)
         temporary = into / f".{name}.part"
         shutil.copyfile(built, temporary)
@@ -94,14 +76,13 @@ def main():
     args = parser.parse_args()
     try:
         key = load_key(args.key)
-        extension = default_extension(args.pack_root.resolve(), identity(args.pack_root)[1]["id"])
         last = None
         while True:
-            stamp = files_stamp(args.pack_root, extension)
+            stamp = files_stamp(args.pack_root)
             if stamp != last:
                 path, version = push(args.pack_root, key, args.into)
                 print(f"Pushed {path.name} {version}", flush=True)
-                last = files_stamp(args.pack_root, extension)
+                last = files_stamp(args.pack_root)
             if not args.watch:
                 return
             time.sleep(1)

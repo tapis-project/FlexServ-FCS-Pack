@@ -64,7 +64,7 @@ See the [model download example](../user_guide/LOADING.md#customize-the-model-do
 
 ## Use the handbook with a coding agent
 
-This repository includes five checkout-local skills. Example requests below work as implementation briefs as well as agent prompts.
+This repository includes four checkout-local skills. Example requests below work as implementation briefs as well as agent prompts.
 
 | Skill | Example brief | Evidence to ask for |
 | --- | --- | --- |
@@ -72,7 +72,6 @@ This repository includes five checkout-local skills. Example requests below work
 | [`fcs-pack-workflow`](../../.agents/skills/fcs-pack-workflow/SKILL.md) | “Add a namespace workflow that calls the greeting tool, and show what an authorized client reads.” | Skill URI, resolved call, metadata, resource bytes and digests. |
 | [`fcs-pack-workbench`](../../.agents/skills/fcs-pack-workbench/SKILL.md) | “Add a tab that opens a greeting reader. Reuse an existing renderer.” | Validated manifest, resolved target, tool arguments and observed action result. |
 | [`fcs-pack-qualify`](../../.agents/skills/fcs-pack-qualify/SKILL.md) | “Qualify this archive, add it to a test job and verify a fresh run without it.” | Approved digest, authenticated result, initial and final catalogs, behavior of the base pack and the removed action. |
-| [`fcs-extension-review`](../../.agents/skills/fcs-extension-review/SKILL.md) | “Review the extension of this pack against the security rules before I sign it.” | Every finding by rule, file and line, the verdict, and the report under `scan-reports/`. |
 
 ## Capstone
 

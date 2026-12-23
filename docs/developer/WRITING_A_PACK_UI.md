@@ -67,7 +67,7 @@ See [Four additions](GATEWAY_UI.md) for editable numbers and [the field referenc
 
 ## 3. Validate and package
 
-Run commands from FlexServ-FCS-Pack on `feature/vscode_ui`. Use the matching FlexServ-FCS binary and an adjacent [FlexServ-UI checkout](https://github.com/tapis-project/FlexServ-UI/tree/main) on `main`. See the [greeting lab](GREETING_WORKBENCH.md#check-the-manifest-with-flexserv-ui) for copyable checks against the JSON schema and the actual workbench resolver. The resolver checks references and ownership that a JSON syntax check cannot catch.
+Run commands from FlexServ-FCS-Pack on `feature/site-v6-vista`. Use the matching FlexServ-FCS binary and an adjacent [FlexServ-UI checkout](https://github.com/tapis-project/FlexServ-UI/tree/main) on `main`. See the [greeting lab](GREETING_WORKBENCH.md#check-the-manifest-with-flexserv-ui) for copyable checks against the JSON schema and the actual workbench resolver. The resolver checks references and ownership that a JSON syntax check cannot catch.
 
 Set `root` to the pack root, `FCS` to your binary and `lab` to a scratch directory outside the pack. After every change run
 
@@ -78,21 +78,35 @@ python3 scripts/package_pack.py "$root" "$lab/preview.zip"
 "$FCS" pack lint "$lab/preview.zip" --allow-unsigned
 ```
 
-Inspect `pack.yaml`. Both UI files belong under `files`. The separate `ui` map inventories legacy extension assets. The preview ZIP only checks local packaging. [Sign the final ZIP and obtain site approval](QUALIFY_A_PACK.md) for the exact inventory. The site must load it on the intended workers and authorize the caller to use the tool. A valid signature alone grants no access.
+Inspect `pack.yaml`. Both UI files belong under `files`. The preview ZIP only checks local packaging. [Sign the final ZIP and obtain site approval](QUALIFY_A_PACK.md) for the exact inventory. The site must load it on the intended workers and authorize the caller to use the tool. A valid signature alone grants no access.
 
 ## 4. Try the connected workbench
 
-1. Ask the operator for the connected workbench URL. In the [local setup](https://github.com/tapis-project/FlexServ-UI/blob/main/docs/connected-workbench.md) it ends in `/workbench/nsh/gateway.html`. Use HTTPS or localhost for the browser's integrity checks. The sample `index.html` uses a separate demo catalog.
+1. Ask the operator for the connected workbench URL. For a [local Gateway](https://github.com/tapis-project/FlexServ/blob/main/docs/UI.md), open the Gateway root (`/`). Use HTTPS or localhost for the browser's integrity checks. The standalone gallery in FlexServ-UI uses a separate demo catalog.
 2. In **Settings**, set the **MCP token** for the test caller and press Enter. MCP is the protocol the workbench uses to find resources and call tools. Expand the UI pack count and choose **Refresh discovery**. Look for your namespace and any error.
 3. Open **Greeting reader** and press **Read greeting**. Compare with the same call outside the UI. Try a missing required input on a form, switch tabs and return, then test with a caller who lacks access.
 4. A running job [accepts new pack IDs](QUALIFY_A_PACK.md#check-a-running-gateway) under its original approvals. To test removal, stop the disposable job and start one without the pack. Confirm the tab and tool are absent. To test an update, refresh and sign the inventory, review it under the site's approval rules and start a fresh job with that release. Check the new label or result after discovery.
 
 If the tab is missing, use the same caller to check `resources/list` and `resources/read` for `skill://org.example.greeting/gateway-ui/workbench.json`. If it opens but the button fails, check the exact tool, owner and inputs in `tools/list`. See [troubleshooting](WORKBENCH_LANGUAGE.md#diagnose-an-empty-or-stale-workspace).
 
-## Moving an existing extension
+## Scaffold a new document
 
-Keep the tools and their input contracts. Translate commands into tool actions, explanatory pages into text, and links into local open actions. Declare `region: "center"` for each document. The connected app puts documents in editor tabs even when older manifests request another region. See the [network example](TUTORIAL_NETWORK_VIEW.md) for a conversion.
+From this checkout, create a separate working tree for a small tool and a NativeShell tab. The generated tool reads the local hostname and requires host read access.
 
-The connected app runs no JavaScript, React, TSX or VS Code extensions from a pack. The current `new_pack.py` and `dev_pack.py` extension workflow targets the old host. Start from the greeting pack for a new ZIP. For existing archives, work on a separate source copy and check for automatically detected `extensions/<pack id>/` before packaging. Preserve required reviews for releases that still ship extensions.
+```bash
+lab=$(mktemp -d)
+python3 scripts/new_pack.py edu.example.greeting --title Greeting --publisher Example --root "$lab"
+root="$lab/packs/greeting"
+python3 scripts/package_pack.py "$root" "$lab/greeting.zip"
+"$FCS" pack lint "$lab/greeting.zip" --allow-unsigned
+```
+
+Edit `edu/example/greeting/.skills/gateway-ui/workbench.json` inside the new pack. Refresh the inventory before signing. To stage the pack under a disposable publisher in a test environment, set `DEV_KEY` to the path of a raw 32-byte Ed25519 private key, and `GATEWAY_PACK_WATCH_DIR` to the Gateway's configured watch directory.
+
+```bash
+python3 scripts/dev_pack.py "$root" --key "$DEV_KEY" --into "$GATEWAY_PACK_WATCH_DIR"
+```
+
+The helper increments the patch version on a copy, signs it and stages the ZIP atomically. The site's startup policy must allow the new ID and signature. For digest approval, [sign and approve the exact release](QUALIFY_A_PACK.md) before starting the job. Restart the job to replace a loaded ID.
 
 A tree, chart, terminal or custom layout needs a [reviewed change in FlexServ-UI](WORKBENCH_LANGUAGE.md#add-a-custom-nativeshell-view). A pack cannot load a gallery component by putting its name in JSON. For ordinary documents, authors need no NativeShell installation or frontend build.
