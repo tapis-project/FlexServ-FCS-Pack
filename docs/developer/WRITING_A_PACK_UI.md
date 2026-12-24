@@ -67,7 +67,7 @@ See [Four additions](GATEWAY_UI.md) for editable numbers and [the field referenc
 
 ## 3. Validate and package
 
-Run commands from FlexServ-FCS-Pack on `feature/site-v6-vista`. Use the matching FlexServ-FCS binary and an adjacent [FlexServ-UI checkout](https://github.com/tapis-project/FlexServ-UI) at the revision pinned in `FlexServ/scripts/ui-revision`. See the [greeting lab](GREETING_WORKBENCH.md#check-the-manifest-with-flexserv-ui) for copyable checks against the JSON schema and the actual workbench resolver. The resolver checks references and ownership that a JSON syntax check cannot catch.
+Run commands from FlexServ-FCS-Pack on `v2/release-2.0.0`. Use the matching FlexServ-FCS binary and an adjacent [FlexServ-UI checkout](https://github.com/tapis-project/FlexServ-UI) at the revision pinned in `FlexServ/scripts/ui-revision`. See the [greeting lab](GREETING_WORKBENCH.md#check-the-manifest-with-flexserv-ui) for copyable checks against the JSON schema and the actual workbench resolver. The resolver checks references and ownership that a JSON syntax check cannot catch.
 
 Set `root` to the pack root, `FCS` to your binary and `lab` to a scratch directory outside the pack. After every change run
 

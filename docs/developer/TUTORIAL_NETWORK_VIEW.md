@@ -6,7 +6,7 @@ The [complete example](../../examples/network-view) includes the tool definition
 
 ## 1. Make an isolated copy
 
-Run each block in one shell from FlexServ-FCS-Pack on `feature/site-v6-vista`. Use Python 3 with PyYAML, jsonschema and cryptography, Node.js 24, FlexServ-UI at the revision pinned in `FlexServ/scripts/ui-revision` beside this repository and a matching FCS binary. Set `FCS` to its absolute path if necessary.
+Run each block in one shell from FlexServ-FCS-Pack on `v2/release-2.0.0`. Use Python 3 with PyYAML, jsonschema and cryptography, Node.js 24, FlexServ-UI at the revision pinned in `FlexServ/scripts/ui-revision` beside this repository and a matching FCS binary. Set `FCS` to its absolute path if necessary.
 
 ```sh
 FCS=${FCS:-"$PWD/../FlexServ-FCS/target/debug/fcs"}
@@ -97,7 +97,7 @@ Choose one signing setup. The local Gateway creates its own demo key. A separate
 
 ### Local Gateway demo
 
-Build the [connected workbench](https://github.com/tapis-project/FlexServ/blob/feature/site-v6-vista/docs/UI.md#start-a-local-job) and the tutorial-enabled FCS first. In a second shell, start the Gateway from the FlexServ checkout. Use a private, empty directory to watch for ZIPs.
+Build the [connected workbench](https://github.com/tapis-project/FlexServ/blob/v2/release-2.0.0/docs/UI.md#start-a-local-job) and the tutorial-enabled FCS first. In a second shell, start the Gateway from the FlexServ checkout. Use a private, empty directory to watch for ZIPs.
 
 ```bash
 export FLEXSERV_LOCAL_PACK_DIR=$(mktemp -d)

@@ -3,7 +3,7 @@
 See [Pack signing and verification](PACK_SIGNING.md) for diagrams of key ownership, manifest signing and FCS admission.
 
 Run [Release official FCS packs](../../.github/workflows/release.yml) on
-`feature/site-v6-vista` with the same version as Gateway and FCS. For example,
+`v2/release-2.0.0` with the same version as Gateway and FCS. For example,
 `2.0.0-alpha2` produces the immutable tag `v2.0.0-alpha2` when published.
 Build-only runs produce the signed Actions artifact `candidate`. Check
 `publish_release` to publish a fresh build or supply the ID of a successful
