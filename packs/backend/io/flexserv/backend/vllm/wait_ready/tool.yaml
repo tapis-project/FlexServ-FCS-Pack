@@ -8,7 +8,7 @@ spec:
   output: {$ref: io.flexserv.base.proc.wait_ready@2#/spec/output}
 runtime:
   visible: true
-  fanout: rank0
+  fanout: single
   idempotency: idempotent
   execution: long_running
   limits: {wall_clock: 7200s}

@@ -70,3 +70,27 @@
   flag: --speculative-algorithm
   label: Speculative decoding
   help: Use the draft strategy selected by the recipe.
+- group: cache_outside
+  flag: --enable-hierarchical-cache
+  label: Use a hierarchical cache
+  help: Keep cached tokens in host memory so that later requests can reuse them.
+- group: cache_outside
+  flag: --hicache-size
+  label: Host cache size (GB)
+  help: Set the host memory pool size directly. This value overrides the cache size ratio.
+- group: cache_outside
+  flag: --hicache-storage-backend
+  label: Cache storage backend
+  help: Choose an installed storage service for the additional cache tier.
+- group: expert_exchange
+  flag: --moe-a2a-backend
+  label: Expert communication library
+  help: Choose how ranks exchange tokens between experts on different GPUs.
+- group: expert_exchange
+  flag: --enable-eplb
+  label: Balance expert load
+  help: Distribute work more evenly across experts in a mixture of experts model.
+- group: expert_exchange
+  flag: --attn-cp-size
+  label: Context ranks for attention
+  help: Distribute attention over a long context across this many ranks.

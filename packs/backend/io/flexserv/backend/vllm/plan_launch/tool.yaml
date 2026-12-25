@@ -11,6 +11,17 @@ spec:
       allocations: {type: [array, "null"]}
       model_dir: {type: string, x-fcs-path: "@model_store"}
       recipe: {type: [string, "null"]}
+      rehearsal: {type: boolean, default: false}
+      group:
+        type: [object, "null"]
+        properties:
+          ranks:
+            type: array
+            minItems: 1
+            uniqueItems: true
+            items: {type: integer, minimum: 0}
+        required: [ranks]
+        additionalProperties: false
       choice: {type: object}
       goals: {type: object}
       layout: {type: string}
@@ -35,11 +46,13 @@ steps:
     input:
       observations: "${{params.observations}}"
       allocations: "${{default(params.allocations, null)}}"
+      group: "${{default(params.group, null)}}"
   - id: facts
     kind: call
     tool: io.flexserv.backend.planner.facts@2
     input:
       model_dir: "${{params.model_dir}}"
+      rehearsal: "${{default(params.rehearsal, false)}}"
   - id: plan
     kind: call
     tool: io.flexserv.backend.planner.launch@2
@@ -47,10 +60,12 @@ steps:
       facts: "${{steps.facts}}"
       cluster: "${{steps.resources}}"
       model_dir: "${{params.model_dir}}"
+      rehearsal: "${{default(params.rehearsal, false)}}"
       recipe: "${{default(params.recipe, null)}}"
       choice: "${{params.choice}}"
       goals: "${{params.goals}}"
       layout: "${{params.layout}}"
+      group: "${{default(params.group, null)}}"
       served_name: "${{params.served_name}}"
       draft_dirs: "${{params.draft_dirs}}"
       extra: "${{params.extra}}"

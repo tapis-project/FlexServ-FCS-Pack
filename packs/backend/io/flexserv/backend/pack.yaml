@@ -11,6 +11,7 @@ files:
   "sglang/check_options/tool.yaml": 021104822370c753170e5e73e96418daa13e5328d00c900641155bff739d5d18
   "sglang/conf/discovery.json": b6e38fe167176d884168520d09dfcf457b4f52472c8b55cd0c9e5c9b9999d6b9
   "sglang/conf/engine.yaml": 155d2ec89894e36ae10b97c961a3af8dcdc48d7959ead23705ce0b4b86383c44
+  "sglang/conf/failures.yaml": 5bf5857a214f38b8030889ec50893ead32562986e96333237b55faecf55b05f2
   "sglang/conf/index.json": 763dd66fa0e6f117f09e3452ec536e4d751c09ad64d851f723ebbb8cf483b8eb
   "sglang/conf/metrics.yaml": e2dc683c7029cde733f1c9c62cc6e798376453f5edb745aecd0dafc78ca5c669
   "sglang/conf/recipes/Amazon-FMR/Ergo-bf16.json": f5c001325243d1dca55d47fcab4a7282e9e50edc0264950e7f750982e32c19da
@@ -198,25 +199,26 @@ files:
   "sglang/conf/recipes/zai-org/GLM-5.3-BF16.json": 4f096fb4e2c69b34502e0ae53fd6f884f70ca6cfb706cfd851b5cadecd86dcb5
   "sglang/conf/recipes/zai-org/GLM-5.3-Flash.json": cb0aa23cfce86ea6f7f8d4c8ba7b6711565a21149a87ab31619cabf8fbe288bb
   "sglang/conf/recipes/zai-org/GLM-5.3.json": 5ea231e4cadf05f1ff1b0b3ed2ea54fb45e8a262ee089a7b32b8c72e523f4c78
-  "sglang/conf/settings.yaml": e88742d156d4b9af048b70c98e02abed5729605a6501d5b2557ef9992c58d89b
+  "sglang/conf/settings.yaml": e04f918643bef3c46f3d65741d21f262ca79134d34406b3b6b084d2a724ccd3f
   "sglang/conf/versions/1.0.1.json": 15284bcf41529eb4847cd78940197f933defa18fd82fdb2ad41d3fbc1f509e4e
   "sglang/observe/tool.yaml": 2ce29b4b33d12af1fe415748556ef32bae3fcb00d4ac46450a8a83acedf2a14c
-  "sglang/plan_launch/tool.yaml": 83ffa4a6b10d0fe279afad9b7195b925e0ca0f857e71c4f5049812ffcc395ab0
-  "sglang/plan_layouts/tool.yaml": 39b5ab5b8652eb77dc1f2c3808da9253398d9bb5fb4e4c2cad7c940947b53998
+  "sglang/plan_launch/tool.yaml": 72ca33b2ff3594f757312e66ea91bdecf80e32eedcd8a08f248031df3df924d0
+  "sglang/plan_layouts/tool.yaml": cdd03baf6e5495c638032157d02f37997ffdebe61b7ef3809260dfb1da762832
   "sglang/recipe_get/tool.yaml": 59bd735d7de9ffcefa804842e86bf2a653f5ffbbf84f5430f694eb7cdcac9644
   "sglang/recipes_list/tool.yaml": f3d032ad0ac50b4879471921a65519b9228b0057bf3bc9b7ab34236c0689a299
-  "sglang/reserve_ports/tool.yaml": 418b57f4ea5b9ac37ef3516c9d40b913b65d29e16bc68f735d80b27a6996c0cd
-  "sglang/start/tool.yaml": a31b03c0f3dba51bc3e27d0c6a7ba1b9b44f0a57b41b08e173968f3d27fe5e4a
+  "sglang/reserve_ports/tool.yaml": 170e5d02cb7e48415064d5f892446c8a55cf7e4c24bd0b972501d2dc64206160
+  "sglang/start/tool.yaml": 00c1ceefdd03f6fcb801a255eed941e2d7fdbd80c8a58a3206f480e4193691aa
   "sglang/status/tool.yaml": a98e118120d33424a69b608fe4ff85793a919a8e774cb6ef624c9130cb91bdc5
   "sglang/stop/tool.yaml": 4b8ee25be4776f85c382d35fc49dd91c8b515d6790239a705000969bdc03194e
   "sglang/toolset.yaml": 81f3d971b63b7e3e8611b67aa42182a885f55772bf8bfe7c89705500ed6cec83
-  "sglang/wait_ready/tool.yaml": c5d81147793bc47118a51987cddaae642cc73133430d98cd7fdb16256d9ae99b
+  "sglang/wait_ready/tool.yaml": b4c524ecb8c6567ad19e1d04a79ae87b09ae3f9a026de10198bd31e7efdb60bd
   "vllm/.skills/deploy-vllm/SKILL.md": a5b1947bbaba94cac5d6259d67e2b7857f76856681521a57238997931de83142
   "vllm/.skills/deploy-vllm/workflow.yaml": f097358b23ed8c2329ee4c65a444f597cd8b99de539c112f2e752ec80c84a5c7
   "vllm/benchmark/tool.yaml": 23cc4dab2f01a8c2d38f817cd406c1cd9be058f2206cebeb9515b80689fd8741
   "vllm/check_options/tool.yaml": 021104822370c753170e5e73e96418daa13e5328d00c900641155bff739d5d18
   "vllm/conf/discovery.json": c9ced0569a59f2ecf6c67faf8d94238766acf2eb3f779a1528609e4145122735
   "vllm/conf/engine.yaml": 6fa626216efb08f20276244c11871d174a244b80ecaa62473295fb49b5d8ae25
+  "vllm/conf/failures.yaml": 5bf5857a214f38b8030889ec50893ead32562986e96333237b55faecf55b05f2
   "vllm/conf/index.json": e8e29a7ea92e2f1540eea6216fa360a585d5275bb56b9ef78417f3c6fd357d5d
   "vllm/conf/metrics.yaml": b4694265b96f6c45a4a7256fd4e53b7db4e42b6f999c4980820195fbd9d35162
   "vllm/conf/recipes/Amazon-FMR/Ergo.json": 2b9036d8e89a44d5b8abf76d03f2e740f98beb4e7534b53260735f77678e24d1
@@ -427,16 +429,16 @@ files:
   "vllm/conf/recipes/zai-org/GLM-OCR.json": ddaab24585458b81bfd7447dc8a9a4b182f204bd73bcf1ae7646c2fc60cdca57
   "vllm/conf/recipes/zai-org/Glyph.json": 3b7f46552d75271e97e23b5f0694615a3c4f0e3191096e27f6ecec6512a922ca
   "vllm/conf/recipes/zai-org/glm-4-9b-hf.json": b07ae0ed2a771f38e58aa3166d9bf973e0c1897e61e934fe57709ada3bc84bbb
-  "vllm/conf/settings.yaml": 0016acb4d750b75310b0d04d82ba3501c2070ec2e55debfc4e501a837f9cdecd
+  "vllm/conf/settings.yaml": 01b07814751347d63e9e996e85a5ed4e64c5a4f4ba2aad05509d5068ab742894
   "vllm/conf/versions/0.36.0.json": e92e112e1556993546eba471692e29038bcfe3c7a7a47a1fe839883ccee02731
   "vllm/observe/tool.yaml": 2ce29b4b33d12af1fe415748556ef32bae3fcb00d4ac46450a8a83acedf2a14c
-  "vllm/plan_launch/tool.yaml": 83ffa4a6b10d0fe279afad9b7195b925e0ca0f857e71c4f5049812ffcc395ab0
-  "vllm/plan_layouts/tool.yaml": 39b5ab5b8652eb77dc1f2c3808da9253398d9bb5fb4e4c2cad7c940947b53998
+  "vllm/plan_launch/tool.yaml": 72ca33b2ff3594f757312e66ea91bdecf80e32eedcd8a08f248031df3df924d0
+  "vllm/plan_layouts/tool.yaml": cdd03baf6e5495c638032157d02f37997ffdebe61b7ef3809260dfb1da762832
   "vllm/recipe_get/tool.yaml": 59bd735d7de9ffcefa804842e86bf2a653f5ffbbf84f5430f694eb7cdcac9644
   "vllm/recipes_list/tool.yaml": f3d032ad0ac50b4879471921a65519b9228b0057bf3bc9b7ab34236c0689a299
-  "vllm/reserve_ports/tool.yaml": 418b57f4ea5b9ac37ef3516c9d40b913b65d29e16bc68f735d80b27a6996c0cd
-  "vllm/start/tool.yaml": 942309643aea2d52075258abb19b86d6ad7e7f8adc959691a8e397352ea3de78
+  "vllm/reserve_ports/tool.yaml": 170e5d02cb7e48415064d5f892446c8a55cf7e4c24bd0b972501d2dc64206160
+  "vllm/start/tool.yaml": fa8ba0c261bcc35413ade0a36faddfcc0bf763f7cae9b89c7c7935837943bbab
   "vllm/status/tool.yaml": a98e118120d33424a69b608fe4ff85793a919a8e774cb6ef624c9130cb91bdc5
   "vllm/stop/tool.yaml": 4b8ee25be4776f85c382d35fc49dd91c8b515d6790239a705000969bdc03194e
   "vllm/toolset.yaml": c52eab98b3e1c505a772a4418145630f8b41ef108a71dd7e3f57941e73596ed5
-  "vllm/wait_ready/tool.yaml": c5d81147793bc47118a51987cddaae642cc73133430d98cd7fdb16256d9ae99b
+  "vllm/wait_ready/tool.yaml": b4c524ecb8c6567ad19e1d04a79ae87b09ae3f9a026de10198bd31e7efdb60bd

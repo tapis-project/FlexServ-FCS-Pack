@@ -26,3 +26,25 @@ class EngineSettings(unittest.TestCase):
                     self.assertTrue(field["help"].strip())
                     for conflict in field.get("never_with", []):
                         self.assertIn(conflict, flags)
+
+    def test_cache_and_expert_groups_cover_both_engines(self):
+        expected = {
+            "vllm": {
+                "cache_outside": {"--kv-offloading-size", "--kv-offloading-backend"},
+                "expert_exchange": {"--all2all-backend", "--enable-eplb",
+                                    "--prefill-context-parallel-size", "--decode-context-parallel-size"},
+            },
+            "sglang": {
+                "cache_outside": {"--enable-hierarchical-cache", "--hicache-size",
+                                  "--hicache-storage-backend"},
+                "expert_exchange": {"--moe-a2a-backend", "--enable-eplb", "--attn-cp-size"},
+            },
+        }
+        for engine, groups in expected.items():
+            settings = yaml.safe_load((PACK / engine / "conf/settings.yaml").read_bytes())
+            for group, required in groups.items():
+                flags = {field["flag"] for field in settings if field["group"] == group}
+                self.assertEqual(required, flags, engine)
+            if engine == "vllm":
+                size = next(field for field in settings if field["flag"] == "--kv-offloading-size")
+                self.assertIn("--kv-transfer-config", size["never_with"])
