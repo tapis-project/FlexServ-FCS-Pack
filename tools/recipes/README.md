@@ -14,8 +14,8 @@ are ignored. Only the archived source files are read. The SGLang command
 renderer runs with Node's read-only permissions in a temporary directory.
 Never run cookbook commands, setup scripts or model code to regenerate data.
 
-Until the tool migration, `generated/` stages the pack separately from the
-release inventory. The matching model index is `engine_model_index.json`.
+The pack is in `packs/backend`. Its matching schema 2 discovery
+index is `packs/model/io/flexserv/model/catalog/conf/engine_model_index.json`.
 Discovery includes media and example-only entries. Only schema 3 recipes
 in each engine's `conf/recipes/` contain launch settings. An entry in
 discovery alone does not imply the engine can launch it.

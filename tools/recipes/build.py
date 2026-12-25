@@ -11,14 +11,14 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
-from scripts.build_model_engine_index import discovery
-from scripts.vllm_recipe_catalog import UniqueLoader
+from scripts.build_model_engine_index import discovery, CONFIG_PATH
+from tools.recipes.vllm_source import UniqueLoader, json_value
 from tools.recipes import sources, vocabulary, vllm_recipes, sglang_recipes, versions
 from tools.recipes.coverage import Coverage
 from tools.recipes.recipe import Recipe, encode, to_json
 
 HERE = Path(__file__).resolve().parent
-PACK = HERE / "generated/io/flexserv/backend"
+PACK = ROOT / "packs/backend/io/flexserv/backend"
 
 
 def engine_files(recipes: list[Recipe], pin: dict, coverage: Coverage) -> dict[Path, bytes]:
@@ -65,7 +65,7 @@ def generate(args: argparse.Namespace) -> dict[Path, bytes]:
     ):
         if not name.endswith(".yaml"):
             continue
-        document = yaml.load(data, Loader=UniqueLoader)
+        document = json_value(yaml.load(data, Loader=UniqueLoader))
         recipe = vllm_recipes.convert(document, name, words, coverage)
         documents[recipe.id] = document
         recipe.source["sha256"] = hashlib.sha256(data).hexdigest()
@@ -86,7 +86,7 @@ def generate(args: argparse.Namespace) -> dict[Path, bytes]:
     for engine, detail in details.items():
         outputs[PACK / engine / "conf/discovery.json"] = encode(detail)
     print("Discovery", catalog["counts"])
-    outputs[HERE / "engine_model_index.json"] = (
+    outputs[(ROOT / CONFIG_PATH).with_name("engine_model_index.json")] = (
         json.dumps(catalog, ensure_ascii=False, indent=2) + "\n"
     ).encode()
     outputs[HERE / "coverage.json"] = encode(reports)
@@ -111,10 +111,11 @@ def main(argv: list[str]) -> int:
             path.write_bytes(data)
     from scripts.package_pack import refresh, check
 
-    if args.check:
-        check(HERE / "generated")
-    else:
-        refresh(HERE / "generated")
+    for root in (ROOT / "packs/backend",ROOT / "packs/model"):
+        if args.check:
+            check(root)
+        else:
+            refresh(root)
     for path in sorted(stale):
         print("Stale recipe asset:", path.relative_to(ROOT), file=sys.stderr)
     return int(bool(stale))

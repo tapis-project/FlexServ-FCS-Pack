@@ -11,7 +11,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location('recipe_catalog', ROOT / 'scripts/vllm_recipe_catalog.py')
+spec = importlib.util.spec_from_file_location('recipe_catalog', ROOT / 'tools/recipes/vllm_source.py')
 catalog = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(catalog)
 

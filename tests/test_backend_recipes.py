@@ -12,7 +12,7 @@ from tools.recipes.versions import unknown_options
 from scripts.vllm_args import parser_spec
 
 ROOT = Path(__file__).resolve().parents[1]
-PACK = ROOT / "tools/recipes/generated/io/flexserv/backend"
+PACK = ROOT / "packs/backend/io/flexserv/backend"
 
 
 class Recipes(unittest.TestCase):
@@ -82,7 +82,7 @@ class Recipes(unittest.TestCase):
         self.assertTrue(any(name.startswith("meta-models/Muse-Glimmer-30B-GGUF/") for name in entries))
 
     def test_discovery_contains_the_pinned_union_and_every_reference(self):
-        catalog = json.loads((ROOT / "tools/recipes/engine_model_index.json").read_bytes())
+        catalog = json.loads((ROOT / "packs/model/io/flexserv/model/catalog/conf/engine_model_index.json").read_bytes())
         self.assertEqual(catalog["counts"], {"models": 380, "vllm": 208, "sglang": 326, "both": 154})
         for engine in ("vllm", "sglang"):
             data = json.loads((PACK / engine / "conf/discovery.json").read_bytes())

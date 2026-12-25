@@ -12,7 +12,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = Path("packs/model/io/flexserv/model/catalog/conf/model_catalog_config.json")
 ENGINE_ASSETS = {
-    engine: Path(f"packs/{engine}/io/flexserv/backend/{engine}/recipes/conf/recipes.json")
+    engine: Path(f"packs/backend/io/flexserv/backend/{engine}/conf/discovery.json")
     for engine in ("vllm", "sglang")
 }
 DISCOVERY_SCHEMA = 2

@@ -18,7 +18,7 @@ Commands run from the FlexServ-FCS-Pack repository root unless stated otherwise.
 | [Release publication](RELEASES.md) | Build and verify the versioned release assets. |
 | [Writing a pack's UI](WRITING_A_PACK_UI.md) | Build, validate and test a NativeShell document. |
 | [Tutorial: a network view of the cluster](TUTORIAL_NETWORK_VIEW.md) | Package the existing network tools with two NativeShell actions and verify the ZIP. |
-| [Recipe browser projection](../../tools/io.flexserv.backend.vllm.recipes/PLANNING.md) | Build and verify the vLLM model and hardware indexes. |
+| [Recipe generator](../../tools/recipes/README.md) | Build the backend recipes and model discovery index. |
 
 The [user guide](../user_guide/README.md) covers loading and operation. Tool
 implementation details are in the [FCS developer guide](https://github.com/tapis-project/FlexServ-FCS/blob/v2/release-2.0.0/docs/developer/README.md).

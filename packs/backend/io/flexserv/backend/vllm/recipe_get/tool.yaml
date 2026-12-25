@@ -1,0 +1,18 @@
+apiVersion: fcs.flexserv.tacc/v2
+kind: Tool
+metadata:
+  version: 2.0.0
+  description: Resolve a recipe by name or checkpoint.
+spec:
+  input: {$ref: io.flexserv.backend.planner.recipe@2#/spec/input}
+  output: {$ref: io.flexserv.backend.planner.recipe@2#/spec/output}
+runtime:
+  visible: true
+  fanout: rank0
+  idempotency: idempotent
+steps:
+  - id: result
+    kind: call
+    tool: io.flexserv.backend.planner.recipe@2
+    input: "${{params}}"
+result: "${{steps.result}}"

@@ -1,0 +1,17 @@
+apiVersion: fcs.flexserv.tacc/v2
+kind: Tool
+metadata:
+  version: 2.0.0
+  description: Read the state of one supervised process.
+spec:
+  input: {$ref: io.flexserv.base.proc.status@2#/spec/input}
+  output: {$ref: io.flexserv.base.proc.status@2#/spec/output}
+runtime:
+  visible: true
+  idempotency: idempotent
+steps:
+  - id: result
+    kind: call
+    tool: io.flexserv.base.proc.status@2
+    input: "${{params}}"
+result: "${{steps.result}}"

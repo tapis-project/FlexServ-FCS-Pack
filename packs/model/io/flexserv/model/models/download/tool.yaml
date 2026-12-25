@@ -19,19 +19,19 @@ runtime:
 steps:
 - id: runtime
   kind: call
-  tool: io.flexserv.backend.vllm.ops.hf_runtime_inspect@2
+  tool: io.flexserv.model.hf_ops.hf_runtime_inspect@2
   input:
     profile: shared_hf
     input: {}
 - id: model
   kind: call
-  tool: io.flexserv.backend.vllm.ops.model_resolve@2
+  tool: io.flexserv.model.hf_ops.model_resolve@2
   input:
     profile: shared_hf
     input: ${{params}}
 - id: preflight
   kind: call
-  tool: io.flexserv.backend.vllm.ops.hf_collective_preflight@2
+  tool: io.flexserv.model.hf_ops.hf_collective_preflight@2
   input:
     profile: shared_hf
     input:
@@ -39,7 +39,7 @@ steps:
       runtime: ${{steps.runtime}}
 - id: transfer
   kind: call
-  tool: io.flexserv.backend.vllm.ops.hf_collective_transfer@2
+  tool: io.flexserv.model.hf_ops.hf_collective_transfer@2
   input:
     profile: shared_hf
     input:
@@ -47,7 +47,7 @@ steps:
         collective_ref: ${{steps.preflight.collective_ref}}
 - id: checkpoint
   kind: call
-  tool: io.flexserv.backend.vllm.ops.hf_collective_finalize@2
+  tool: io.flexserv.model.hf_ops.hf_collective_finalize@2
   input:
     profile: shared_hf
     input:

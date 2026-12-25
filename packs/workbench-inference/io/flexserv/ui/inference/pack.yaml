@@ -4,8 +4,8 @@ id: io.flexserv.ui.inference
 version: 2.0.0
 publisher: TACC
 files:
-  ".skills/gateway-ui/SKILL.md": db439dd67dc1e91ac3517c83103b0a79a42ebb1e6dc2873db9bc37235e118543
-  ".skills/gateway-ui/workbench.json": bba2b2d58c64fd02e69340beb88acaffb4faeecac5445d2a368cf8976d525230
+  ".skills/gateway-ui/SKILL.md": f698b794f617ba9c30b79f0c8ed519b40ea3b9404cac98b7597ac5d3c7439b6b
+  ".skills/gateway-ui/workbench.json": 5344fe2ea4ddd0e6f84e808d3ea2fca88270a88253a911486f0bd6061b718cb3
   "catalog/toolset.yaml": 2ad644ca7161a1c079a8098b950996b26d778ed07d90d4170dc97432729488b9
   "catalog/views/tool.yaml": df83ba83e08df81eb0a3f2da84ecdacf39fcb93de26f5536582c1af6a22ce7a6
-  "catalog/views/views.json": 4a8ef8201130505088f879919e56d07e4cfabb9f24fe09cd53d8c4dede80b0e7
+  "catalog/views/views.json": 5134bf71659cbc7df5f620c201353c0a498b3db4e37703689b0f49336d888216

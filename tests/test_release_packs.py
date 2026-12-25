@@ -23,8 +23,7 @@ spec.loader.exec_module(release)
 NAMESPACES = {
     'model': 'io/flexserv/model',
     'tapis': 'io/tapis',
-    'sglang': 'io/flexserv/backend/sglang',
-    'vllm': 'io/flexserv/backend/vllm',
+    'backend': 'io/flexserv/backend',
     'workbench-cluster': 'io/flexserv/ui/cluster',
     'workbench-inference': 'io/flexserv/ui/inference',
     'workbench-tools': 'io/flexserv/ui/tools',
@@ -38,14 +37,15 @@ def tool_ids(root):
 
 class ReleasePacks(unittest.TestCase):
     def test_recipe_index_provenance_is_portable(self):
-        index = PACKS / 'vllm' / NAMESPACES['vllm'] / 'deploy/recipe_index/conf'
-        arch_map = ROOT / 'tools/io.flexserv.backend.vllm.recipes/arch-map.yaml'
-        hardware = json.loads((index / 'hardware.json').read_bytes())['source']
-        models = json.loads((index / 'vllm/index.json').read_bytes())['source']
-        self.assertEqual(hardware, models)
-        self.assertNotIn('repository_root', hardware)
-        self.assertRegex(hardware['commit'], '^[0-9a-f]{40}$')
-        self.assertEqual(hardware['arch_map_sha256'], hashlib.sha256(arch_map.read_bytes()).hexdigest())
+        root = PACKS / 'backend' / NAMESPACES['backend']
+        sources = yaml.safe_load((ROOT / 'tools/recipes/sources.yaml').read_bytes())
+        vocabulary = yaml.safe_load((ROOT / 'tools/recipes/vocabulary.yaml').read_bytes())
+        self.assertEqual(json.loads((root / 'conf/hardware.json').read_bytes()), vocabulary['hardware'])
+        for engine, pin in sources.items():
+            source = json.loads((root / engine / 'conf/index.json').read_bytes())['source']
+            self.assertNotIn('repository_root', source)
+            self.assertRegex(source['commit'], '^[0-9a-f]{40}$')
+            self.assertEqual(source['commit'], pin['commit'])
 
     def test_catalog_is_exactly_the_release_namespaces(self):
         expected = set((ROOT / 'tests/catalog-tools.txt').read_text().split())
@@ -119,7 +119,7 @@ class ReleasePacks(unittest.TestCase):
                     self.assertCountEqual(bundle.namelist(), [prefix + name for name in
                                                               ['pack.yaml', 'pack.sig', *manifest['files']]])
                     self.assertNotIn('ui', manifest)
-                    if manifest['id'] in ('io.tapis', 'io.flexserv.backend.sglang'):
+                    if manifest['id'] in ('io.tapis', 'io.flexserv.backend'):
                         self.assertFalse(any(name.startswith('.skills/gateway-ui/') for name in manifest['files']))
                         continue
                     for leaf in ('SKILL.md', 'workbench.json'):
@@ -155,8 +155,14 @@ class ReleasePacks(unittest.TestCase):
         self.assertNotIn('fanout', download['runtime'])
         self.assertEqual(download['runtime']['execution'], 'long_running')
         callees = [step['tool'] for step in download['steps']]
-        self.assertTrue(all(callee.startswith('io.flexserv.backend.vllm.ops.') for callee in callees),
-                        callees)
+        expected = ('hf_runtime_inspect', 'model_resolve', 'hf_collective_preflight',
+                    'hf_collective_transfer', 'hf_collective_finalize')
+        self.assertEqual(callees, [f'io.flexserv.model.hf_ops.{name}@2' for name in expected])
+        for step in download['steps']:
+            self.assertEqual(step['input']['profile'], 'shared_hf')
+        for step in download['steps'][-2:]:
+            self.assertEqual(step['input']['input']['collective']['collective_ref'],
+                             '${{steps.preflight.collective_ref}}')
 
     def test_no_tool_uses_a_removed_fanout_and_every_rank_tools_are_known(self):
         every_rank = set()
@@ -165,12 +171,12 @@ class ReleasePacks(unittest.TestCase):
             self.assertNotIn(runtime.get('fanout'), ('per_rank', 'ranks'), path)
             if runtime.get('distribute') == 'all':
                 every_rank.add(path.parent.name)
-        self.assertEqual(every_rank, {'observe_rank', 'start_rank', 'dummy_roles',
+        self.assertEqual(every_rank, {'observe', 'start',
                                      'download_shard', 'download'})
 
     def test_start_rank_gives_each_named_rank_its_own_launch(self):
         tool = yaml.safe_load(
-            (PACKS / 'vllm' / NAMESPACES['vllm'] / 'deploy/start_rank/tool.yaml').read_text())
+            (PACKS / 'backend' / NAMESPACES['backend'] / 'vllm/start/tool.yaml').read_text())
         self.assertEqual(tool['runtime']['world'], 'fixed')
         self.assertEqual(tool['roles'], {'launch': 'params.targets.exists(t, fcs.rank in t.ranks)'})
         self.assertEqual([step['tool'] for step in tool['steps']],
@@ -178,18 +184,18 @@ class ReleasePacks(unittest.TestCase):
         launch = tool['spec']['input']['properties']['targets']['items']['properties']['input']
         self.assertEqual(launch['properties']['program'], {'const': 'vllm'})
 
-    def test_cpu_dummy_tool_has_two_roles_and_a_workflow(self):
-        directory = PACKS / 'vllm' / NAMESPACES['vllm']
-        tool = yaml.safe_load((directory / 'deploy/dummy_roles/tool.yaml').read_text())
-        self.assertEqual(tool['runtime']['distribute'], 'all')
-        self.assertEqual(list(tool['roles']), ['api', 'worker'])
-        self.assertEqual(set(tool['by_role']), {'api', 'worker'})
-        workflow = yaml.safe_load((directory / '.skills/dummy-roles/workflow.yaml').read_text())
-        self.assertEqual([step['call'] for step in workflow['steps']],
-                         ['deploy.observe_rank@2', 'deploy.dummy_roles@2'])
+    def test_each_workflow_launches_with_the_reviewed_targets(self):
+        root = PACKS / 'backend' / NAMESPACES['backend']
+        for engine in ('vllm','sglang'):
+            workflow = root / engine / '.skills' / ('deploy-'+engine) / 'workflow.yaml'
+            steps = yaml.safe_load(workflow.read_text())['steps']
+            self.assertEqual(steps[-2]['call'], engine+'.start@2')
+            self.assertEqual(steps[-2]['with'], {'targets':'${{steps.plan.out.targets}}'})
+            self.assertEqual(steps[-1]['call'], engine+'.wait_ready@2')
+            self.assertEqual(steps[-1]['targets'], [{'ranks':[0]}])
 
     def test_deployment_workflow_allocation_example_and_invalid_inputs(self):
-        workflow = PACKS / 'vllm' / NAMESPACES['vllm'] / '.skills/deploy-vllm/workflow.yaml'
+        workflow = PACKS / 'backend' / NAMESPACES['backend'] / 'vllm/.skills/deploy-vllm/workflow.yaml'
         schema = yaml.safe_load(workflow.read_text())['inputs']['allocations']
         validator = Draft202012Validator(schema)
         guide = (ROOT / 'docs/user_guide/VLLM.md').read_text()

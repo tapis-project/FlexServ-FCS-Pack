@@ -1,5 +1,7 @@
 {
   "views": [
+    "Recipe Browser",
+    "Deploy a model",
     "Backends",
     "Chat",
     "API Console",

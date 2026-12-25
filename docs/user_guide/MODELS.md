@@ -6,13 +6,11 @@ The model pack publishes the `download-model` skill for FAE. It takes a Hugging 
 
 Gateway reads the catalog when an FCS rank is ready. Call
 `io.flexserv.model.catalog.search` for paginated IDs and engine references. Use
-`io.flexserv.model.catalog.get` for one model. Browse parsed recipe details by
-calling `io.flexserv.backend.vllm.recipes.get` or
-`io.flexserv.backend.sglang.recipes.get` with the referenced model ID. Each
-engine exposes `recipes.list` for paginated browsing. The response identifies
-the signed pack version and digest used for that query. The catalog is
-available with the model pack alone. Load the relevant engine pack on the rank
-for recipe detail. The SGLang release exposes browsing tools.
+`io.flexserv.model.catalog.get` for one model. For launchable recipes, call
+`io.flexserv.backend.vllm.recipe_get` or `io.flexserv.backend.sglang.recipe_get`
+with a recipe ID or checkpoint. Each toolset also exposes `recipes_list`.
+The signed model catalog works independently of the backend pack and may
+include models with examples but no matching launch recipe.
 
 ## Copy between model pools
 

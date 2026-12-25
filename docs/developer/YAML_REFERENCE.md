@@ -17,7 +17,7 @@ This chapter covers `apiVersion: fcs.flexserv.tacc/v2`. Keys are case sensitive.
 | `metadata.description` | Required string | Explain the operation and what the caller receives. This text is published to clients. |
 | `metadata.labels` | Optional map, default `{}` | String keys and string values for descriptive metadata. Quote values such as `"true"` that YAML might coerce. |
 
-For example, vLLM ships version 2 of `start_rank` inside version 2 of its `deploy` toolset. A caller pins the **tool's** major version. [Tool](../../packs/vllm/io/flexserv/backend/vllm/deploy/start_rank/tool.yaml) · [Toolset](../../packs/vllm/io/flexserv/backend/vllm/deploy/toolset.yaml)
+For example, the backend pack ships version 2 of `start` inside version 2 of its `vllm` toolset. A caller pins the **tool's** major version. [Tool](../../packs/backend/io/flexserv/backend/vllm/start/tool.yaml) · [Toolset](../../packs/backend/io/flexserv/backend/vllm/toolset.yaml)
 
 ## Optional `settings.yaml`
 

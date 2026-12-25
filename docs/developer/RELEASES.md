@@ -56,7 +56,7 @@ approved release. Start a new job to change startup packs or trust.
 ## Verify the shipped UI
 
 A [NativeShell document](WRITING_A_PACK_UI.md) is optional. Tool-only packs
-such as Tapis and SGLang need no UI files. When a pack declares a
+such as Tapis and the backend pack need no UI files. When a pack declares a
 `gateway-ui` skill, the signed inventory must cover both files.
 For example, `model-pack.zip` contains
 `io/flexserv/model/.skills/gateway-ui/SKILL.md` and the adjacent

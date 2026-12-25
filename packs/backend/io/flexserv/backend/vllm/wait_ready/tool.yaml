@@ -1,0 +1,20 @@
+apiVersion: fcs.flexserv.tacc/v2
+kind: Tool
+metadata:
+  version: 2.0.0
+  description: Wait until the supervised head answers its health probe.
+spec:
+  input: {$ref: io.flexserv.base.proc.wait_ready@2#/spec/input}
+  output: {$ref: io.flexserv.base.proc.wait_ready@2#/spec/output}
+runtime:
+  visible: true
+  fanout: rank0
+  idempotency: idempotent
+  execution: long_running
+  limits: {wall_clock: 7200s}
+steps:
+  - id: result
+    kind: call
+    tool: io.flexserv.base.proc.wait_ready@2
+    input: "${{params}}"
+result: "${{steps.result}}"

@@ -16,14 +16,14 @@ from zipfile import ZipFile
 
 import yaml
 
-from package_pack import PACK_FILE, archive_name, check, namespace_dir, package, released_extras
+from package_pack import PACK_FILE, archive_name, check, namespace_dir, package, refresh, released_extras
 
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 FIXTURE_SITE = REPOSITORY / "tests/fixtures/qualification-site"
 WORKBENCH_PACKS = ("cluster", "inference", "tools")
-PACK_ROOTS = ("model", "sglang", "tapis", "vllm", *("workbench-" + group for group in WORKBENCH_PACKS))
-MODEL = "Qwen/Qwen3-4B"
+PACK_ROOTS = ("model", "backend", "tapis", *("workbench-" + group for group in WORKBENCH_PACKS))
+MODEL = "Qwen/Qwen3.8-27B"
 
 
 def released(archives, name):
@@ -46,6 +46,18 @@ def pack_tool_ids(fcs, paths):
     return {tool["id"] for tool in tools if "pack" in tool["source"]}
 
 
+def reject_cross_engine_workflow(fcs, backend, temp):
+    """Refresh the altered inventory so scope is the only invalid property."""
+    root = temp / "wrong-engine"
+    shutil.copytree(backend, root)
+    workflow = root / "io/flexserv/backend/vllm/.skills/deploy-vllm/workflow.yaml"
+    workflow.write_text(workflow.read_text().replace("vllm.observe@2", "sglang.observe@2", 1))
+    refresh(root)
+    result = subprocess.run([str(fcs), "pack", "lint", str(root)], capture_output=True, text=True)
+    if not result.returncode or "outside the visible scope" not in result.stderr:
+        raise ValueError(f"FCS did not reject a cross-engine workflow for its scope. {result.stderr}")
+
+
 def qualify(fcs, roots, temp):
     archives = []
     digests = []
@@ -64,7 +76,7 @@ def qualify(fcs, roots, temp):
             if yaml.safe_load(path.read_bytes()).get("metadata")
         })
     by_root = {root.name: index for index, root in enumerate(roots)}
-    model_engine_pairs = ([by_root["model"], by_root[engine]] for engine in ("sglang", "vllm"))
+    model_engine_pairs = ([by_root["model"], by_root["backend"]],)
     for indexes in (range(len(roots)), *([i] for i in range(len(roots))), *model_engine_pairs):
         pins = [digests[i] for i in indexes]
         tools = set().union(*(expected[i] for i in indexes))
@@ -134,12 +146,12 @@ def call_signed_archives(fcs, archives, site, temp):
     live_site.write_text(yaml.safe_dump(local))
     actor = "pack-qualification"
     put = "io.tapis.artifacts.put"
-    observe = "io.flexserv.backend.vllm.deploy.observe_rank"
+    observe = "io.flexserv.backend.vllm.observe"
     config = "io.flexserv.model.catalog.config"
     search = "io.flexserv.model.catalog.search"
-    sglang_list = "io.flexserv.backend.sglang.recipes.list"
-    sglang_get = "io.flexserv.backend.sglang.recipes.get"
-    vllm_get = "io.flexserv.backend.vllm.recipes.get"
+    sglang_list = "io.flexserv.backend.sglang.recipes_list"
+    sglang_get = "io.flexserv.backend.sglang.recipe_get"
+    vllm_get = "io.flexserv.backend.vllm.recipe_get"
     policy = temp / "local-policy.yaml"
     policy.write_text(yaml.safe_dump({
         "apiVersion": "fcs.flexserv.tacc/v2",
@@ -151,12 +163,12 @@ def call_signed_archives(fcs, archives, site, temp):
     payload = b"signed Tapis ZIP qualification\n"
     cases = [
         (released(archives, "tapis"), put, {"base64": base64.b64encode(payload).decode()}),
-        (released(archives, "vllm"), observe, {}),
+        (released(archives, "backend"), observe, {}),
         (released(archives, "model"), config, {}),
         (released(archives, "model"), search, {"models": [MODEL], "limit": 1}),
-        (released(archives, "sglang"), sglang_list, {"query": "Qwen/Qwen3", "limit": 1}),
-        (released(archives, "sglang"), sglang_get, {"model": MODEL}),
-        (released(archives, "vllm"), vllm_get, {"model": MODEL}),
+        (released(archives, "backend"), sglang_list, {"query": "Qwen/Qwen3", "limit": 1}),
+        (released(archives, "backend"), sglang_get, {"recipe": MODEL}),
+        (released(archives, "backend"), vllm_get, {"recipe": MODEL}),
     ]
 
     workbench_tools = {}
@@ -211,12 +223,14 @@ def call_signed_archives(fcs, archives, site, temp):
             if name == sglang_list and (len(result["items"]) != 1 or result["next_cursor"] != 1):
                 raise ValueError("SGLang recipe query did not paginate")
             if name in (sglang_get, vllm_get):
-                asset = owner.replace(".", "/") + "/recipes/conf/recipes.json"
+                engine = name.split(".")[-2]
+                asset = owner.replace(".", "/") + f"/{engine}/conf/index.json"
                 with ZipFile(archive) as payload:
                     commit = json.loads(payload.read(asset))["source"]["commit"]
-                if (result["model_id"] != MODEL or not result["model"]["recipes"]
-                        or result.get("source_commit") != commit
-                        or not all("source" in recipe and "variants" in recipe for recipe in result["model"]["recipes"])):
+                recipe = result["recipe"]
+                if (recipe["id"] != MODEL or recipe["engine"] != engine or not recipe["rows"]
+                        or result.get("source_commit") != commit or not recipe["source"]
+                        or not recipe["variants"] or result["matches"] != [MODEL]):
                     raise ValueError(f"{name} lost recipe details or upstream provenance")
         print(f"{archive.name}: {name} passed authenticated MCP")
         if archive not in rejection_checked:
@@ -228,20 +242,20 @@ def call_signed_archives(fcs, archives, site, temp):
                 raise ValueError(f"{name} did not reject the signed archive under the other publisher key")
             rejection_checked.add(archive)
             print(f"{archive.name}: rejected unknown bearer and publisher")
-    missing = call(released(archives, "model"), sglang_get, {"model": MODEL}, live_site, token)
+    missing = call(released(archives, "model"), sglang_get, {"recipe": MODEL}, live_site, token)
     if missing.returncode == 0 or "Unknown" not in missing.stderr:
         raise ValueError("Model-only pack unexpectedly served a parsed engine recipe")
     native = call(released(archives, "model"), "io.flexserv.model.assets.query", {}, live_site, token)
     if native.returncode == 0:
         raise ValueError("Public MCP called the internal pack asset reader directly")
-    second_page = call(released(archives, "sglang"), sglang_list,
+    second_page = call(released(archives, "backend"), sglang_list,
                        {"query": "Qwen/Qwen3", "limit": 1, "cursor": 1}, live_site, token)
     if second_page.returncode or not json.loads(second_page.stdout)["items"]:
         raise ValueError("SGLang next cursor did not lead to another recipe row")
-    unknown_model = call(released(archives, "sglang"), sglang_get,
-                         {"model": "example/unknown-model"}, live_site, token)
-    if unknown_model.returncode or json.loads(unknown_model.stdout)["model"] is not None:
-        raise ValueError("SGLang recipe lookup did not return null for an unknown model")
+    unknown_model = call(released(archives, "backend"), sglang_get,
+                         {"recipe": "example/unknown-model"}, live_site, token)
+    if not unknown_model.returncode or "no recipe" not in unknown_model.stderr:
+        raise ValueError("SGLang recipe lookup did not reject an unknown model with a clear reason")
     signed = released(archives, "model")
     corrupted = temp / ("altered-" + signed.name)
     asset = "io/flexserv/model/catalog/conf/engine_model_index.json"
@@ -339,8 +353,8 @@ def qualify_signed(fcs, roots, archives, publisher_key, temp, export_contracts=N
             not {"id", "version", "input", "output"} <= t.keys() for t in tools):
         raise ValueError("Missing typed release contracts")
     by_name = {tool["id"]: tool for tool in tools}
-    for planner in ("resources", "strategies", "compose"):
-        tool = by_name[f"io.flexserv.backend.vllm.plan.{planner}"]
+    for planner in ("resources", "layouts", "options"):
+        tool = by_name[f"io.flexserv.backend.planner.{planner}"]
         if tool["requires"]:
             raise ValueError(f"{tool['id']} requires primitive authority: {tool['requires']}")
     if export_contracts:
@@ -411,6 +425,7 @@ def main():
         temp = Path(directory).resolve()
         fcs = args.fcs.resolve()
         qualify(fcs, roots, temp)
+        reject_cross_engine_workflow(fcs, args.source / "backend", temp)
         archives, publisher_key = args.signed_archives, args.publisher_key
         if not archives:
             key, publisher_key = test_signer()

@@ -80,8 +80,8 @@ Use `document` for a new pack. The table lists specialized views already built i
 | `cluster` | `io.flexserv.ui.cluster` | left | Rank and node inventory, links to topology and node detail. |
 | `metrics` | `io.flexserv.ui.cluster` | right | Metrics inspector for selected ranks. |
 | `terminal` | `io.flexserv.ui.cluster` | bottom | Terminal sessions for available nodes. |
-| `recipes` | `io.flexserv.backend.vllm` | center | Recipe Browser. |
-| `launcher` | `io.flexserv.backend.vllm` | center | vLLM configuration and launch controls. |
+| `recipes` | `io.flexserv.ui.inference` | center | Recipe Browser. |
+| `launcher` | `io.flexserv.ui.inference` | center | vLLM and SGLang configuration and launch controls. |
 | `backends` | `io.flexserv.ui.inference` | center | Backend inventory, instance details and routing. |
 | `chat` | `io.flexserv.ui.inference` | center | Chat playground for the configured inference route. |
 | `api` | `io.flexserv.ui.inference` | center | API Console and API documentation links. |
