@@ -1,0 +1,72 @@
+- group: context
+  flag: --context-length
+  label: Context length
+  help: Count both prompt and response tokens. A longer context needs more cache memory.
+- group: context
+  flag: --max-running-requests
+  label: Concurrent requests
+  help: A larger batch can improve throughput. Extra requests wait in the queue.
+- group: context
+  flag: --chunked-prefill-size
+  label: Prompt chunk size
+  help: Smaller batches leave more room for active responses.
+- group: context
+  flag: --enable-mixed-chunk
+  label: Mix prompts and responses
+  help: Let shorter requests progress while processing long prompts.
+- group: context
+  flag: --schedule-policy
+  label: Scheduling policy
+  help: Choose the order in which queued requests enter a batch.
+- group: cache
+  flag: --mem-fraction-static
+  label: Static GPU memory fraction
+  help: Reserve memory for weights and the token cache.
+- group: cache
+  flag: --kv-cache-dtype
+  label: Cache precision
+  help: Reduced precision can fit more tokens on a GPU.
+- group: cache
+  flag: --disable-radix-cache
+  label: Disable prefix reuse
+  help: Repeated prompts can reuse previously calculated tokens.
+- group: loading
+  flag: --load-format
+  label: Checkpoint format
+  help: Select a reader compatible with the model files.
+- group: loading
+  flag: --dtype
+  label: Computation precision
+  help: Use a precision supported by the GPU and the model.
+- group: loading
+  flag: --quantization
+  label: Weight quantization
+  help: Match the quantization used by the checkpoint.
+- group: tools
+  flag: --tool-call-parser
+  label: Tool call parser
+  help: Use the parser recommended for the model’s tool syntax.
+- group: tools
+  flag: --reasoning-parser
+  label: Reasoning parser
+  help: Choose how to separate reasoning from the final answer.
+- group: tools
+  flag: --chat-template
+  label: Chat template
+  help: Use the message format expected by the model.
+- group: lora
+  flag: --enable-lora
+  label: Enable adapters
+  help: Allow low-rank adapters to modify the base model.
+- group: lora
+  flag: --lora-paths
+  label: Adapter locations
+  help: Use local adapters compatible with this checkpoint.
+- group: lora
+  flag: --max-lora-rank
+  label: Maximum adapter rank
+  help: Allow enough rank for the largest requested adapter.
+- group: speculative
+  flag: --speculative-algorithm
+  label: Speculative decoding
+  help: Use the draft strategy selected by the recipe.

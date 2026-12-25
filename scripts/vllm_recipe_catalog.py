@@ -26,11 +26,19 @@ MAX_FILES = 10000
 MAX_CATALOG_BYTES = 128 * 1024 * 1024
 
 
-class UniqueLoader(yaml.SafeLoader):
+class UniqueLoader(getattr(yaml, "CSafeLoader", yaml.SafeLoader)):
     """Reject duplicate keys rather than silently changing recipe meaning."""
 
 
 def construct_mapping(loader, node, deep=False):
+    # YAML merge keys may supply defaults, overridden by explicit values.
+    # Check duplicate explicit keys before expansion introduces valid repeats.
+    if any(k.tag == "tag:yaml.org,2002:merge" for k, _ in node.value):
+        keys = [k.value for k, _ in node.value]
+        if len(keys) != len(set(keys)):
+            raise ValueError("duplicate YAML key in a merged mapping")
+        loader.flatten_mapping(node)
+        return yaml.SafeLoader.construct_mapping(loader, node, deep=deep)
     result = {}
     for key_node, value_node in node.value:
         key = loader.construct_object(key_node, deep=deep)

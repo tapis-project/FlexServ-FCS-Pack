@@ -1,0 +1,6 @@
+vllm:
+  commit: 770a0d5eab903ce8c34f7fd24334cb190dabae94
+  version: 0.36.0
+sglang:
+  commit: 48602b700b00aab999a28a1925c8012bec4c604a
+  version: 1.0.1

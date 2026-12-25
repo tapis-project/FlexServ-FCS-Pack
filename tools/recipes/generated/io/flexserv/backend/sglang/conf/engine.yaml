@@ -1,0 +1,31 @@
+schema_version: 1
+engine: sglang
+program: sglang
+args: [serve]
+model_option: --model-path
+layouts:
+  tp:
+    options: {--tp-size: tp}
+  tp_pp:
+    options: {--tp-size: tp, --pp-size: pp}
+  tp_ep:
+    options: {--tp-size: tp, --ep-size: expert_width}
+  adp_ep:
+    options: {--tp-size: tp, --attn-dp-size: attention_dp, --ep-size: expert_width}
+    master_ports: 7
+across:
+  options: {--nnodes: nodes, --node-rank: node_rank, --dist-init-addr: master_address}
+split_env: SGLANG_PP_LAYER_PARTITION
+exclusive: [[dp, attention_dp]]
+managed_options: [--host, --port, --dp-size, --enable-dp-attention, --base-gpu-id, --gpu-id-step]
+managed_env: [CUDA_VISIBLE_DEVICES, ROCR_VISIBLE_DEVICES, HF_HUB_OFFLINE, TRANSFORMERS_OFFLINE, SGLANG_PP_LAYER_PARTITION, NCCL_IB_HCA, PYTHONPATH]
+interface_env: [NCCL_SOCKET_IFNAME, GLOO_SOCKET_IFNAME]
+visible_gpus: {nvidia: CUDA_VISIBLE_DEVICES, amd: ROCR_VISIBLE_DEVICES}
+host_option: --host
+port_option: --port
+context_option: --context-length
+served_name_option: --served-model-name
+remote_code_flag: --trust-remote-code
+always_flags: [--enable-metrics]
+draft_model: {option: --speculative-draft-model-path}
+ready_path: /health

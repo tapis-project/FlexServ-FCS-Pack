@@ -137,8 +137,23 @@ class _SettingsLoader(yaml.SafeLoader):
 def check_settings(namespace):
     """Check pack-owned defaults only. Resolution needs a selected site at runtime."""
     path = namespace / "settings.yaml"
-    if any(other != path for other in namespace.rglob("settings.yaml")):
-        raise ValueError("settings.yaml belongs beside pack.yaml")
+    for other in namespace.rglob("settings.yaml"):
+        if other == path:
+            continue
+        # A namespace's signed panel metadata is distinct from pack defaults.
+        parts = other.relative_to(namespace).parts
+        if (namespace.parts[-3:] != ("io", "flexserv", "backend") or len(parts) != 3
+                or parts[1] != "conf" or not other.with_name("engine.yaml").is_file()):
+            raise ValueError("settings.yaml belongs beside pack.yaml")
+        if other.is_symlink() or not other.is_file() or other.stat().st_size > 1024 * 1024:
+            raise ValueError("Panel settings.yaml must be a regular file of at most 1 MiB.")
+        entries = yaml.load(other.read_bytes(), Loader=_SettingsLoader)
+        fields = ("group", "flag", "label", "help")
+        if not isinstance(entries, list) or any(
+            not isinstance(entry, dict) or not all(isinstance(entry.get(key), str)
+            and entry[key] for key in fields) for entry in entries
+        ):
+            raise ValueError("Each panel field in settings.yaml needs a group, flag, label and help.")
     if not path.exists():
         return
     if path.is_symlink() or not path.is_file() or path.stat().st_size > 1024 * 1024:
