@@ -52,3 +52,11 @@ class PlannerInputs(unittest.TestCase):
             steps = yaml.safe_load(path.read_bytes())["steps"]
             heads = {step["id"]: step.get("targets") for step in steps if step["id"] in ("ports", "ready")}
             self.assertEqual(heads, {"ports": [{"ranks": [0]}], "ready": [{"ranks": [0]}]})
+
+    def test_separation_is_advice_for_layouts_only(self):
+        schema = self.assert_forwarded("plan_layouts", "separation", ["plan"])
+        jsonschema.validate({}, schema)
+        jsonschema.validate(None, schema)
+        for engine in ("vllm", "sglang"):
+            path = BACKEND / engine / "plan_launch/tool.yaml"
+            self.assertNotIn("separation", yaml.safe_load(path.read_bytes())["spec"]["input"]["properties"])
