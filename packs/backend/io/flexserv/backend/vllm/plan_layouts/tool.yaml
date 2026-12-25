@@ -11,6 +11,7 @@ spec:
       allocations: {type: [array, "null"]}
       model_dir: {type: string, x-fcs-path: "@model_store"}
       recipe: {type: [string, "null"]}
+      rehearsal: {type: boolean, default: false}
       choice: {type: object}
       goals: {type: object}
       own: {type: [object, "null"]}
@@ -36,6 +37,7 @@ steps:
     tool: io.flexserv.backend.planner.facts@2
     input:
       model_dir: "${{params.model_dir}}"
+      rehearsal: "${{default(params.rehearsal, false)}}"
   - id: plan
     kind: call
     tool: io.flexserv.backend.planner.layouts@2
