@@ -27,8 +27,18 @@ spec:
                 stdin: {type: "null"}
                 ready: {type: [object, "null"]}
                 lease: {type: [string, "null"], format: uuid}
+                group:
+                  type: [object, "null"]
+                  properties:
+                    ranks:
+                      type: array
+                      minItems: 1
+                      uniqueItems: true
+                      items: {type: integer, minimum: 0}
+                  required: [ranks]
+                  additionalProperties: false
                 world_ports:
-                  description: The one master port of a multi-node engine, the same on every rank. Rank 0 binds it and the other ranks connect to it.
+                  description: The group head binds this port. The other ranks in its group connect to it.
                   type: object
                   properties: {master: {type: integer, minimum: 1, maximum: 65535}}
                   additionalProperties: false
