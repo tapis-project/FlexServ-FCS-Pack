@@ -1,0 +1,24 @@
+apiVersion: fcs.flexserv.tacc/v2
+kind: Tool
+metadata:
+  version: 2.0.0
+  description: Measure a confirmed load on a supervised backend of this job.
+spec:
+  input: {$ref: io.flexserv.backend.loadgen.run@2#/spec/input}
+  output: {$ref: io.flexserv.backend.loadgen.run@2#/spec/output}
+runtime:
+  visible: true
+  fanout: rank0
+  execution: long_running
+  idempotency: at_most_once
+  limits: {wall_clock: 1800s}
+  requires:
+    files:
+      "@model_store": {access: read, optional: true}
+      "@job_dir": write
+steps:
+  - id: measure
+    kind: call
+    tool: io.flexserv.backend.loadgen.run@2
+    input: "${{params}}"
+result: "${{steps.measure}}"

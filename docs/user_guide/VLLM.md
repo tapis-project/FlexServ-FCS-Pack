@@ -43,3 +43,25 @@ skip the launch. Keep each returned handle and wait for the head's
 Use `status` and `stop` with the handle for the relevant rank. If a start
 fails, the Gateway collects the latest process logs and stops all peers.
 An unused reservation is released separately when there is no process.
+
+## Measure a running engine
+
+After a successful start, use the head process handle from rank zero with
+`io.flexserv.backend.vllm.benchmark` or `io.flexserv.backend.sglang.benchmark`.
+A benchmark sends real load. Check for other users first and confirm the
+run explicitly. The tool accepts a handle owned by this job. It rejects
+a free address.
+
+Supply the served model name, a generation directory under the job directory,
+and a sequence of concurrency levels or request rates. Choose text, a prompt
+file in the job directory, or a token count with the local model directory.
+Set the output token count and optional shared prefix. The deployment
+workflow never starts a benchmark on its own.
+
+Follow the returned task on rank zero. Use task cancellation to stop the load.
+The tool writes a JSON report and a CSV of per-request measurements to the
+generation's `benchmarks/` directory. The CSV omits prompt and response text.
+
+The release limits are 1,024 simultaneous requests, 10,000 requests in total
+and 30 minutes including warmup. Split larger experiments into separate
+confirmed runs. A prompt file may use up to 50 MB in the job directory.

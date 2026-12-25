@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / "packs/backend/io/flexserv/backend"
 ENGINES = ("vllm", "sglang")
 TOOLS = {
+    "benchmark",
     "recipes_list",
     "recipe_get",
     "observe",
@@ -94,3 +95,22 @@ class BackendPack(unittest.TestCase):
                 )
                 self.assertEqual(steps[2]["input"]["facts"], "${{steps.facts}}")
                 self.assertEqual(steps[2]["input"]["cluster"], "${{steps.resources}}")
+
+    def test_benchmark_uses_a_confirmed_supervised_process(self):
+        for engine in ENGINES:
+            tool = load(PACK / engine / "benchmark/tool.yaml")
+            runtime = tool["runtime"]
+            self.assertEqual(runtime["execution"], "long_running")
+            self.assertEqual(runtime["fanout"], "rank0")
+            self.assertEqual(runtime["idempotency"], "at_most_once")
+            self.assertEqual(runtime["limits"]["wall_clock"], "1800s")
+            self.assertEqual(runtime["requires"]["files"]["@job_dir"], "write")
+            self.assertEqual(runtime["requires"]["files"]["@model_store"],
+                             {"access": "read", "optional": True})
+            native = "io.flexserv.backend.loadgen.run@2"
+            step, = tool["steps"]
+            self.assertEqual(step["tool"], native)
+            self.assertEqual(step["input"], "${{params}}")
+            for field in ("input", "output"):
+                self.assertEqual(tool["spec"][field]["$ref"], f"{native}#/spec/{field}")
+            self.assertNotIn("benchmark", workflow(engine).read_text())

@@ -7,6 +7,7 @@ files:
   "conf/hardware.json": 17e32c45c460befa535d5bcc62dcffcfa8c41f09042a4a7cf4d4624e4b565d09
   "sglang/.skills/deploy-sglang/SKILL.md": bcc1b28b0be687ac8e3e3e252b26ea42979e7fccc8ddd95c9706b2edaed2cdbb
   "sglang/.skills/deploy-sglang/workflow.yaml": 0ac16c0e73e4d34c1904f63491981064bcff9f7db7e72ed83fd8ae712fc8bae5
+  "sglang/benchmark/tool.yaml": 23cc4dab2f01a8c2d38f817cd406c1cd9be058f2206cebeb9515b80689fd8741
   "sglang/check_options/tool.yaml": 021104822370c753170e5e73e96418daa13e5328d00c900641155bff739d5d18
   "sglang/conf/discovery.json": b6e38fe167176d884168520d09dfcf457b4f52472c8b55cd0c9e5c9b9999d6b9
   "sglang/conf/engine.yaml": 155d2ec89894e36ae10b97c961a3af8dcdc48d7959ead23705ce0b4b86383c44
@@ -212,6 +213,7 @@ files:
   "sglang/wait_ready/tool.yaml": c5d81147793bc47118a51987cddaae642cc73133430d98cd7fdb16256d9ae99b
   "vllm/.skills/deploy-vllm/SKILL.md": a5b1947bbaba94cac5d6259d67e2b7857f76856681521a57238997931de83142
   "vllm/.skills/deploy-vllm/workflow.yaml": f097358b23ed8c2329ee4c65a444f597cd8b99de539c112f2e752ec80c84a5c7
+  "vllm/benchmark/tool.yaml": 23cc4dab2f01a8c2d38f817cd406c1cd9be058f2206cebeb9515b80689fd8741
   "vllm/check_options/tool.yaml": 021104822370c753170e5e73e96418daa13e5328d00c900641155bff739d5d18
   "vllm/conf/discovery.json": c9ced0569a59f2ecf6c67faf8d94238766acf2eb3f779a1528609e4145122735
   "vllm/conf/engine.yaml": 6fa626216efb08f20276244c11871d174a244b80ecaa62473295fb49b5d8ae25
