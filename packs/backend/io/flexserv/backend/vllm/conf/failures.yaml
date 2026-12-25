@@ -1,0 +1,73 @@
+- code: gpu_memory
+  patterns:
+    - CUDA out of memory
+    - HIP out of memory
+    - GPU out of memory
+    - CUDA_ERROR_OUT_OF_MEMORY
+    - No available memory for the cache blocks
+    - Not enough memory to handle the maximum context length
+  explanation: The GPU has too little free memory for the model and its cache.
+  action: Choose a shorter context or a layout with more GPUs and review the memory estimate again.
+- code: port_in_use
+  patterns:
+    - Address already in use
+    - EADDRINUSE
+    - Port already in use
+    - No free port
+  explanation: A required service or rendezvous port is unavailable.
+  action: Reserve a new block of ports in the site range and repeat the launch check.
+- code: unknown_option
+  patterns:
+    - Unrecognized arguments
+    - Unrecognized option
+    - Unknown option
+    - No such option
+    - Unknown argument
+  explanation: The installed engine does not recognize a command option.
+  action: Compare the named option with the installed engine version and remove or replace it.
+- code: missing_file
+  patterns:
+    - No such file or directory
+    - FileNotFoundError
+    - File not found
+    - Missing model file
+    - Cannot find config.json
+  explanation: A file needed by the engine is missing.
+  action: Check the reported path on every node and verify the checkpoint before retrying.
+- code: wrong_heads
+  patterns:
+    - must be divisible by tensor parallel size
+    - must be divisible by the tensor parallel size
+    - must be divisible by tp_size
+    - does not divide the number of attention heads
+    - attention heads must be divisible
+  explanation: The attention heads cannot be split evenly across the selected tensor parallel ranks.
+  action: Choose a tensor parallel size that divides the model's attention head count.
+- code: network_interface
+  patterns:
+    - No socket interface found
+    - Network interface not found
+    - No such network interface
+    - Cannot assign requested address
+    - Network is unreachable
+    - No usable network interface
+  explanation: The selected network interface or address cannot connect the participating nodes.
+  action: Check the interface and address reported by each node and select a reachable network.
+- code: driver_too_old
+  patterns:
+    - CUDA driver version is insufficient
+    - The NVIDIA driver on your system is too old
+    - CUDA_ERROR_INSUFFICIENT_DRIVER
+    - CUDA driver too old
+  explanation: The installed GPU driver is too old for the engine runtime.
+  action: Choose an engine build compatible with the driver or ask the site administrator for an upgrade.
+- code: disk_full
+  patterns:
+    - No space left on device
+    - Disk quota exceeded
+    - ENOSPC
+    - Disk full
+    - Not enough disk space
+    - Insufficient disk space
+  explanation: The target filesystem has too little free space or the job has reached its quota.
+  action: Check the available bytes and quota for the model store and choose a destination with enough space.

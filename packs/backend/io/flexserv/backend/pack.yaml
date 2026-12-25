@@ -11,6 +11,7 @@ files:
   "sglang/check_options/tool.yaml": 021104822370c753170e5e73e96418daa13e5328d00c900641155bff739d5d18
   "sglang/conf/discovery.json": b6e38fe167176d884168520d09dfcf457b4f52472c8b55cd0c9e5c9b9999d6b9
   "sglang/conf/engine.yaml": 155d2ec89894e36ae10b97c961a3af8dcdc48d7959ead23705ce0b4b86383c44
+  "sglang/conf/failures.yaml": 5bf5857a214f38b8030889ec50893ead32562986e96333237b55faecf55b05f2
   "sglang/conf/index.json": 763dd66fa0e6f117f09e3452ec536e4d751c09ad64d851f723ebbb8cf483b8eb
   "sglang/conf/metrics.yaml": e2dc683c7029cde733f1c9c62cc6e798376453f5edb745aecd0dafc78ca5c669
   "sglang/conf/recipes/Amazon-FMR/Ergo-bf16.json": f5c001325243d1dca55d47fcab4a7282e9e50edc0264950e7f750982e32c19da
@@ -217,6 +218,7 @@ files:
   "vllm/check_options/tool.yaml": 021104822370c753170e5e73e96418daa13e5328d00c900641155bff739d5d18
   "vllm/conf/discovery.json": c9ced0569a59f2ecf6c67faf8d94238766acf2eb3f779a1528609e4145122735
   "vllm/conf/engine.yaml": 6fa626216efb08f20276244c11871d174a244b80ecaa62473295fb49b5d8ae25
+  "vllm/conf/failures.yaml": 5bf5857a214f38b8030889ec50893ead32562986e96333237b55faecf55b05f2
   "vllm/conf/index.json": e8e29a7ea92e2f1540eea6216fa360a585d5275bb56b9ef78417f3c6fd357d5d
   "vllm/conf/metrics.yaml": b4694265b96f6c45a4a7256fd4e53b7db4e42b6f999c4980820195fbd9d35162
   "vllm/conf/recipes/Amazon-FMR/Ergo.json": 2b9036d8e89a44d5b8abf76d03f2e740f98beb4e7534b53260735f77678e24d1
