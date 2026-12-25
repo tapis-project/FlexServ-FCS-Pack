@@ -199,7 +199,7 @@ files:
   "sglang/conf/recipes/zai-org/GLM-5.3-BF16.json": 4f096fb4e2c69b34502e0ae53fd6f884f70ca6cfb706cfd851b5cadecd86dcb5
   "sglang/conf/recipes/zai-org/GLM-5.3-Flash.json": cb0aa23cfce86ea6f7f8d4c8ba7b6711565a21149a87ab31619cabf8fbe288bb
   "sglang/conf/recipes/zai-org/GLM-5.3.json": 5ea231e4cadf05f1ff1b0b3ed2ea54fb45e8a262ee089a7b32b8c72e523f4c78
-  "sglang/conf/settings.yaml": e88742d156d4b9af048b70c98e02abed5729605a6501d5b2557ef9992c58d89b
+  "sglang/conf/settings.yaml": e04f918643bef3c46f3d65741d21f262ca79134d34406b3b6b084d2a724ccd3f
   "sglang/conf/versions/1.0.1.json": 15284bcf41529eb4847cd78940197f933defa18fd82fdb2ad41d3fbc1f509e4e
   "sglang/observe/tool.yaml": 2ce29b4b33d12af1fe415748556ef32bae3fcb00d4ac46450a8a83acedf2a14c
   "sglang/plan_launch/tool.yaml": 72ca33b2ff3594f757312e66ea91bdecf80e32eedcd8a08f248031df3df924d0
@@ -429,7 +429,7 @@ files:
   "vllm/conf/recipes/zai-org/GLM-OCR.json": ddaab24585458b81bfd7447dc8a9a4b182f204bd73bcf1ae7646c2fc60cdca57
   "vllm/conf/recipes/zai-org/Glyph.json": 3b7f46552d75271e97e23b5f0694615a3c4f0e3191096e27f6ecec6512a922ca
   "vllm/conf/recipes/zai-org/glm-4-9b-hf.json": b07ae0ed2a771f38e58aa3166d9bf973e0c1897e61e934fe57709ada3bc84bbb
-  "vllm/conf/settings.yaml": 0016acb4d750b75310b0d04d82ba3501c2070ec2e55debfc4e501a837f9cdecd
+  "vllm/conf/settings.yaml": 01b07814751347d63e9e996e85a5ed4e64c5a4f4ba2aad05509d5068ab742894
   "vllm/conf/versions/0.36.0.json": e92e112e1556993546eba471692e29038bcfe3c7a7a47a1fe839883ccee02731
   "vllm/observe/tool.yaml": 2ce29b4b33d12af1fe415748556ef32bae3fcb00d4ac46450a8a83acedf2a14c
   "vllm/plan_launch/tool.yaml": 72ca33b2ff3594f757312e66ea91bdecf80e32eedcd8a08f248031df3df924d0

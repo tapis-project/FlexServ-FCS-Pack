@@ -74,3 +74,28 @@
   flag: --speculative-config
   label: Speculative decoding
   help: Use the draft strategy selected by the recipe.
+- group: cache_outside
+  flag: --kv-offloading-size
+  label: Cache in host memory (GiB)
+  help: Set the total across all tensor parallel ranks. Offloading replaces a separate cache transfer connector.
+  never_with: [--kv-transfer-config]
+- group: cache_outside
+  flag: --kv-offloading-backend
+  label: Cache offload implementation
+  help: Select the implementation installed on these nodes to move cached tokens out of GPU memory.
+- group: expert_exchange
+  flag: --all2all-backend
+  label: Expert communication library
+  help: Choose how ranks exchange tokens when the layout distributes experts across GPUs.
+- group: expert_exchange
+  flag: --enable-eplb
+  label: Balance expert load
+  help: Redistribute work across experts when expert parallelism is enabled.
+- group: expert_exchange
+  flag: --prefill-context-parallel-size
+  label: Context ranks for prompt processing
+  help: Split the attention work for long prompts across this many ranks.
+- group: expert_exchange
+  flag: --decode-context-parallel-size
+  label: Context ranks for generation
+  help: Choose a count that divides the tensor parallel size for decoding.
