@@ -1,0 +1,36 @@
+schema_version: 1
+engine: vllm
+program: vllm
+args: [serve]
+layouts:
+  tp:
+    options: {--tensor-parallel-size: tp}
+  tp_pp:
+    options: {--tensor-parallel-size: tp, --pipeline-parallel-size: pp}
+  tp_ep:
+    options: {--tensor-parallel-size: tp}
+    flags: [--enable-expert-parallel]
+  dp_ep:
+    options: {--tensor-parallel-size: tp, --data-parallel-size: dp}
+    flags: [--enable-expert-parallel]
+    across:
+      options: {--data-parallel-size-local: dp_per_node, --data-parallel-address: master_host, --data-parallel-rpc-port: master_port}
+      worker_options: {--data-parallel-start-rank: dp_start}
+      worker_flags: [--headless]
+across:
+  options: {--nnodes: nodes, --node-rank: node_rank, --master-addr: master_host, --master-port: master_port}
+  worker_flags: [--headless]
+split_env: VLLM_PP_LAYER_PARTITION
+managed_options: [--host, --port, --no-enable-expert-parallel, --data-parallel-backend, --data-parallel-hybrid-lb, --data-parallel-external-lb]
+managed_env: [CUDA_VISIBLE_DEVICES, ROCR_VISIBLE_DEVICES, HF_HUB_OFFLINE, TRANSFORMERS_OFFLINE, VLLM_HOST_IP, VLLM_PP_LAYER_PARTITION,
+  NCCL_IB_HCA, MN_IF_NAME, UCX_NET_DEVICES, OMPI_MCA_btl_tcp_if_include]
+interface_env: [NCCL_SOCKET_IFNAME, GLOO_SOCKET_IFNAME, TP_SOCKET_IFNAME]
+visible_gpus: {nvidia: CUDA_VISIBLE_DEVICES, amd: ROCR_VISIBLE_DEVICES}
+host_option: --host
+port_option: --port
+context_option: --max-model-len
+context_automatic: [auto, "-1"]
+served_name_option: --served-model-name
+remote_code_flag: --trust-remote-code
+draft_model: {option: --speculative-config, field: model}
+ready_path: /health

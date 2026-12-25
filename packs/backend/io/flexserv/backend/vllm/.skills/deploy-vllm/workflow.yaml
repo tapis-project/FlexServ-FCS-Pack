@@ -1,0 +1,94 @@
+apiVersion: fcs.flexserv.tacc/v2
+kind: Workflow
+inputs:
+  model_dir: {type: string, x-fcs-path: "@model_store"}
+  recipe: {type: [string, "null"], default: null, description: Name of the recipe; null for a model without one}
+  choice: {type: object, default: {}, description: Variant, features and goal of the recipe}
+  goals: {type: object, default: {}, description: Longest context}
+  allocations:
+    description: One scheduler allocation per observed rank, in rank order.
+    type: [array, "null"]
+    default: null
+    minItems: 1
+    items:
+      type: object
+      required: [gpu_ids, free_host_memory_bytes]
+      additionalProperties: false
+      properties:
+        gpu_ids:
+          description: Allocated GPU IDs, UUIDs or string ordinals in launch order.
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: {type: string, minLength: 1}
+        free_host_memory_bytes:
+          description: Remaining bytes in this rank's host-memory cgroup.
+          type: integer
+          minimum: 0
+          maximum: 18446744073709551615
+  own: {type: [object, "null"], default: null, description: A layout of the user in numbers}
+  prefer: {type: array, items: {type: string}, default: [], description: IDs of layouts, best first}
+  extra: {type: array, items: {type: string}, default: [], description: Lines of extra options}
+  served_name: {type: string}
+  draft_dirs: {type: object, additionalProperties: {type: string, x-fcs-path: "@model_store"}, default: {}}
+  port_range: {type: array, items: {type: integer}, minItems: 2, maxItems: 2, default: [8000, 8999]}
+  confirm: {type: array, items: {type: string}, default: [], description: "[start] in an unattended start"}
+  ready_seconds: {type: integer, minimum: 1, maximum: 7200, default: 1800}
+steps:
+  - {id: look, call: vllm.observe@2, with: {}}
+  - id: layouts
+    call: vllm.plan_layouts@2
+    with:
+      observations: "${{steps.look.out.members}}"
+      allocations: "${{inputs.allocations}}"
+      model_dir: "${{inputs.model_dir}}"
+      recipe: "${{inputs.recipe}}"
+      choice: "${{inputs.choice}}"
+      goals: "${{inputs.goals}}"
+      own: "${{inputs.own}}"
+      prefer: "${{inputs.prefer}}"
+  - id: layout
+    guided: {ask_user: {choose_one: "${{steps.layouts.out.ids}}"}}
+    automated: {first_match: {prefs: "${{steps.layouts.out.automatic}}", in: "${{steps.layouts.out.ids}}"}}
+  - id: review
+    call: vllm.plan_launch@2
+    with:
+      observations: "${{steps.look.out.members}}"
+      allocations: "${{inputs.allocations}}"
+      model_dir: "${{inputs.model_dir}}"
+      recipe: "${{inputs.recipe}}"
+      choice: "${{inputs.choice}}"
+      goals: "${{inputs.goals}}"
+      layout: "${{steps.layout.out}}"
+      served_name: "${{inputs.served_name}}"
+      draft_dirs: "${{inputs.draft_dirs}}"
+      extra: "${{inputs.extra}}"
+  - id: confirm
+    guided: {ask_user: {choose_one: "${{steps.review.out.confirm}}"}}
+    automated: {first_match: {prefs: "${{inputs.confirm}}", in: "${{steps.review.out.confirm}}"}}
+  - id: ports
+    call: vllm.reserve_ports@2
+    targets: [{ranks: [0]}]
+    with: {range: "${{inputs.port_range}}", ports: "${{steps.review.out.port_block}}"}
+  - {id: look_again, call: vllm.observe@2, with: {}}
+  # The same call as `review`, with fresh observations, the ports, and the digest that the user confirmed.
+  - id: plan
+    call: vllm.plan_launch@2
+    with:
+      observations: "${{steps.look_again.out.members}}"
+      allocations: "${{inputs.allocations}}"
+      model_dir: "${{inputs.model_dir}}"
+      recipe: "${{inputs.recipe}}"
+      choice: "${{inputs.choice}}"
+      goals: "${{inputs.goals}}"
+      layout: "${{steps.layout.out}}"
+      served_name: "${{inputs.served_name}}"
+      draft_dirs: "${{inputs.draft_dirs}}"
+      extra: "${{inputs.extra}}"
+      ports: "${{steps.ports.out.members[0].output}}"
+      expected_digest: "${{steps.review.out.digest}}"
+  - {id: start, call: vllm.start@2, with: {targets: "${{steps.plan.out.targets}}"}}
+  - id: ready
+    call: vllm.wait_ready@2
+    targets: [{ranks: [0]}]
+    with: {handle: "${{steps.start.out.members[0].output.handle}}", timeout: "${{inputs.ready_seconds}}"}

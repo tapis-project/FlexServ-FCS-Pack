@@ -6,8 +6,7 @@ Each root holds its namespace directory.
 | --- | --- | --- |
 | `packs/model` | `io/flexserv/model/` | `io.flexserv.model` |
 | `packs/tapis` | `io/tapis/` | `io.tapis` |
-| `packs/vllm` | `io/flexserv/backend/vllm/` | `io.flexserv.backend.vllm` |
-| `packs/sglang` | `io/flexserv/backend/sglang/` | `io.flexserv.backend.sglang` |
+| `packs/backend` | `io/flexserv/backend/` | `io.flexserv.backend` |
 | `packs/workbench-cluster` | `io/flexserv/ui/cluster/` | `io.flexserv.ui.cluster` |
 | `packs/workbench-inference` | `io/flexserv/ui/inference/` | `io.flexserv.ui.inference` |
 | `packs/workbench-tools` | `io/flexserv/ui/tools/` | `io.flexserv.ui.tools` |
@@ -26,7 +25,7 @@ exactly one directory below a toolset. There is no deeper nesting.
 | Tool | The directory holding `tool.yaml` | `packs/tapis/io/tapis/jobs_outputs/list/` is `io.tapis.jobs_outputs.list` |
 
 Segments are lowercase `[a-z0-9_]`. A `name` field in a definition is rejected.
-Tool skills live at `<toolset>/<tool>/skills/<name>/SKILL.md`. Namespace and toolset skills use `.skills/<name>/SKILL.md` under their respective owner. Give the skill the same frontmatter name as its directory. To publish a workflow, put `workflow.yaml` next to the prose, name it in `metadata["fcs.workflow"]` and declare its supported modes in `metadata["fcs.modes"]`. The [FCS workflow schema](../../../FlexServ-FCS/schemas/fcs-workflow.v2.schema.json) describes call and choice steps. Skill calls are limited to their owner’s scope. For example, the skill at `deploy/execute/skills/deployment-execute/SKILL.md` describes `io.flexserv.backend.vllm.deploy.execute` alone. Put a workflow that spans toolsets in a namespace skill. The vLLM namespace uses visible namespace wrappers to reach top-level host and process tools. Read-only data a tool reads lives in its `conf/` directory. The full
+Tool skills live at `<toolset>/<tool>/skills/<name>/SKILL.md`. Namespace and toolset skills use `.skills/<name>/SKILL.md` under their respective owner. Give the skill the same frontmatter name as its directory. To publish a workflow, put `workflow.yaml` next to the prose, name it in `metadata["fcs.workflow"]` and declare its supported modes in `metadata["fcs.modes"]`. The [FCS workflow schema](../../../FlexServ-FCS/schemas/fcs-workflow.v2.schema.json) describes call and choice steps. Skill calls are limited to their owner’s scope. The backend workflows belong to individual engine toolsets. A deployment skill can call only tools in its own toolset. Read-only data a tool reads lives in its `conf/` directory. The full
 syntax is the [FCS pack format](../../../FlexServ-FCS/docs/developer/PACK_FORMAT.md),
 [tool definitions](../../../FlexServ-FCS/docs/developer/TOOL_DEFINITION.md) and
 [toolset definitions](../../../FlexServ-FCS/docs/developer/TOOLSET_DEFINITION.md).
@@ -34,7 +33,7 @@ syntax is the [FCS pack format](../../../FlexServ-FCS/docs/developer/PACK_FORMAT
 ## Definition rules
 
 - Each tool versions its own contract. Calls select the tool's major version, for
-  example `io.tapis.responses.require_success@2` or `io.flexserv.backend.vllm.deploy.start_rank@2`.
+  example `io.tapis.responses.require_success@2` or `io.flexserv.backend.vllm.start@2`.
 - Tools that create or submit set `idempotency: at_most_once`.
 - Tapis prefix readers declare `@tapis: read`. The mutating GETs `pods.start` and `pods.stop` declare `@tapis: write` and `at_most_once`. Classify each operation by its effect.
 - Each toolset declares `uses_sets` and a `runtime.requires` ceiling. The ceiling
@@ -51,9 +50,9 @@ A pack may define a composite (`steps`), a confined program, an instance of a na
 For BashKit steps, the agreed defaults are 64 MiB total filesystem storage, 16 MiB per file, 10,000 files and 64 MiB memory. Policy may lower those limits. BashKit HTTP uses the admitted HTTP capability. For long-running work and cancellation, call the published MCP controls and preserve `{rank, epoch, id}` handles. Signed terminal WebSocket, log-stream and service-relay transport remain available for their respective streams. [Skills, admission and sandboxing (§§10, 17–20)](../FCS-DESIGN-V2.md)
 
 For workflow inputs, publish the types and required fields of the consuming
-tool. The deployment workflow’s `allocations` array feeds `plan.resources`,
+tool. The deployment workflow’s `allocations` array feeds `io.flexserv.backend.planner.resources`,
 which pairs its records in rank order with the `members` of the
-`deploy.observe_rank` result. `deploy.observe_rank` and `deploy.start_rank`
+`vllm.observe` result. `vllm.observe` and `vllm.start`
 declare `distribute: all`: the Gateway sends the same call to every rank and returns
 `{call_id, status, summary, members}`, with one row per rank holding
 `{rank, node, role, status}` and the member’s `output` or `error`. No rank
@@ -63,11 +62,11 @@ coordinates the others.
 call is `partial` when some ranks succeed and fails when none does) or
 `{quorum: k}` (`partial` when at least `k` succeed). Ranks that match no role
 are `skipped` and not counted. Declare it only when it is not `all`.
-`deploy.start_rank` takes `targets`, a list of `{ranks, input}`, and each rank
+`vllm.start` takes `targets`, a list of `{ranks, input}`, and each rank
 reads its own part with `io.flexserv.base.data.for_rank@2`. Each member’s `output` reuses the
 published output schema of `io.flexserv.base.proc.start`. Its process handle identifies the
 process on that rank. Passing rank zero’s handle,
-`members[0].output.handle`, to `deploy.wait_ready` starts a separate task. FAE waits for the terminal task
+`members[0].output.handle`, to `vllm.wait_ready` starts a separate task. FAE waits for the terminal task
 report before using the readiness output. Log collection through top-level
 `io.flexserv.base.proc.logs` needs a separately authorized FAE call outside this skill’s scope.
 [Workflow and call examples](../user_guide/VLLM.md)
@@ -80,24 +79,12 @@ The catalog test compares the release trees against [`tests/catalog-tools.txt`](
 | --- | --- | --- |
 | `io.flexserv.model` | `catalog`, `hf_hub`, `models`, `pools` | `model-pack.zip` |
 | `io.tapis` | `access`, `access_credentials`, `apps`, `artifacts`, `context`, `files`, `flexserv`, `jobs`, `jobs_outputs`, `paths`, `pods`, `responses`, `ssh_authorized_keys`, `ssh_keypair`, `ssh_target`, `systems`, `systems_credentials`, `workflows` | `tapis-pack.zip` |
-| `io.flexserv.backend.vllm` | `deploy`, `recipes` | `vllm-pack.zip` |
-| `io.flexserv.backend.sglang` | `recipes` | `sglang-pack.zip` |
+| `io.flexserv.backend` | `vllm`, `sglang` | `backend-pack.zip` |
 
-The model catalog serves engine references from its own pack. Each engine pack
-supplies the corresponding recipe detail in its own namespace.
-
-Read-only data:
-
-- The model pack's catalog config and generated discovery index live under
-  `packs/model/io/flexserv/model/catalog/conf/`.
-- Parsed vLLM and SGLang records live under their respective engine
-  namespace's `recipes/conf/recipes.json`. Both files have one format, described
-  under [Recipe file format](#recipe-file-format).
-- The vLLM recipe catalog: `packs/vllm/io/flexserv/backend/vllm/deploy/recipe_resolve/conf/`
-  (`catalog.json`, `recipe.schema.json`).
-- The generated vLLM recipe index: `packs/vllm/io/flexserv/backend/vllm/deploy/recipe_index/conf/`
-  (`hardware.json`, `vllm/index.json`, `vllm/models/<org>/<model>.json`).
-- The Tapis FlexServ app and job templates: `packs/tapis/io/tapis/flexserv/prepare/conf/`.
+The model pack supplies the discovery index under `catalog/conf/`.
+The backend pack owns launch recipes and the common GPU vocabulary.
+Each engine toolset supplies its own `conf/` files. The Tapis FlexServ app
+and job templates remain in `packs/tapis/io/tapis/flexserv/prepare/conf/`.
 
 ## Native dependencies
 
@@ -107,10 +94,10 @@ duplicated as pack scripts.
 | Native | Used by |
 | --- | --- |
 | `io.tapis.ops.*` (invisible) | Credential scanning, pack JSON reads, SSH key and target handling, workspaces, relative paths, upload artifacts (`io.tapis.artifacts.*`), the tenant base URL (`io.tapis.context.base_url`) |
-| `io.flexserv.model.assets.query` (invisible) | Catalog and engine recipe reads bound to the immediate caller's verified pack |
+| `io.flexserv.model.assets.query` (invisible) | Model catalog reads bound to the immediate caller's verified pack |
 | `io.flexserv.model.hf_ops.*`, `io.flexserv.model.pool_ops.*` (invisible) | Scoped artifact download, verification and pool copies |
-| `io.flexserv.backend.vllm.ops.*` (invisible) | Reviewed deployment tools and the profile-based model transfer |
-| `io.flexserv.base.host.info`, `io.flexserv.base.host.metrics`, `io.flexserv.base.proc.start`, `io.flexserv.base.proc.wait_ready` | The vLLM namespace wrappers for rank observation, launch and readiness |
+| `io.flexserv.backend.planner.*` (invisible) | Parse the calling toolset's signed files, remeasure the model, check options and calculate launches |
+| `io.flexserv.base.host.*`, `io.flexserv.base.net.*`, `io.flexserv.base.proc.*` | Observe ranks, lease ports and manage supervised processes |
 
 The Tapis credential wrapper is the hidden
 `io.tapis.access_credentials.scan_to_secret`, backed by `io.tapis.ops.scan_to_secret`.
@@ -143,58 +130,25 @@ See [maintenance](MAINTENANCE.md) for changes and
 
 ## Recipe file format
 
-`recipes/conf/recipes.json` of the vLLM and the SGLang pack share one format
-(`schema_version` 2), so one reader handles both. A field an upstream does not
-state is left out; no value is invented to fill it.
+Each toolset has a `conf/index.json` with the source commit and a table
+keyed by recipe ID. Each entry identifies a `conf/recipes/<id>.json` file.
+IDs can have several path components. `conf/discovery.json` retains the
+broader discovery metadata, including auxiliary models, for the
+schema 2 model index.
 
-```json
-{
-  "schema_version": 2,
-  "engine": "vllm",
-  "source": { "commit": "<40 hex>" },
-  "models": { "<owner/model>": { "recipes": [ { "...": "a recipe" } ] } }
-}
-```
+A schema 3 launch recipe has an engine, an ID, source evidence, variants,
+features and rows. Under `combine: layers`, apply each matching row in
+order. Under `combine: one`, select one cookbook command. Each row has
+conditions in `when` and source evidence in `from`. The optional fields
+`layout`, `args`, `env` and `feature_args` keep planner facts separate
+from command options. The planner alone assigns ports and ranks.
 
-`source` always has `commit`. Its other fields describe how that engine's
-upstream was read and differ between the two.
-
-A recipe:
-
-| Field | Always | Meaning |
-| --- | --- | --- |
-| `source` | yes | File in the upstream repository that defines the recipe |
-| `pages` | yes | Documentation pages that present it; empty when there are none |
-| `variants` | yes | The model repositories the recipe serves |
-| `auxiliary` | no | Models the recipe needs besides a variant: `{ "model_id", "role" }` with role `draft_model` (speculative decoding) or `lora_adapter`. Collected from the options |
-| `options` | yes | The reviewed launch flags it states |
-| `label` | no | Display name |
-| `tasks` | no | Task names the upstream assigns |
-| `default_model_id` | no | The repository the recipe serves when no variant is chosen |
-| `supplementary` | no | `true` when the source only adds to another recipe |
-
-A variant:
-
-| Field | Always | Meaning |
-| --- | --- | --- |
-| `model_id` | yes | Hugging Face repository |
-| `id` | no | The key or selector value the upstream uses for this variant |
-| `label` | no | Display name |
-| `precision` | no | Weight precision such as `fp8` |
-| `supported_hardware` | no | Hardware the upstream limits it to |
-| `min_engine_version` | no | Oldest engine release that runs it |
-| `evidence` | no | Where the upstream names it: `source`, `line`, `derived`, `reviewed_template` |
-
-An option:
-
-| Field | Always | Meaning |
-| --- | --- | --- |
-| `features` | yes | Flags by kind: `tool_calling`, `reasoning`, `speculative_decoding`, `lora`. Each entry is `{ "flag", "values" }` |
-| `conditions` | no | When it applies: `variants`, `hardware` and similar upstream fields, or `expression` for a condition the upstream writes as code |
-| `evidence` | no | Where the upstream states it: `field` (a path inside `source`), or `lines` with an optional `source` file |
-| `effect` | no | `remove` when the flags are taken away rather than added |
-| `draft_model_ids` | no | Draft model repositories the flags name |
-| `lora_adapters` | no | Adapter repositories the flags name |
+The pack's `conf/hardware.json` maps selectors to GPUs. The toolset's
+`conf/engine.yaml` describes its layouts and controlled options.
+`conf/settings.yaml` is a list of panel fields. It is separate from
+the site defaults in a root-level `settings.yaml`. Metric names and
+aggregation rules live in `conf/metrics.yaml`. Installed parser exports
+are in `conf/versions/`. See the [generator guide](../../tools/recipes/README.md).
 
 ## NativeShell workbench files
 

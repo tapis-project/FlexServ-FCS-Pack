@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Call released tools through FCS over loopback, using fixture Hub data and a pinned recipe checkout."""
+"""Call released tools through FCS over loopback, using fixture Hub data and the packaged recipe index."""
 
 import argparse
 import asyncio
@@ -22,37 +22,42 @@ SOURCE = Path(__file__).resolve().parents[1]
 NAMESPACE = "io.flexserv.backend.vllm."
 MODEL_NAMESPACE = "io.flexserv.model."
 PROMOTE = MODEL_NAMESPACE + "pools.promote"
-PIN = "cdaa86076eb4bd4638d5d3b43952fe1b0c263a9c"
 MODEL = "meta-llama/Llama-3.1-8B-Instruct"
 COMMIT = "a" * 40
-FILE = b'{"architectures":["LlamaForCausalLM"],"max_position_embeddings":131072}'
-FILES = [{"path": "config.json", "size": len(FILE), "sha256": hashlib.sha256(FILE).hexdigest()}]
+FILE = json.dumps({"architectures":["LlamaForCausalLM"], "max_position_embeddings":131072,
+                   "hidden_size":128, "num_attention_heads":4, "num_hidden_layers":1}).encode()
+HEADER = json.dumps({"model.layers.0.test.weight": {"dtype": "F16", "shape": [2],
+                     "data_offsets": [0, 4]}}).encode()
+WEIGHTS = len(HEADER).to_bytes(8, "little") + HEADER + bytes(4)
+CONTENTS = {"config.json": FILE, "model.safetensors": WEIGHTS}
+FILES = [{"path": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+         for name, data in CONTENTS.items()]
 
 
 class Fixture(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlsplit(self.path).path
         if path.startswith("/api/models/"):
-            body = json.dumps({"sha": COMMIT, "siblings": [{"rfilename": "config.json", "size": len(FILE),
-                "lfs": {"sha256": FILES[0]["sha256"], "size": len(FILE)}}]}).encode()
-        elif path.startswith("/tapis-project/vllm-recipes/" + PIN + "/"):
-            asset = path.split(PIN + "/", 1)[1]
-            body = subprocess.check_output(["git", "-C", str(self.server.recipes), "show", PIN + ":" + asset])
-        elif path == "/" + MODEL + "/resolve/" + COMMIT + "/config.json":
+            siblings = [{"rfilename": item["path"], "size": item["size"],
+                         "lfs": {"sha256": item["sha256"], "size": item["size"]}}
+                        for item in FILES]
+            body = json.dumps({"sha": COMMIT, "siblings": siblings}).encode()
+        elif path in {f"/{MODEL}/resolve/{COMMIT}/{name}" for name in CONTENTS}:
+            data = CONTENTS[path.rsplit("/", 1)[1]]
             raw = self.headers.get("Range")
             if raw:
                 start, end = map(int, raw.removeprefix("bytes=").split("-"))
-                if start < 0 or end >= len(FILE) or start > end:
+                if start < 0 or end >= len(data) or start > end:
                     self.send_error(416)
                     return
-                body = FILE[start:end + 1]
+                body = data[start:end + 1]
                 self.send_response(206)
-                self.send_header("Content-Range", f"bytes {start}-{end}/{len(FILE)}")
+                self.send_header("Content-Range", f"bytes {start}-{end}/{len(data)}")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
                 return
-            body = FILE
+            body = data
         else:
             self.send_error(404)
             return
@@ -162,11 +167,8 @@ def check_shipped_skills(address, bearer, packs):
 
 
 async def main(args):
-    if subprocess.check_output(["git", "-C", str(args.recipes), "rev-parse", PIN + "^{commit}"], text=True).strip() != PIN:
-        raise ValueError("recipe checkout does not contain the pinned recipe revision")
     with tempfile.TemporaryDirectory() as t, http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as provider:
         base = Path(t)
-        provider.recipes = args.recipes
         thread = threading.Thread(target=provider.serve_forever, daemon=True)
         thread.start()
         try:
@@ -195,28 +197,29 @@ async def qualify(args, base, port):
     host = "http://127.0.0.1:" + str(port)
     endpoint = {"protocol": "rest", "base_url": host, "allow": [host + "/"], "methods": ["GET"],
                 "allow_private": ["127.0.0.1/32"], "redirects": "none"}
-    selected["connections"] = {"connections": {key: dict(endpoint) for key in ("hf", "recipes")}}
-    # Ordinary checks use the installed CPU parser reference. The protected
-    # tag job supplies the parser bytes just exported from its GPU image.
-    (base / "program-specs").mkdir()
-    spec_bytes = args.program_spec.read_bytes()
-    spec = json.loads(spec_bytes)
-    (base / "program-specs/vllm.json").write_bytes(spec_bytes)
+    selected["connections"] = {"connections": {"hf": endpoint}}
+    if args.program_spec:
+        (base / "program-specs").mkdir()
+        spec = json.loads(args.program_spec.read_bytes())
+        (base / "program-specs/vllm.json").write_text(json.dumps(spec.get("arguments",spec)))
     token = secrets.token_urlsafe(32)
     other_token = secrets.token_urlsafe(32)
+    observer = secrets.token_urlsafe(32)
     (base / "ids").write_text(json.dumps([
         {"principal": "qualification-owner", "token_env": "QUALIFICATION_TOKEN"},
         {"principal": "other-user", "token_env": "OTHER_TOKEN"},
+        {"principal": "reader", "token_env": "OBSERVER_TOKEN"},
     ]))
     (base / "ids").chmod(0o600)
     selected["policies"] = {
-        "bindings": {"qualification-owner": "operator", "other-user": "operator"},
+        "bindings": {"qualification-owner": "operator", "other-user": "operator", "reader": "observer"},
         "tools": {
             "io.tapis.artifacts.put": "allow", "io.tapis.artifacts.delete": "allow",
             PROMOTE: {"allow": True, "where": "request.agent == 'qualification-owner'"},
         },
-        "profiles": {"operator": {
-            "host": "deny", "http": {"@hf": "read", "@recipes": "read"},
+        "profiles": {"observer": {"host": "deny"},
+                     "operator": {
+            "host": "allow", "http": {"@hf": "read"},
             "files": {"@private_models": "write", "@public_models": "write"},
         }},
     }
@@ -225,7 +228,7 @@ async def qualify(args, base, port):
     env = {key: value for key, value in os.environ.items()
            if not key.startswith(("FCS_", "FLEXSERV_", "MCP_")) and key != "PACK_TO_LOAD"}
     env.update(FLEXSERV_SITE_ID="Test", FLEXSERV_SYSTEM_ID="CPU", SLURM_JOB_PARTITION="local")
-    env.update(SCRATCH=str(base), QUALIFICATION_TOKEN=token, OTHER_TOKEN=other_token,
+    env.update(SCRATCH=str(base), QUALIFICATION_TOKEN=token, OTHER_TOKEN=other_token, OBSERVER_TOKEN=observer,
                MCP_BIND_ADDR="127.0.0.1:0", OUTPUT_LOG_ROOT=str(base / "logs"))
     packs = [arg for pack in sorted(args.source.iterdir()) if pack.is_dir() for arg in ("--pack", str(pack.resolve()))]
     server = await asyncio.create_subprocess_exec(
@@ -280,13 +283,13 @@ async def qualify(args, base, port):
             raise AssertionError("Deleted artifact was still readable")
         print("Authenticated Tapis artifact calls preserved bounded reads and cross-agent ownership")
         try:
-            await call("deploy.observe_rank", {})
+            await asyncio.to_thread(mcp_call, address, observer, NAMESPACE + "observe", {})
         except ToolFailure as error:
             assert error.code in (2001, 2003), error
         else:
             raise AssertionError("Host observation succeeded under a host-denied profile")
         try:
-            await call("deploy.wait_ready", {"handle": {}, "timeout": 1})
+            await call("wait_ready", {"handle": {}, "timeout": 1})
         except ToolFailure as error:
             assert error.code in (1001, -32602), error
         else:
@@ -320,7 +323,7 @@ async def qualify(args, base, port):
         assert verified == {"ok":True,"missing":[],"mismatched":[]}, verified
         assert (directory / ".flexserv-complete").read_text().strip() == COMMIT
         # A completed verification call can report an incomplete model. A consumer
-        # must check ok before it passes the directory to recipe.fetch or deployment.
+        # must check ok before it passes the directory to deployment.
         (directory / "config.json").write_bytes(b"x" * len(FILE))
         incomplete = await call("hf_hub.verify", {"dir": str(directory), "commit": COMMIT, "files": FILES})
         assert incomplete == {"ok": False, "missing": [], "mismatched": ["config.json"]}, incomplete
@@ -342,31 +345,8 @@ async def qualify(args, base, port):
         assert (public_dir / "config.json").read_bytes() == (directory / "config.json").read_bytes() == FILE
         assert (public_dir / ".flexserv-complete").read_text().strip() == COMMIT
         print("Authenticated MCP rejected unauthorized promotion and retained the verified private checkpoint")
-        bundle = await call("recipe.fetch", {"model_id": MODEL, "model_dir": str(directory)})
-        assert bundle["source_sha"] == PIN and bundle["model_config"]["max_position_embeddings"] == 131072
-        rank = {"address": "192.0.2.1", "interface": "ib0", "gpu_ids": ["0"], "free_vram_bytes_per_gpu": 80 * 1024**3, "free_host_memory_bytes": 64 * 1024**3}
-        cluster = {"compute_arch": "sm90", "gpu_model": "h100", "vllm_version": spec["version"], "ranks": [rank]}
-        modified = dict(bundle, recipe=dict(bundle["recipe"], unexpected_provenance_field=True))
-        try:
-            await call("plan.strategies", {"recipe":modified, "cluster":cluster})
-        except ToolFailure as error:
-            assert error.code == 4001, error
-        else:
-            raise AssertionError("Planner accepted a modified recipe with the original source SHA")
-        selection = await call("plan.strategies", {"recipe": bundle, "cluster": cluster, "preferences": ["multi_node_tp", "single_node_tp"]})
-        assert selection["selected"] == "single_node_tp", selection
-        request = {"recipe":bundle, "strategy":selection["selected"], "cluster":cluster, "model_dir":str(directory)}
-        # A caller cannot replace the trusted parser version or option table.
-        try:
-            refused = await call("plan.compose", {**request,"argument_spec":spec})
-        except ToolFailure as error:
-            assert error.code in (1001,-32602), error
-        else:
-            assert refused.get("code") == 1001, refused
-        proposal = await call("plan.compose", request)
-        assert proposal["targets"][0]["input"]["options"]["--port"] == "${{fcs.port.api}}", proposal
-        assert proposal["targets"][0]["input"]["env"]["HF_HUB_OFFLINE"] == "1"
-        print("Authenticated MCP resolved, resumed and verified a model, fetched its pinned recipe, selected and composed a vLLM launch")
+        await check_planning(call, directory, args.source)
+        print("Authenticated MCP resumed and verified a model and reviewed a launch from the source pack.")
     finally:
         if server.returncode is None:
             server.send_signal(signal.SIGTERM)
@@ -375,11 +355,43 @@ async def qualify(args, base, port):
             await task
 
 
+async def check_planning(call, directory: Path, packs: Path) -> None:
+    """Supply one synthetic GPU without launching a process or downloading weights."""
+    config = packs / "backend/io/flexserv/backend/vllm/conf"
+    source = json.loads((config / "index.json").read_bytes())["source"]
+    bundle = await call("recipe_get", {"recipe": MODEL})
+    assert bundle["source_commit"] == source["commit"] and bundle["recipe"]["id"] == MODEL
+    observation = await call("observe", {})
+    observation["info"]["accelerators"]["data"] = [
+        {"id": "0", "index": 0, "name": "H100", "kind": "gpu",
+         "memory_kind": "dedicated", "total_memory_bytes": 80 * 1024**3}]
+    observation["metrics"]["accelerators"]["data"] = [
+        {"id": "0", "index": 0, "used_memory_bytes": 0}]
+    common = {"observations": [observation], "model_dir": str(directory), "recipe": MODEL,
+              "choice": {}, "goals": {}}
+    layouts = await call("plan_layouts", {**common,"prefer":[]})
+    assert layouts["ids"] and layouts["automatic"], layouts
+    request = {**common, "layout":layouts["automatic"][0], "extra":[],
+               "draft_dirs":{}, "served_name":"test-model"}
+    # No caller may substitute a modified recipe or an untrusted argument table.
+    for changed in ({"recipe":dict(bundle["recipe"],unexpected_provenance_field=True)},
+                    {"argument_spec":{"options":{}}}):
+        try:
+            refused = await call("plan_launch", {**request,**changed})
+        except ToolFailure as error:
+            assert error.code in (1001,-32602), error
+        else:
+            assert refused.get("code") == 1001, refused
+    review = await call("plan_launch", request)
+    assert not review["targets"] and review["confirm"] == ["start"]
+    command = review["plan"]["commands"][0]
+    assert command["values"]["--port"] == "${{fcs.port.api}}", command
+    assert command["env"]["HF_HUB_OFFLINE"] == "1"
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--fcs", required=True, type=Path, help="Public fcs executable")
-    p.add_argument("--recipes", required=True, type=Path)
-    p.add_argument("--program-spec", type=Path, default=SOURCE / "specs/vllm/0.28.0+cpu-macos-arm64.json",
-                   help="installed parser JSON, defaults to the macOS arm64 CPU qualification reference")
+    p.add_argument("--program-spec", type=Path, help="Installed vLLM parser JSON for the target image")
     p.add_argument("--source", type=Path, default=SOURCE / "packs")
     asyncio.run(main(p.parse_args()))

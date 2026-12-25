@@ -8,7 +8,7 @@ files:
   ".skills/download-model/workflow.yaml": 39ec4c3b50e90ce1cb95bded5065452be83292121da5bef98d06ce7ad4c0c1bf
   ".skills/gateway-ui/SKILL.md": 4a093a988fbd7932e207109e673f990118a3cc7cf04187404530937177c33faa
   ".skills/gateway-ui/workbench.json": 578e2fd23649b5c576ca6316877dc7c0c9c803e2fccc31e701c211b6b482152c
-  "catalog/conf/engine_model_index.json": f621e2a0770646973edb09e86a3ee1c696181a443d53efae86b7119f64dfa61c
+  "catalog/conf/engine_model_index.json": 2766673ede6a66dba360bc62db098bd5ec9d4af72f96c9ed0ebfff91ba23dd0a
   "catalog/conf/model_catalog_config.json": af1e1dfc3ed8c8486fee5656d5ccc7c66f43d132c0dc58b1e5d26a0c9bdb21b7
   "catalog/config/tool.yaml": e64048fc4b48209ac8132a96b9e54bd2c05414b5bd7f64b1b0ed4b7b07fb51d8
   "catalog/get/tool.yaml": 0acf865cd7ac60ebfa72127654d39bae6eec7c783376a6249ae22a828787251f
@@ -22,7 +22,7 @@ files:
   "hf_hub/verify/tool.yaml": 4e680765952069cd509819645bf6f696f438f55453a9839ff8b750cda0d2f945
   "models/download/schemas/input.json": 65f0c4ff7b84eeb6444d0f68cdd25f0560b67fcf907f6aeb87fb6d557c4da215
   "models/download/schemas/output.json": beb7d527f2c32457eeeec982f6c5157eb27ebef79ff85b652708f14a0aeafec3
-  "models/download/tool.yaml": 15226e4b7df9feb2d6122d0f4d784df84b1f5fb0755f4e27018f44534f566ad7
+  "models/download/tool.yaml": ba9f91ee9113047eda32abfd952e3cb86dc5d8c3d67cc45a7d7e55b61606140f
   "models/toolset.yaml": 685fcf48a1b0dc40d5a947498c968a328e3f0b4e63ed7dc652b4c3cd68d60873
   "pools/copy_to_private/tool.yaml": 31413bb9949d1b9266aed75ed0bc4433ad6a65ae2abd34285257783f1629da61
   "pools/promote/tool.yaml": b3c6b205cd108bbfcf08f1a305f3d3f1cc6b30e3bb4198c1b021d1d2b8c5f16e

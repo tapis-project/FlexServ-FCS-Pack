@@ -1,0 +1,46 @@
+path: /metrics
+metrics:
+  output_tokens:
+    name: sglang:generation_tokens_total
+    kind: counter
+    across: sum
+  prompt_tokens:
+    name: sglang:prompt_tokens_total
+    kind: counter
+    across: sum
+  requests_running:
+    name: sglang:num_running_reqs
+    kind: gauge
+    across: sum
+  requests_waiting:
+    name: sglang:num_queue_reqs
+    kind: gauge
+    across: sum
+  cache_used:
+    name: sglang:token_usage
+    kind: gauge
+    across: mean
+  prefix_hit:
+    name: sglang:cache_hit_rate
+    kind: gauge
+    across: mean
+  spec_accept_rate:
+    name: sglang:spec_accept_rate
+    kind: gauge
+    across: mean
+  spec_accept_length:
+    name: sglang:spec_accept_length
+    kind: gauge
+    across: mean
+  preemptions:
+    name: sglang:num_retracted_requests_total
+    kind: counter
+    across: sum
+  first_token:
+    name: sglang:time_to_first_token_seconds
+    kind: histogram
+    across: sum
+  between_tokens:
+    name: sglang:inter_token_latency_seconds
+    kind: histogram
+    across: sum

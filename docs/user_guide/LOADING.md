@@ -22,8 +22,7 @@ For [NativeShell documents](../developer/WRITING_A_PACK_UI.md), the signed ZIP i
 | --- | --- | --- | --- |
 | `tapis-pack.zip` | `packs/tapis` | `io.tapis` | 59 tools for Tapis REST calls, SSH credentials and provisioning. |
 | `model-pack.zip` | `packs/model` | `io.flexserv.model` | Catalog discovery, engine coverage, and model management. |
-| `vllm-pack.zip` | `packs/vllm` | `io.flexserv.backend.vllm` | vLLM recipe browsing, reviewed deployment and rank launch. |
-| `sglang-pack.zip` | `packs/sglang` | `io.flexserv.backend.sglang` | Read-only SGLang cookbook browsing. |
+| `backend-pack.zip` | `packs/backend` | `io.flexserv.backend` | Browse recipes and review and start vLLM or SGLang. |
 
 The [three workbench packs](../developer/GATEWAY_UI.md#install-the-workspace-features-independently) add Cluster, inference and tool controls independently.
 
@@ -35,8 +34,7 @@ From this repository root, lint the unsigned development sources with the matchi
 FCS="$PWD/../FlexServ-FCS/target/debug/fcs"
 "$FCS" pack lint packs/tapis
 "$FCS" pack lint packs/model
-"$FCS" pack lint packs/vllm
-"$FCS" pack lint packs/sglang
+"$FCS" pack lint packs/backend
 ```
 
 Supply `--site "$FCS_SITE"` for the host-specific result. A malformed definition or broken trust chain fails the load. A valid tool can be unavailable when the site lacks a required set or denies an effect. Inspect its availability and its dependents’ `blocked_by` before starting a workflow. `runtime.visible` controls discovery and `enabled` controls execution, including calls from another tool. [Load outcomes and policy (§§15–16)](../FCS-DESIGN-V2.md)
@@ -58,8 +56,7 @@ admission. Then validate each approved archive with the same FCS build the job u
 ```sh
 fcs pack lint tapis-pack.zip --site "$FCS_SITE"
 fcs pack lint model-pack.zip --site "$FCS_SITE"
-fcs pack lint vllm-pack.zip --site "$FCS_SITE"
-fcs pack lint sglang-pack.zip --site "$FCS_SITE"
+fcs pack lint backend-pack.zip --site "$FCS_SITE"
 ```
 
 FAE pins the site-approved entries into the job bootstrap. In exact mode, approve new signed contents once. Identical signed packs retain approval across FlexServ upgrades. Publisher mode permits updates within previously approved limits. To revoke a publisher for new jobs, remove its key. Keep the source
@@ -92,7 +89,7 @@ For managed jobs, `fcs pack prepare REQUEST.json --site "$FCS_SITE"` stages the 
 
 ## Discover workflow skills
 
-Read the skill catalog from rank zero over authenticated MCP. `skills/list` and `skills/get` return the skill frontmatter and advertise the files, sizes and SHA-256 digests. Read the workflow filename and supported modes from the descriptor’s `metadata` map. Read the returned URIs with `resources/read` or list files with `resources/directory/read`. A tool skill such as `skill://io.flexserv.backend.vllm/deploy/execute/deployment-execute/SKILL.md` describes only its owning tool. For deployment, the namespace resource is `skill://io.flexserv.backend.vllm/deploy-vllm/workflow.yaml`. FAE verifies the digest and executes the steps in the selected mode. Every call still needs admission. Job registration binds the manifest, including skill digests, across ranks. [Skill routing and scope (§10)](../FCS-DESIGN-V2.md)
+Read the skill catalog from rank zero over authenticated MCP. `skills/list` and `skills/get` return the skill frontmatter and advertise the files, sizes and SHA-256 digests. Read the workflow filename and supported modes from the descriptor’s `metadata` map. Read the returned URIs with `resources/read` or list files with `resources/directory/read`. The vLLM toolset publishes `skill://io.flexserv.backend/vllm/deploy-vllm/workflow.yaml`. FAE verifies the digest and executes the steps in the selected mode. Every call still needs admission. Job registration binds the manifest, including skill digests, across ranks. [Skill routing and scope (§10)](../FCS-DESIGN-V2.md)
 
 ## Tapis provision and run
 

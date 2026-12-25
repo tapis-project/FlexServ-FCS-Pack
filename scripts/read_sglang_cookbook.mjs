@@ -1,10 +1,10 @@
 // Read pinned SGLang snippets as syntax. Never import or run their JSX.
-import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(new URL("../tools/model-catalog/package.json", import.meta.url));
 const { parse } = require("@babel/parser");
-const [root, revision] = process.argv.slice(2);
+const archive = JSON.parse(readFileSync(0,"utf8"));
 const snippetsRoot = "docs/src/snippets/";
 const cookbookRoot = "docs/cookbook/";
 const modelId = /^[\w][\w.-]*\/[\w][\w.-]*$/;
@@ -14,10 +14,6 @@ const metaKeys = new Set(["loc", "start", "end", "extra", "comments", "leadingCo
 
 function isLiteral(node) {
   return node?.type === "StringLiteral" || (node?.type === "TemplateLiteral" && node.expressions.length === 0);
-}
-
-function git(...args) {
-  return execFileSync("git", ["--no-replace-objects", "-C", root, ...args], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
 }
 
 function walk(node, visit, parents = []) {
@@ -144,12 +140,12 @@ function scan(source) {
   return { candidates: [...candidates.values()], flag_groups: [...groups.values()] };
 }
 
-const paths = git("ls-tree", "-r", "--name-only", "-z", revision, "--", snippetsRoot, cookbookRoot).split("\0");
+const paths = Object.keys(archive).sort();
 const sources = paths.filter(path => path.startsWith(snippetsRoot) && path.endsWith(".jsx"));
 const cookbookPages = paths.filter(path => path.startsWith(cookbookRoot) && path.endsWith(".mdx"));
 const pages = {};
 for (const path of cookbookPages) {
-  const source = git("show", `${revision}:${path}`);
+  const source = archive[path];
   for (const match of source.matchAll(/['"]\/?src\/snippets\/([^'"\n]+\.jsx)['"]/g)) {
     const snippet = snippetsRoot + match[1];
     if ((snippet.startsWith(snippetsRoot + "configs/") || snippet.startsWith(snippetsRoot + "autoregressive/")) && !snippet.includes("benchmark")) {
@@ -165,7 +161,7 @@ for (const path of sources) {
   const supplementary = relative.startsWith("agentx/") || relative === "diffusion/model-catalog.jsx";
   if (!deployment && !supplementary) continue;
   try {
-    rows.push({ path, supplementary, pages: [...new Set(pages[path] ?? [])], ...scan(git("show", `${revision}:${path}`)) });
+    rows.push({ path, supplementary, pages: [...new Set(pages[path] ?? [])], ...scan(archive[path]) });
   } catch (error) {
     throw new Error(`${path}: ${error.message}`, { cause: error });
   }

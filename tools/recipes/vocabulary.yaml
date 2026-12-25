@@ -1,0 +1,173 @@
+# Profile facts from vllm-project/recipes (Apache-2.0) and FlexServ arch-map.yaml.
+# Representative memory only. The planner uses observed free bytes.
+hardware:
+  gpus:
+    a100:
+      brand: nvidia
+      generation: ampere
+      target: sm80
+    h100:
+      brand: nvidia
+      generation: hopper
+      target: sm90
+      relatives:
+      - h200
+    h200:
+      brand: nvidia
+      generation: hopper
+      target: sm90
+      relatives:
+      - h100
+    gh200:
+      brand: nvidia
+      generation: hopper
+      target: sm90
+      relatives:
+      - h100
+      - h200
+    b200:
+      brand: nvidia
+      generation: blackwell
+      target: sm100
+      relatives:
+      - gb200
+    gb200:
+      brand: nvidia
+      generation: blackwell
+      target: sm100
+      relatives:
+      - b200
+    b300:
+      brand: nvidia
+      generation: blackwell
+      target: sm103
+      relatives:
+      - gb300
+    gb300:
+      brand: nvidia
+      generation: blackwell
+      target: sm103
+      relatives:
+      - b300
+    gb10:
+      brand: nvidia
+      generation: blackwell
+      target: sm121
+    rtx_pro_6000:
+      brand: nvidia
+      generation: blackwell
+      target: sm120
+    rtx_5090:
+      brand: nvidia
+      generation: blackwell
+      target: sm120
+    rtx_4090:
+      brand: nvidia
+      generation: ada
+      target: sm89
+    l40s:
+      brand: nvidia
+      generation: ada
+      target: sm89
+    mi300x:
+      brand: amd
+      generation: cdna3
+      target: gfx942
+      relatives:
+      - mi325x
+    mi325x:
+      brand: amd
+      generation: cdna3
+      target: gfx942
+      relatives:
+      - mi300x
+    mi350x:
+      brand: amd
+      generation: cdna4
+      target: gfx950
+      relatives:
+      - mi355x
+    mi355x:
+      brand: amd
+      generation: cdna4
+      target: gfx950
+      relatives:
+      - mi350x
+  aliases:
+    dgx-spark: gb10
+    dgx_spark_gb10: gb10
+    rtxpro6000: rtx_pro_6000
+    rtx5090: rtx_5090
+    dgx_station_gb300: gb300
+    dgx-station: gb300
+  boards:
+    rtx_5090_2x:
+      gpu: rtx_5090
+      count: 2
+    rtx_pro_6000_2x:
+      gpu: rtx_pro_6000
+      count: 2
+    rtx_pro_6000_4x:
+      gpu: rtx_pro_6000
+      count: 4
+    rtx_pro_6000_8x:
+      gpu: rtx_pro_6000
+      count: 8
+  unsupported:
+  - xeon
+  - xeon6
+  - cpu
+  - xpu
+  - arc_b
+  - arc_pro_b60
+  - arc_pro_b70
+  - trillium
+  - ironwood
+  - tpu7x
+  - m890
+  - 810e
+  - vr200
+  - vr
+  - vera-rubin
+  - rubin
+  - bw1100
+  - bw1100_8x
+  - hcu
+  - ppu
+  - h20
+  - h20-3e
+  - h800
+  - l20
+  - a3
+  - a5
+  - mac
+  - gpu-16gb
+memory_gb:
+  a100: 80
+  h100: 80
+  h200: 141
+  gh200: 96
+  b200: 180
+  gb200: 186
+  b300: 288
+  gb300: 288
+  gb10: 128
+  rtx_pro_6000: 96
+  rtx_5090: 32
+  rtx_4090: 24
+  l40s: 48
+  mi300x: 192
+  mi325x: 256
+  mi350x: 288
+  mi355x: 288
+layouts:
+  single_node_tp: tp
+  single_node_tep: tp_ep
+  multi_node_tp: tp_nodes
+  multi_node_tep: tp_ep_nodes
+  multi_node_tp_pp: tp_pp
+  single_node_dep: dp_ep
+  multi_node_dep: dp_ep_nodes
+  multi_node_tp_dp: tp_dp
+  single_node_dpa_tp: dpa_tp
+  pd_cluster: pd

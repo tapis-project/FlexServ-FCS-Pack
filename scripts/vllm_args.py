@@ -34,7 +34,11 @@ def parser_spec(parser, version):
     options = {}
     aliases = {}
     for action in parser._actions:
-        names = action.option_strings
+        # vLLM hides some accepted negative spellings from help.
+        names = list(action.option_strings)
+        for hidden in sorted(getattr(action, "negative_option_strings", ())):
+            if hidden not in names and parser._option_string_actions.get(hidden) is action:
+                names.append(hidden)
         if not names:
             continue
         long = [n for n in names if n.startswith("--")]
@@ -55,7 +59,17 @@ def parser_spec(parser, version):
                 options[name] = kind
             else:
                 aliases[name] = canonical
-    return {"version": version, "options": options, "aliases": aliases}
+    return separate_inverse_flags({"version": version, "options": options, "aliases": aliases})
+
+
+def separate_inverse_flags(spec: dict) -> dict:
+    """An enable flag must never resolve to the option that disables the same feature."""
+    for name, canonical in list(spec["aliases"].items()):
+        if (name.startswith("--enable-") and canonical == name.replace("--enable-", "--disable-", 1)
+                and spec["options"].get(canonical) == "flag"):
+            spec["options"][name] = "flag"
+            del spec["aliases"][name]
+    return spec
 
 
 def speculative_schema():
@@ -78,6 +92,7 @@ def speculative_schema():
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--expect-version", required=True)
+    cli.add_argument("--engine-version", action="store_true", help="Include model capabilities and platform.")
     args = cli.parse_args()
     version = importlib.metadata.version("vllm")
     if version != args.expect_version:
@@ -109,6 +124,11 @@ def main():
     schema = speculative_schema()
     if schema is not None:
         spec["schemas"] = {"speculative_config": schema}
+    if args.engine_version:
+        from version_export import snapshot, vllm_classes
+        spec["version"] = version.split("+", 1)[0]
+        spec = snapshot(spec, vllm_classes())
+        spec["made_on"] += ", vLLM " + version
     with destination:
         json.dump(spec, destination, sort_keys=True, indent=2)
         print(file=destination)

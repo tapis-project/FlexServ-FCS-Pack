@@ -1,0 +1,13 @@
+apiVersion: fcs.flexserv.tacc/v2
+kind: Toolset
+metadata:
+  version: 2.0.0
+  description: Review and start sglang from a verified local checkpoint.
+spec:
+  uses_sets: {programs: site, model_store: site, system_ro: site, job_dir: fcs, scratch: fcs}
+runtime:
+  visible: true
+  requires:
+    host: read
+    exec: {"@programs": [sglang]}
+    files: {"@model_store": read, "@job_dir": write, "@scratch": read, "@system_ro": read}

@@ -16,8 +16,7 @@ After any change, rewrite the changed root's `pack.yaml`:
 ```sh
 python3 scripts/package_pack.py packs/tapis --refresh
 python3 scripts/package_pack.py packs/model --refresh
-python3 scripts/package_pack.py packs/vllm --refresh
-python3 scripts/package_pack.py packs/sglang --refresh
+python3 scripts/package_pack.py packs/backend --refresh
 ```
 
 Each command prints the new pack digest, the SHA-256 of `pack.yaml`. Check a root
@@ -35,56 +34,18 @@ launcher prepares pins for the next job. See the
 
 ## Regenerate the model and engine indexes
 
-Use Node 22 or later, npm, and Python with PyYAML 6.0.3. Check out the pinned
-vLLM recipes and SGLang Git revisions. Their defaults are the adjacent
-`vllm-recipes` and `sglang` checkouts. Override either location with CLI options.
+Keep vLLM and SGLang next to this checkout. Use Node 24 and Python 3.12.
+The [recipe generator guide](../../tools/recipes/README.md) explains
+how to export parser snapshots and review unsupported flags.
 
 ```sh
 npm ci --prefix tools/model-catalog --ignore-scripts
-python3 -m pip install -r tools/model-catalog/requirements.txt
-python3 scripts/build_model_engine_index.py
-python3 scripts/build_model_engine_index.py --check
-python3 -m unittest discover -s tests -p 'test_model_engine_index.py'
+python3 tools/recipes/build.py --vllm ../vllm --sglang ../sglang
+python3 tools/recipes/build.py --vllm ../vllm --sglang ../sglang --check
 ```
 
-The Python generator and locked JSX parser read pinned Git blobs. Generated
-engine data keeps source paths, parsed recipe options, variants, and conditional
-flag evidence. The model pack's index lists canonical Hugging Face IDs and
-stable per-engine recipe IDs. Edit `model_catalog_config.json` to review task
-categories or trusted publishers. The generated publisher candidates inform
-that review. Update the source checkout refs in the release workflow when a
-reviewed upstream pin changes. Refresh the inventories of all changed packs
-after generation.
-
-## Update the vLLM launch recipe catalog
-
-`recipe_resolve` reads the pinned offline recipe catalog at
-`packs/vllm/io/flexserv/backend/vllm/deploy/recipe_resolve/conf/catalog.json`.
-It is a serving projection of a full catalog built from immutable model and
-renderer Git revisions plus the renderer's generated JSON schema:
-
-```sh
-: "${MODEL_REPOSITORY:?Set the local model-recipe repository}"
-: "${MODEL_REVISION:?Set its full reviewed 40-character commit}"
-: "${RENDERER_REPOSITORY:?Set the local renderer repository}"
-: "${RENDERER_REVISION:?Set its full reviewed 40-character commit}"
-: "${RECIPE_SCHEMA:?Set the matching generated JSON schema path}"
-: "${RECIPE_SCHEMA_SHA256:?Set its reviewed SHA-256}"
-: "${FULL_RECIPE_CATALOG:?Set the output JSON path outside packs}"
-python3 scripts/vllm_recipe_catalog.py build \
-    --model-repo "$MODEL_REPOSITORY" --model-revision "$MODEL_REVISION" \
-    --renderer-repo "$RENDERER_REPOSITORY" --renderer-revision "$RENDERER_REVISION" \
-    --schema "$RECIPE_SCHEMA" --schema-sha256 "$RECIPE_SCHEMA_SHA256" \
-    --output "$FULL_RECIPE_CATALOG"
-python3 scripts/vllm_recipe_catalog.py project --catalog "$FULL_RECIPE_CATALOG"
-python3 scripts/package_pack.py packs/vllm --refresh
-```
-
-The builder reads pinned Git blobs, rejects ambiguous or invalid inputs and validates
-the schema. It never runs recipe installation commands. `project` keeps only the
-fields `recipe_resolve` serves, with source revisions and recipe hashes, and writes
-the shipped `catalog.json`. Check a model's recipe identity with
-`python3 scripts/vllm_recipe_catalog.py lookup --catalog "$FULL_RECIPE_CATALOG" --model HF:organization/model`.
+The build refreshes both pack inventories. Review the model discovery
+index and `tools/recipes/coverage.json` before committing the new files.
 
 ## Build and test release payloads
 
@@ -100,7 +61,7 @@ python3 -m unittest discover -s tests -p '*.py'
 ```
 
 To package one root by hand, name an output ZIP:
-`python3 scripts/package_pack.py packs/vllm out.zip`.
+`python3 scripts/package_pack.py packs/backend out.zip`.
 
 The qualification script uses [Test_site.yaml](../../tests/fixtures/qualification-site/Test_site.yaml)
 with the `Test` site, `CPU` system and `local` partition. It injects test signing
@@ -120,14 +81,13 @@ refusal of a stale `pack.yaml`, links, nesting, stray files and superseded forma
 archives that carry each root unchanged, the recipe catalog builder, and publication against a mocked GitHub command (needs `bash`,
 `jq`, `sha256sum`, `cmp` and `sort`; no GitHub writes).
 
-Use the same binary for the loopback MCP fixture. The recipe checkout must contain
-the pinned commit. The fixture reads each shipped skill through `skills/list`,
+Use the same binary for the loopback MCP fixture. The fixture reads each shipped skill through `skills/list`,
 `skills/get`, `resources/directory/read` and `resources/read`. It compares the
 published frontmatter, file sizes and digests with the pack payload, then exercises
 model transfer, verification and launch planning.
 
 ```sh
-python3 scripts/qualify_runtime.py --fcs "$FCS" --recipes ../vllm-recipes
+python3 scripts/qualify_runtime.py --fcs "$FCS"
 ```
 
 Record the binary, site, commands and results when reporting validation. The

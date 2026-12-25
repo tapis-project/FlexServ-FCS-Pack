@@ -22,4 +22,4 @@ class Release(unittest.TestCase):
             self.assertEqual(
                 set(metadata["packs"]), {p.name for p in dest.glob("*.zip")}
             )
-            self.assertEqual(len(metadata["packs"]), 7)
+            self.assertEqual(len(metadata["packs"]), 6)

@@ -1,0 +1,39 @@
+path: /metrics
+metrics:
+  output_tokens:
+    name: vllm:generation_tokens_total
+    kind: counter
+    across: sum
+  prompt_tokens:
+    name: vllm:prompt_tokens_total
+    kind: counter
+    across: sum
+  requests_running:
+    name: vllm:num_requests_running
+    kind: gauge
+    across: sum
+  requests_waiting:
+    name: vllm:num_requests_waiting
+    kind: gauge
+    across: sum
+  cache_used:
+    name: vllm:kv_cache_usage_perc
+    kind: gauge
+    across: mean
+  prefix_hit:
+    name: vllm:prefix_cache_hits_total
+    kind: ratio
+    across: sum
+    denominator: vllm:prefix_cache_queries_total
+  preemptions:
+    name: vllm:num_preemptions_total
+    kind: counter
+    across: sum
+  first_token:
+    name: vllm:time_to_first_token_seconds
+    kind: histogram
+    across: sum
+  between_tokens:
+    name: vllm:inter_token_latency_seconds
+    kind: histogram
+    across: sum

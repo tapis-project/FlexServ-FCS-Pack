@@ -1,0 +1,60 @@
+apiVersion: fcs.flexserv.tacc/v2
+kind: Tool
+metadata:
+  version: 2.0.0
+  description: Start the planned sglang process on every rank the plan names. Each rank takes its own launch from `targets`.
+spec:
+  input:
+    type: object
+    properties:
+      targets:
+        description: The plan's launches, as `plan_launch` returns them. A rank appears in at most one.
+        type: array
+        minItems: 1
+        maxItems: 128
+        items:
+          type: object
+          properties:
+            ranks: {type: array, minItems: 1, uniqueItems: true, items: {type: integer, minimum: 0}}
+            input:
+              type: object
+              properties:
+                program: {const: sglang}
+                args: {type: array, prefixItems: [{const: serve}], minItems: 1, maxItems: 2, items: {type: string, x-fcs-path: "@model_store"}}
+                options: {type: object}
+                flags: {type: array, items: {type: string}}
+                env: {type: object, additionalProperties: {type: string}}
+                stdin: {type: "null"}
+                ready: {type: [object, "null"]}
+                lease: {type: [string, "null"], format: uuid}
+                world_ports:
+                  description: The one master port of a multi-node engine, the same on every rank. Rank 0 binds it and the other ranks connect to it.
+                  type: object
+                  properties: {master: {type: integer, minimum: 1, maximum: 65535}}
+                  additionalProperties: false
+              required: [program, args, options, flags, env]
+              additionalProperties: false
+          required: [ranks, input]
+          additionalProperties: false
+    required: [targets]
+    additionalProperties: false
+  output: {$ref: io.flexserv.base.proc.start@2#/spec/output}
+runtime:
+  visible: true
+  distribute: all
+  world: fixed
+  idempotency: at_most_once
+  requires:
+    exec: {"@programs": [sglang]}
+    files:
+      "@model_store": read
+      "@job_dir": {access: write, optional: true}
+      "@scratch": {access: read, optional: true}
+      "@system_ro": {access: read, optional: true}
+# A rank the plan does not name takes no role and is skipped.
+roles:
+  launch: "params.targets.exists(t, fcs.rank in t.ranks)"
+steps:
+  - {id: mine, kind: call, tool: io.flexserv.base.data.for_rank@2, input: {targets: "${{params.targets}}"}}
+  - {id: start, kind: call, tool: io.flexserv.base.proc.start@2, input: "${{steps.mine}}"}
+result: "${{steps.start}}"

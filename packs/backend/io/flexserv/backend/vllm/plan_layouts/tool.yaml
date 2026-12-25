@@ -1,0 +1,50 @@
+apiVersion: fcs.flexserv.tacc/v2
+kind: Tool
+metadata:
+  version: 2.0.0
+  description: Rank the layouts that fit the current allocation.
+spec:
+  input:
+    type: object
+    properties:
+      observations: {type: array, minItems: 1, items: {type: object}}
+      allocations: {type: [array, "null"]}
+      model_dir: {type: string, x-fcs-path: "@model_store"}
+      recipe: {type: [string, "null"]}
+      choice: {type: object}
+      goals: {type: object}
+      own: {type: [object, "null"]}
+      prefer: {type: array, items: {type: string}}
+    required: [observations, model_dir, choice, goals, prefer]
+    additionalProperties: false
+  output: {$ref: io.flexserv.backend.planner.layouts@2#/spec/output}
+runtime:
+  visible: true
+  fanout: rank0
+  idempotency: idempotent
+  requires:
+    files: {"@model_store": read}
+steps:
+  - id: resources
+    kind: call
+    tool: io.flexserv.backend.planner.resources@2
+    input:
+      observations: "${{params.observations}}"
+      allocations: "${{default(params.allocations, null)}}"
+  - id: facts
+    kind: call
+    tool: io.flexserv.backend.planner.facts@2
+    input:
+      model_dir: "${{params.model_dir}}"
+  - id: plan
+    kind: call
+    tool: io.flexserv.backend.planner.layouts@2
+    input:
+      facts: "${{steps.facts}}"
+      cluster: "${{steps.resources}}"
+      recipe: "${{default(params.recipe, null)}}"
+      choice: "${{params.choice}}"
+      goals: "${{params.goals}}"
+      own: "${{default(params.own, null)}}"
+      prefer: "${{params.prefer}}"
+result: "${{steps.plan}}"

@@ -1,8 +1,6 @@
 """Build the model catalog's discovery index and each engine's recipe data."""
 
-import argparse
 from collections import defaultdict
-import hashlib
 from itertools import islice, product
 import json
 from pathlib import Path
@@ -10,13 +8,11 @@ import re
 import shlex
 import subprocess
 
-import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = Path("packs/model/io/flexserv/model/catalog/conf/model_catalog_config.json")
-VLLM_INDEX = Path("packs/vllm/io/flexserv/backend/vllm/deploy/recipe_index/conf/vllm/index.json")
 ENGINE_ASSETS = {
-    engine: Path(f"packs/{engine}/io/flexserv/backend/{engine}/recipes/conf/recipes.json")
+    engine: Path(f"packs/backend/io/flexserv/backend/{engine}/conf/discovery.json")
     for engine in ("vllm", "sglang")
 }
 DISCOVERY_SCHEMA = 2
@@ -26,7 +22,7 @@ VLLM_VARIANT_FIELDS = {
     "label": "label", "precision": "precision", "supported_hardware": "supported_hardware",
     "min_vllm_version": "min_engine_version",
 }
-SGLANG_REVISION = "297e54fd105e974cdf401e5b4d20253a22c16f90"
+SGLANG_REVISION = "48602b700b00aab999a28a1925c8012bec4c604a"
 REPO_ID = re.compile(r"\w(?:[\w.-]*\w)?/\w(?:[\w.-]*\w)?", re.ASCII)
 HF_LINK = re.compile(r"https://huggingface\.co/([\w.-]+/[\w.-]+)(?=[/#?\s)\"'<]|$)", re.ASCII)
 HF_DOWNLOAD = re.compile(r"\b(?:hf|huggingface-cli)\s+download\s+['\"]?([\w.-]+/[\w.-]+)", re.ASCII)
@@ -174,49 +170,28 @@ def yaml_options(value, path=()):
             yield from yaml_options(item, scope)
 
 
-def load_vllm(pack, repo):
-    """Use the shipped recipe/variant index to locate each exact pinned YAML."""
-    index_bytes = (pack / VLLM_INDEX).read_bytes()
-    index = json.loads(index_bytes)
-    commit = index["source"]["commit"]
-    if git(repo, "rev-parse", "--verify", commit + "^{commit}").strip() != commit:
-        raise ValueError("the Pack's vLLM index must name a full source commit")
-    variants = defaultdict(dict)
-    for checkpoint, entries in index["checkpoint_index"].items():
-        for entry in entries:
-            variants[entry["recipe"]][entry["variant"]] = checkpoint
-    models = {}
-    for recipes in index["providers"].values():
-        for row in recipes:
-            model_id = row["id"]
-            text = git(repo, "show", f"{commit}:{row['recipe']}")
-            recipe = yaml.safe_load(text)
-            primary = recipe.get("model", {}).get("model_id", model_id)
-            if model_id.casefold() in models or not valid_repo(model_id) or not valid_repo(primary):
-                raise ValueError(f"unexpected base model id in vLLM index: {model_id}, {primary}")
-            choices = []
-            for key, item in sorted(recipe.get("variants", {}).items()):
-                checkpoint = item.get("model_id", primary)
-                if variants[model_id].get(key) != checkpoint.casefold():
-                    raise ValueError(f"vLLM variant differs from published index: {model_id}:{key}")
-                choices.append({"id": key, "model_id": checkpoint, **{
-                    name: item[field] for field, name in VLLM_VARIANT_FIELDS.items() if field in item
-                }})
-            if {entry["id"] for entry in choices} != set(row["variant_keys"]):
-                raise ValueError(f"vLLM variant set differs from published index: {model_id}")
-            options = []
-            for group, scope, conditions in yaml_options(recipe):
-                add_options(options, group, conditions, {"field": scope},
-                            "remove" if scope.endswith(".remove_args") else None)
-            models[model_id.casefold()] = (model_id, {
-                "source": row["recipe"], "pages": [], "label": row["display_name"], "tasks": row["tasks"],
-                "default_model_id": primary, "variants": choices, "options": options,
-            })
-    if len(models) != index["counts"]["recipes"]:
-        raise ValueError("vLLM model count differs from published index")
-    return models, index["checkpoint_index"], {
-        "commit": commit, "pack_index": VLLM_INDEX.as_posix(), "pack_index_sha256": hashlib.sha256(index_bytes).hexdigest(),
-    }
+def load_vllm(documents: dict) -> tuple[dict,dict]:
+    """Retain evidence and auxiliary checkpoint references in discovery."""
+    models,aliases={},defaultdict(list)
+    for model_id,recipe in documents.items():
+        primary=recipe["model"]["model_id"]
+        choices=[]
+        for key,item in sorted(recipe["variants"].items()):
+            checkpoint=item.get("model_id",primary)
+            aliases[checkpoint.casefold()].append({"recipe":model_id,"variant":key})
+            choices.append({"id":key,"model_id":checkpoint,**{
+                label:item[field] for field,label in VLLM_VARIANT_FIELDS.items() if field in item
+            }})
+        options=[]
+        for group,scope,conditions in yaml_options(recipe):
+            add_options(options,group,conditions,{"field":scope},
+                        "remove" if scope.endswith(".remove_args") else None)
+        models[model_id.casefold()] = (model_id, {
+            "source": f"recipes/models/{model_id}.yaml", "pages": [],
+            "label": recipe["meta"]["title"], "tasks": recipe["meta"]["tasks"],
+            "default_model_id": primary, "variants": choices, "options": options,
+        })
+    return models,aliases
 
 
 def shell_words(text):
@@ -341,10 +316,13 @@ def sglang_variant(row):
 def load_sglang(repo, revision, models, aliases):
     if git(repo, "rev-parse", "--verify", revision + "^{commit}").strip() != revision:
         raise ValueError("the SGLang revision must be a full commit SHA")
+    from tools.recipes.sources import read_tree
+    files = {key: value.decode() for folder in ("docs/cookbook","docs/src/snippets")
+             for key,value in read_tree(repo,revision,folder).items() if key.endswith((".mdx",".jsx"))}
     raw = json.loads(subprocess.check_output(
-        ["node", str(ROOT / "scripts/read_sglang_cookbook.mjs"), str(repo), revision], text=True
+        ["node",str(ROOT / "scripts/read_sglang_cookbook.mjs")],input=json.dumps(files),text=True
     ))
-    pages = {page: git(repo, "show", f"{revision}:{page}") for page in raw["cookbook_pages"]}
+    pages = {page: files[page] for page in raw["cookbook_pages"]}
     examples = {page: cookbook_examples(text, page) for page, text in pages.items()}
     page_options = {page: cookbook_reference_options(text, page) for page, text in pages.items()}
     confirmed = set(models) | set(aliases)
@@ -420,9 +398,11 @@ def with_auxiliary(recipe):
     return {**recipe, "auxiliary": auxiliary, "options": options}
 
 
-def build(pack, vllm_source, sglang_source, sglang_rev):
-    vllm, aliases, vllm_provenance = load_vllm(pack, vllm_source)
-    sglang, sglang_provenance = load_sglang(sglang_source, sglang_rev, vllm, aliases)
+def discovery(documents:dict, repo: Path, pins: dict) -> tuple[dict,dict]:
+    """Discovery also covers media, supplementary recipes and shell examples."""
+    vllm, aliases = load_vllm(documents)
+    vllm_provenance = {"commit":pins["vllm"]["commit"]}
+    sglang,sglang_provenance = load_sglang(repo,pins["sglang"]["commit"],vllm,aliases)
     models, publisher_candidates = {}, set()
     sources = {"vllm": vllm_provenance, "sglang": sglang_provenance}
     engines = {
@@ -455,34 +435,8 @@ def build(pack, vllm_source, sglang_source, sglang_rev):
     return catalog, engines
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pack", type=Path, default=ROOT, help="FlexServ-FCS-Pack checkout")
-    parser.add_argument("--vllm-recipes", type=Path, default=ROOT.parent / "vllm-recipes")
-    parser.add_argument("--sglang", type=Path, default=ROOT.parent / "sglang")
-    parser.add_argument("--sglang-revision", default=SGLANG_REVISION)
-    parser.add_argument("--check", action="store_true")
-    args = parser.parse_args()
-    config = args.pack / CONFIG_PATH
-    reference = json.loads(config.read_bytes())["engine_model_index"]
-    if reference != {"file": "engine_model_index.json", "schema_version": DISCOVERY_SCHEMA}:
-        raise SystemExit("Model Catalog's index schema reference does not match")
-    catalog, engines = build(args.pack, args.vllm_recipes, args.sglang, args.sglang_revision)
-    outputs = {config.with_name(reference["file"]): catalog}
-    outputs.update({args.pack / path: engines[engine] for engine, path in ENGINE_ASSETS.items()})
-    stale = []
-    for path, document in outputs.items():
-        data = (json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-        if args.check:
-            if not path.is_file() or path.read_bytes() != data:
-                stale.append(path)
-        else:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-    if stale:
-        raise SystemExit("Generated files are out of date:\n" + "\n".join(map(str, stale)))
-    print(json.dumps(catalog["counts"], sort_keys=True))
-
-
-if __name__ == "__main__":
-    main()
+if __name__=="__main__":
+    import sys
+    sys.path.insert(0,str(ROOT))
+    from tools.recipes.build import main
+    sys.exit(main(sys.argv[1:]))

@@ -2,26 +2,28 @@
   "schema_version": 2,
   "sources": {
     "vllm": {
-      "commit": "cdaa86076eb4bd4638d5d3b43952fe1b0c263a9c"
+      "commit": "770a0d5eab903ce8c34f7fd24334cb190dabae94"
     },
     "sglang": {
-      "commit": "297e54fd105e974cdf401e5b4d20253a22c16f90"
+      "commit": "48602b700b00aab999a28a1925c8012bec4c604a"
     }
   },
   "counts": {
-    "models": 397,
-    "vllm": 215,
-    "sglang": 336,
+    "models": 380,
+    "vllm": 208,
+    "sglang": 326,
     "both": 154
   },
   "publisher_candidates": [
     "ai-sage",
+    "amazon-fmr",
     "amd",
+    "answerdotai",
     "arcee-ai",
+    "autotrust",
     "baidu",
     "bharatgenai",
     "black-forest-labs",
-    "bosonai",
     "bytedance-seed",
     "circlestone-labs",
     "cloudflare",
@@ -30,16 +32,20 @@
     "deepreinforce-ai",
     "deepseek-ai",
     "dots-studio",
+    "eco-tech",
     "efficient-large-model",
     "fal",
     "fastvideo",
+    "fireredteam",
     "fishaudio",
+    "genspi",
     "google",
+    "hidream-ai",
+    "hunyuanvideo-community",
     "ibm-granite",
     "ideogram-ai",
     "ifm",
     "inclusionai",
-    "indexteam",
     "internlm",
     "intervitensinc",
     "iquestlab",
@@ -49,6 +55,7 @@
     "jinaai",
     "kandinskylab",
     "krea",
+    "lakonik",
     "lightricks",
     "liquidai",
     "lmsys",
@@ -72,23 +79,27 @@
     "paddlepaddle",
     "perplexity-ai",
     "pfnet",
+    "pika-labs",
     "poolside",
     "qwen",
     "rabinovich",
     "radixark",
     "recursivesi",
     "reflection",
+    "ricursiveai",
     "robbyant",
+    "sand-ai",
     "sensenova",
-    "stabilityai",
     "stepfun-ai",
     "tencent",
     "thinkingmachines",
     "tongyi-mai",
+    "unsloth",
     "vllm-sr",
     "wan-ai",
     "xiaomimimo",
-    "zai-org"
+    "zai-org",
+    "zyphra"
   ],
   "models": {
     "ai-sage/GigaChat3.5-432B-A28B": {
@@ -107,10 +118,44 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "amd/MiniMax-M3.1-Flash-Quark-MXFP4": {
+    "ai-sage/GigaChat4-708B-A41B": {
       "vllm": {},
       "sglang": {
-        "recipe_id": "amd/MiniMax-M3.1-Flash-Quark-MXFP4"
+        "recipe_id": "ai-sage/GigaChat4-708B-A41B"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "Amazon-FMR/Ergo": {
+      "vllm": {
+        "recipe_id": "Amazon-FMR/Ergo"
+      },
+      "sglang": {
+        "recipe_id": "Amazon-FMR/Ergo"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "amd/GLM-5.3-Quark-MXFP4-AttnFP8": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "amd/GLM-5.3-Quark-MXFP4-AttnFP8"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "amd/Qwen3.8-Flash-Next-Quark-MXFP4-AttnFP8-PLEFP8": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "amd/Qwen3.8-Flash-Next-Quark-MXFP4-AttnFP8-PLEFP8"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "answerdotai/ModernBERT-base": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "answerdotai/ModernBERT-base"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -118,6 +163,14 @@
     "arcee-ai/Trinity-Large-Thinking": {
       "vllm": {
         "recipe_id": "arcee-ai/Trinity-Large-Thinking"
+      },
+      "sglang": {},
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "autotrust/JEV-27B-VL": {
+      "vllm": {
+        "recipe_id": "autotrust/JEV-27B-VL"
       },
       "sglang": {},
       "mistralrs": {},
@@ -138,6 +191,16 @@
         "recipe_id": "baidu/ERNIE-4.5-VL-28B-A3B-PT"
       },
       "sglang": {},
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "baidu/ERNIE-5.5-Flash": {
+      "vllm": {
+        "recipe_id": "baidu/ERNIE-5.5-Flash"
+      },
+      "sglang": {
+        "recipe_id": "baidu/ERNIE-5.5-Flash"
+      },
       "mistralrs": {},
       "llama.cpp": {}
     },
@@ -167,26 +230,10 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "BestWishYsh/Helios-Base": {
+    "baidu/Unlimited-OCR-2": {
       "vllm": {},
       "sglang": {
-        "recipe_id": "BestWishYsh/Helios-Base"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "BestWishYsh/Helios-Distilled": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "BestWishYsh/Helios-Distilled"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "BestWishYsh/Helios-Mid": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "BestWishYsh/Helios-Mid"
+        "recipe_id": "baidu/Unlimited-OCR-2"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -199,18 +246,8 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "black-forest-labs/flux-3-action-droid": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "black-forest-labs/flux-3-action-droid"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
     "black-forest-labs/flux-3-image-klein": {
-      "vllm": {
-        "recipe_id": "black-forest-labs/flux-3-image-klein"
-      },
+      "vllm": {},
       "sglang": {
         "recipe_id": "black-forest-labs/flux-3-image-klein"
       },
@@ -246,46 +283,6 @@
       "sglang": {
         "recipe_id": "black-forest-labs/FLUX.2-dev"
       },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "black-forest-labs/FLUX.2-klein-4B": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "black-forest-labs/FLUX.2-klein-4B"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "black-forest-labs/FLUX.2-klein-9B": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "black-forest-labs/FLUX.2-klein-9B"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "black-forest-labs/FLUX.2-klein-base-4B": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "black-forest-labs/FLUX.2-klein-base-4B"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "black-forest-labs/FLUX.2-klein-base-9B": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "black-forest-labs/FLUX.2-klein-base-9B"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "bosonai/higgs-audio-v3-tts-4b": {
-      "vllm": {
-        "recipe_id": "bosonai/higgs-audio-v3-tts-4b"
-      },
-      "sglang": {},
       "mistralrs": {},
       "llama.cpp": {}
     },
@@ -505,10 +502,10 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "Efficient-Large-Model/LongLive-2.0-5B": {
+    "Eco-Tech/Qwen3-30B-A3B-w8a8": {
       "vllm": {},
       "sglang": {
-        "recipe_id": "Efficient-Large-Model/LongLive-2.0-5B"
+        "recipe_id": "Eco-Tech/Qwen3-30B-A3B-w8a8"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -545,54 +542,6 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "Efficient-Large-Model/SANA1.5_1.6B_1024px_diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "Efficient-Large-Model/SANA1.5_1.6B_1024px_diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "Efficient-Large-Model/SANA1.5_4.8B_1024px_diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "Efficient-Large-Model/SANA1.5_4.8B_1024px_diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "Efficient-Large-Model/Sana_1600M_1024px_diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "Efficient-Large-Model/Sana_1600M_1024px_diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "Efficient-Large-Model/Sana_1600M_512px_diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "Efficient-Large-Model/Sana_1600M_512px_diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "Efficient-Large-Model/Sana_600M_1024px_diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "Efficient-Large-Model/Sana_600M_1024px_diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "Efficient-Large-Model/Sana_600M_512px_diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "Efficient-Large-Model/Sana_600M_512px_diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
     "fal/ideogram-v4-fast": {
       "vllm": {},
       "sglang": {
@@ -605,14 +554,6 @@
       "vllm": {},
       "sglang": {
         "recipe_id": "fal/ideogram-v4-instant"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "FastVideo/FastHunyuan-diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "FastVideo/FastHunyuan-diffusers"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -633,38 +574,6 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "FastVideo/FastWan2.1-T2V-1.3B-Diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "FastVideo/FastWan2.1-T2V-1.3B-Diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "FastVideo/FastWan2.2-TI2V-5B-Diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "FastVideo/FastWan2.2-TI2V-5B-Diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "FireRedTeam/FireRed-Image-Edit-1.0": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "FireRedTeam/FireRed-Image-Edit-1.0"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
     "FireRedTeam/FireRed-Image-Edit-1.1": {
       "vllm": {},
       "sglang": {
@@ -673,20 +582,26 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "fishaudio/drama-3": {
-      "vllm": {
-        "recipe_id": "fishaudio/drama-3"
+    "fishaudio/s2-pro": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "fishaudio/s2-pro"
       },
-      "sglang": {},
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "fishaudio/s2-pro": {
-      "vllm": {
-        "recipe_id": "fishaudio/s2-pro"
-      },
+    "GensPI/Motubrain2.0-Distill": {
+      "vllm": {},
       "sglang": {
-        "recipe_id": "fishaudio/s2-pro"
+        "recipe_id": "GensPI/Motubrain2.0-Distill"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "GensPI/Vidu-S3": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "GensPI/Vidu-S3"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -775,10 +690,18 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "hunyuanvideo-community/HunyuanVideo": {
+    "HiDream-ai/HiDream-O1-Image": {
       "vllm": {},
       "sglang": {
-        "recipe_id": "hunyuanvideo-community/HunyuanVideo"
+        "recipe_id": "HiDream-ai/HiDream-O1-Image"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "hunyuanvideo-community/HunyuanVideo-1.5-Diffusers-480p_t2v": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "hunyuanvideo-community/HunyuanVideo-1.5-Diffusers-480p_t2v"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -819,6 +742,22 @@
       "vllm": {},
       "sglang": {
         "recipe_id": "ideogram-ai/ideogram-4-nf4"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "ideogram-ai/Ideogram-4.6-dev": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "ideogram-ai/Ideogram-4.6-dev"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "ideogram-ai/Ideogram-4.6-dev-nf4": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "ideogram-ai/Ideogram-4.6-dev-nf4"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -1011,6 +950,22 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
+    "inclusionAI/Ling-3.2-air": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "inclusionAI/Ling-3.2-air"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "inclusionAI/Ling-3.2-flash": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "inclusionAI/Ling-3.2-flash"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
     "inclusionAI/LLaDA2.1-flash": {
       "vllm": {},
       "sglang": {
@@ -1027,6 +982,14 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
+    "inclusionAI/Ming-3.0-asr-tiny": {
+      "vllm": {
+        "recipe_id": "inclusionAI/Ming-3.0-asr-tiny"
+      },
+      "sglang": {},
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
     "inclusionAI/Ming-Image-0.1-Design": {
       "vllm": {},
       "sglang": {
@@ -1035,19 +998,11 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "inclusionAI/Ming-Image-0.1-Design-Layer": {
+    "inclusionAI/Ming-Image-0.2-Design-Layer": {
       "vllm": {},
       "sglang": {
-        "recipe_id": "inclusionAI/Ming-Image-0.1-Design-Layer"
+        "recipe_id": "inclusionAI/Ming-Image-0.2-Design-Layer"
       },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "inclusionAI/Ming-omni-tts-0.5B": {
-      "vllm": {
-        "recipe_id": "inclusionAI/Ming-omni-tts-0.5B"
-      },
-      "sglang": {},
       "mistralrs": {},
       "llama.cpp": {}
     },
@@ -1074,14 +1029,6 @@
       "sglang": {
         "recipe_id": "inclusionAI/Ring-2.6-1T"
       },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "IndexTeam/IndexTTS-2.5": {
-      "vllm": {
-        "recipe_id": "IndexTeam/IndexTTS-2.5"
-      },
-      "sglang": {},
       "mistralrs": {},
       "llama.cpp": {}
     },
@@ -1125,46 +1072,6 @@
       "vllm": {},
       "sglang": {
         "recipe_id": "IntervitensInc/DeepSeek-V3.1-Terminus-Channel-int8"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "IPostYellow/lingbot-world-fast-diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "IPostYellow/lingbot-world-fast-diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "IPostYellow/TurboWan2.1-T2V-1.3B-Diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "IPostYellow/TurboWan2.1-T2V-1.3B-Diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "IPostYellow/TurboWan2.1-T2V-14B-720P-Diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "IPostYellow/TurboWan2.1-T2V-14B-720P-Diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "IPostYellow/TurboWan2.1-T2V-14B-Diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "IPostYellow/TurboWan2.1-T2V-14B-Diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "IPostYellow/TurboWan2.2-I2V-A14B-Diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "IPostYellow/TurboWan2.2-I2V-A14B-Diffusers"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -1249,26 +1156,10 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "kandinskylab/Kandinsky-6.0-Pro-sft-5s-Diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "kandinskylab/Kandinsky-6.0-Pro-sft-5s-Diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
     "kandinskylab/Kandinsky-6.0-VSR-distilled2steps-5s-Diffusers": {
       "vllm": {},
       "sglang": {
         "recipe_id": "kandinskylab/Kandinsky-6.0-VSR-distilled2steps-5s-Diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "krea/Krea-2": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "krea/Krea-2"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -1289,18 +1180,10 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "lerobot/pi05_base": {
+    "Lakonik/pi-H3": {
       "vllm": {},
       "sglang": {
-        "recipe_id": "lerobot/pi05_base"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "lerobot/pi05_libero_base": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "lerobot/pi05_libero_base"
+        "recipe_id": "Lakonik/pi-H3"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -1322,9 +1205,7 @@
       "llama.cpp": {}
     },
     "Lightricks/LTX-2.5-Diffusers": {
-      "vllm": {
-        "recipe_id": "Lightricks/LTX-2.5-Diffusers"
-      },
+      "vllm": {},
       "sglang": {
         "recipe_id": "Lightricks/LTX-2.5-Diffusers"
       },
@@ -1427,6 +1308,22 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
+    "LiquidAI/LFM3-1.7B": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "LiquidAI/LFM3-1.7B"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "LiquidAI/LFM3-VL-2B": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "LiquidAI/LFM3-VL-2B"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
     "lmsys/qwen-image-2512-modelopt-nvfp4-sglang": {
       "vllm": {},
       "sglang": {
@@ -1451,24 +1348,6 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "meituan-longcat/LongCat-Image-Edit": {
-      "vllm": {
-        "recipe_id": "meituan-longcat/LongCat-Image-Edit"
-      },
-      "sglang": {
-        "recipe_id": "meituan-longcat/LongCat-Image-Edit"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "meituan-longcat/LongCat-Image-Edit-Turbo": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "meituan-longcat/LongCat-Image-Edit-Turbo"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
     "meituan/DeepSeek-R1-Channel-INT8": {
       "vllm": {},
       "sglang": {
@@ -1477,10 +1356,10 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "Meta-Llama/Llama-3.1-405B-Instruct": {
+    "meta-llama/Llama-3.1-405B-Instruct": {
       "vllm": {},
       "sglang": {
-        "recipe_id": "Meta-Llama/Llama-3.1-405B-Instruct"
+        "recipe_id": "meta-llama/Llama-3.1-405B-Instruct"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -1617,20 +1496,18 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "MiniMax/MiniMax-H3": {
+    "MiniMaxAI/MiniMax-H3": {
       "vllm": {},
       "sglang": {
-        "recipe_id": "MiniMax/MiniMax-H3"
+        "recipe_id": "MiniMaxAI/MiniMax-H3"
       },
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "MiniMaxAI/MiniMax-H3": {
-      "vllm": {
-        "recipe_id": "MiniMaxAI/MiniMax-H3"
-      },
+    "MiniMaxAI/MiniMax-H3-Image": {
+      "vllm": {},
       "sglang": {
-        "recipe_id": "MiniMaxAI/MiniMax-H3"
+        "recipe_id": "MiniMaxAI/MiniMax-H3-Image"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -1686,7 +1563,9 @@
       "llama.cpp": {}
     },
     "MiniMaxAI/MiniMax-M3.1-Flash": {
-      "vllm": {},
+      "vllm": {
+        "recipe_id": "MiniMaxAI/MiniMax-M3.1-Flash"
+      },
       "sglang": {
         "recipe_id": "MiniMaxAI/MiniMax-M3.1-Flash"
       },
@@ -1743,6 +1622,16 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
+    "mistralai/Mistral-Large-4-1T-A52B": {
+      "vllm": {
+        "recipe_id": "mistralai/Mistral-Large-4-1T-A52B"
+      },
+      "sglang": {
+        "recipe_id": "mistralai/Mistral-Large-4-1T-A52B"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
     "mistralai/Mistral-Medium-3.5-128B": {
       "vllm": {
         "recipe_id": "mistralai/Mistral-Medium-3.5-128B"
@@ -1760,14 +1649,6 @@
       "sglang": {
         "recipe_id": "mistralai/Mistral-Small-4-119B-2603"
       },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "mistralai/Voxtral-4B-TTS-2603": {
-      "vllm": {
-        "recipe_id": "mistralai/Voxtral-4B-TTS-2603"
-      },
-      "sglang": {},
       "mistralrs": {},
       "llama.cpp": {}
     },
@@ -1839,6 +1720,16 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
+    "moonshotai/Kimi-K3.1-Pro": {
+      "vllm": {
+        "recipe_id": "moonshotai/Kimi-K3.1-Pro"
+      },
+      "sglang": {
+        "recipe_id": "moonshotai/Kimi-K3.1-Pro"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
     "moonshotai/Kimi-Linear-48B-A3B-Instruct": {
       "vllm": {
         "recipe_id": "moonshotai/Kimi-Linear-48B-A3B-Instruct"
@@ -1874,9 +1765,7 @@
       "llama.cpp": {}
     },
     "nvidia/Cosmos3-Nano": {
-      "vllm": {
-        "recipe_id": "nvidia/Cosmos3-Nano"
-      },
+      "vllm": {},
       "sglang": {
         "recipe_id": "nvidia/Cosmos3-Nano"
       },
@@ -1891,14 +1780,6 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "nvidia/Cosmos3-Nano-Sim-Auto": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "nvidia/Cosmos3-Nano-Sim-Auto"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
     "nvidia/Cosmos3-Nano-Sim-Bimanual": {
       "vllm": {},
       "sglang": {
@@ -1907,26 +1788,8 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "nvidia/Cosmos3-Nano-Sim-Transfer": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "nvidia/Cosmos3-Nano-Sim-Transfer"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "nvidia/Cosmos3-Nano-Transfer-Auto": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "nvidia/Cosmos3-Nano-Transfer-Auto"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
     "nvidia/Cosmos3-Super": {
-      "vllm": {
-        "recipe_id": "nvidia/Cosmos3-Super"
-      },
+      "vllm": {},
       "sglang": {
         "recipe_id": "nvidia/Cosmos3-Super"
       },
@@ -1934,9 +1797,7 @@
       "llama.cpp": {}
     },
     "nvidia/Cosmos3-Super-Image2Video": {
-      "vllm": {
-        "recipe_id": "nvidia/Cosmos3-Super-Image2Video"
-      },
+      "vllm": {},
       "sglang": {
         "recipe_id": "nvidia/Cosmos3-Super-Image2Video"
       },
@@ -1952,9 +1813,7 @@
       "llama.cpp": {}
     },
     "nvidia/Cosmos3-Super-Text2Image": {
-      "vllm": {
-        "recipe_id": "nvidia/Cosmos3-Super-Text2Image"
-      },
+      "vllm": {},
       "sglang": {
         "recipe_id": "nvidia/Cosmos3-Super-Text2Image"
       },
@@ -1969,20 +1828,28 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "nvidia/GLM-5.3-NVFP4": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "nvidia/GLM-5.3-NVFP4"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
     "nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16": {
       "vllm": {
         "recipe_id": "nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16"
       },
       "sglang": {
         "recipe_id": "nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "nvidia/Nemotron-3.5-Parse": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "nvidia/Nemotron-3.5-Parse"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "nvidia/Nemotron-3.5-Rerank-8B-BF16": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "nvidia/Nemotron-3.5-Rerank-8B-BF16"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -2029,6 +1896,22 @@
       },
       "sglang": {
         "recipe_id": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -2113,6 +1996,14 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
+    "openbmb/MiniCPM-OCR-1.0": {
+      "vllm": {
+        "recipe_id": "openbmb/MiniCPM-OCR-1.0"
+      },
+      "sglang": {},
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
     "openbmb/MiniCPM-V-4.6": {
       "vllm": {
         "recipe_id": "openbmb/MiniCPM-V-4.6"
@@ -2147,6 +2038,14 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
+    "openbmb/MiniCPM5-15B-A2.5B": {
+      "vllm": {
+        "recipe_id": "openbmb/MiniCPM5-15B-A2.5B"
+      },
+      "sglang": {},
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
     "openbmb/MiniCPM5-1B": {
       "vllm": {
         "recipe_id": "openbmb/MiniCPM5-1B"
@@ -2165,14 +2064,6 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "openbmb/VoxCPM2": {
-      "vllm": {
-        "recipe_id": "openbmb/VoxCPM2"
-      },
-      "sglang": {},
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
     "OpenGVLab/InternVL3_5-8B": {
       "vllm": {
         "recipe_id": "OpenGVLab/InternVL3_5-8B"
@@ -2182,58 +2073,16 @@
       "llama.cpp": {}
     },
     "OpenMOSS-Team/MOSS-Image-Base": {
-      "vllm": {
-        "recipe_id": "OpenMOSS-Team/MOSS-Image-Base"
-      },
+      "vllm": {},
       "sglang": {
         "recipe_id": "OpenMOSS-Team/MOSS-Image-Base"
       },
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "OpenMOSS-Team/MOSS-SoundEffect": {
-      "vllm": {
-        "recipe_id": "OpenMOSS-Team/MOSS-SoundEffect"
-      },
-      "sglang": {},
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
     "OpenMOSS-Team/MOSS-Transcribe-Diarize": {
       "vllm": {
         "recipe_id": "OpenMOSS-Team/MOSS-Transcribe-Diarize"
-      },
-      "sglang": {},
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "OpenMOSS-Team/MOSS-TTS": {
-      "vllm": {
-        "recipe_id": "OpenMOSS-Team/MOSS-TTS"
-      },
-      "sglang": {},
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "OpenMOSS-Team/MOSS-TTS-Realtime": {
-      "vllm": {
-        "recipe_id": "OpenMOSS-Team/MOSS-TTS-Realtime"
-      },
-      "sglang": {},
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "OpenMOSS-Team/MOSS-TTSD-v1.0": {
-      "vllm": {
-        "recipe_id": "OpenMOSS-Team/MOSS-TTSD-v1.0"
-      },
-      "sglang": {},
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "OpenMOSS-Team/MOSS-VoiceGenerator": {
-      "vllm": {
-        "recipe_id": "OpenMOSS-Team/MOSS-VoiceGenerator"
       },
       "sglang": {},
       "mistralrs": {},
@@ -2349,6 +2198,14 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
+    "Pika-Labs/Pika-H3-Flex": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "Pika-Labs/Pika-H3-Flex"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
     "poolside/Laguna-M.1": {
       "vllm": {
         "recipe_id": "poolside/Laguna-M.1"
@@ -2390,9 +2247,7 @@
       "llama.cpp": {}
     },
     "Qwen/Qwen-Image": {
-      "vllm": {
-        "recipe_id": "Qwen/Qwen-Image"
-      },
+      "vllm": {},
       "sglang": {
         "recipe_id": "Qwen/Qwen-Image"
       },
@@ -2400,9 +2255,7 @@
       "llama.cpp": {}
     },
     "Qwen/Qwen-Image-2.1": {
-      "vllm": {
-        "recipe_id": "Qwen/Qwen-Image-2.1"
-      },
+      "vllm": {},
       "sglang": {
         "recipe_id": "Qwen/Qwen-Image-2.1"
       },
@@ -2421,22 +2274,6 @@
       "vllm": {},
       "sglang": {
         "recipe_id": "Qwen/Qwen-Image-2512"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "Qwen/Qwen-Image-Edit": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "Qwen/Qwen-Image-Edit"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "Qwen/Qwen-Image-Edit-2509": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "Qwen/Qwen-Image-Edit-2509"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -2460,6 +2297,14 @@
     "Qwen/Qwen2.5-32B": {
       "vllm": {
         "recipe_id": "Qwen/Qwen2.5-32B"
+      },
+      "sglang": {},
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "Qwen/Qwen2.5-72B-Instruct": {
+      "vllm": {
+        "recipe_id": "Qwen/Qwen2.5-72B-Instruct"
       },
       "sglang": {},
       "mistralrs": {},
@@ -2558,7 +2403,9 @@
       "llama.cpp": {}
     },
     "Qwen/Qwen3-30B-A3B-Thinking-2507": {
-      "vllm": {},
+      "vllm": {
+        "recipe_id": "Qwen/Qwen3-30B-A3B-Thinking-2507"
+      },
       "sglang": {
         "recipe_id": "Qwen/Qwen3-30B-A3B-Thinking-2507"
       },
@@ -2663,14 +2510,6 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice": {
-      "vllm": {
-        "recipe_id": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
-      },
-      "sglang": {},
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
     "Qwen/Qwen3-VL-235B-A22B-Instruct": {
       "vllm": {
         "recipe_id": "Qwen/Qwen3-VL-235B-A22B-Instruct"
@@ -2740,7 +2579,9 @@
       "llama.cpp": {}
     },
     "Qwen/Qwen3-VL-4B-Instruct": {
-      "vllm": {},
+      "vllm": {
+        "recipe_id": "Qwen/Qwen3-VL-4B-Instruct"
+      },
       "sglang": {
         "recipe_id": "Qwen/Qwen3-VL-4B-Instruct"
       },
@@ -2909,6 +2750,16 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
+    "Qwen/Qwen4-35B-A3B": {
+      "vllm": {
+        "recipe_id": "Qwen/Qwen4-35B-A3B"
+      },
+      "sglang": {
+        "recipe_id": "Qwen/Qwen4-35B-A3B"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
     "Qwen/QwQ-32B": {
       "vllm": {
         "recipe_id": "Qwen/QwQ-32B"
@@ -2921,6 +2772,14 @@
       "vllm": {},
       "sglang": {
         "recipe_id": "Rabinovich/LongLive-2.0-5B-Diffusers"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "RadixArk/DaisyRose-27B": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "RadixArk/DaisyRose-27B"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -2966,7 +2825,9 @@
       "llama.cpp": {}
     },
     "RecursiveSI/flint": {
-      "vllm": {},
+      "vllm": {
+        "recipe_id": "RecursiveSI/flint"
+      },
       "sglang": {
         "recipe_id": "RecursiveSI/flint"
       },
@@ -2980,6 +2841,14 @@
       "sglang": {
         "recipe_id": "reflection/Beam-1.0-501B-A23B"
       },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "ricursiveAI/Ripple-65B-Preview": {
+      "vllm": {
+        "recipe_id": "ricursiveAI/Ripple-65B-Preview"
+      },
+      "sglang": {},
       "mistralrs": {},
       "llama.cpp": {}
     },
@@ -3007,60 +2876,18 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
+    "sand-ai/MAGI-2-preview": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "sand-ai/MAGI-2-preview"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
     "sensenova/SenseNova-U1.5-8B-MoT": {
       "vllm": {},
       "sglang": {
         "recipe_id": "sensenova/SenseNova-U1.5-8B-MoT"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "stabilityai/stable-audio-open-1.0": {
-      "vllm": {
-        "recipe_id": "stabilityai/stable-audio-open-1.0"
-      },
-      "sglang": {},
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "stabilityai/stable-diffusion-3-medium": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "stabilityai/stable-diffusion-3-medium"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "stabilityai/stable-diffusion-3-medium-diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "stabilityai/stable-diffusion-3-medium-diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "stabilityai/stable-diffusion-3.5-large-diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "stabilityai/stable-diffusion-3.5-large-diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "stabilityai/stable-diffusion-3.5-medium": {
-      "vllm": {
-        "recipe_id": "stabilityai/stable-diffusion-3.5-medium"
-      },
-      "sglang": {
-        "recipe_id": "stabilityai/stable-diffusion-3.5-medium"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "stabilityai/stable-diffusion-3.5-medium-diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "stabilityai/stable-diffusion-3.5-medium-diffusers"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -3119,14 +2946,6 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "tencent/HunyuanImage-3.0": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "tencent/HunyuanImage-3.0"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
     "tencent/HunyuanImage-3.0-Instruct": {
       "vllm": {},
       "sglang": {
@@ -3140,6 +2959,14 @@
         "recipe_id": "tencent/HunyuanOCR"
       },
       "sglang": {},
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "tencent/HunyuanVideo-1.5": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "tencent/HunyuanVideo-1.5"
+      },
       "mistralrs": {},
       "llama.cpp": {}
     },
@@ -3179,6 +3006,26 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
+    "tencent/Hy4": {
+      "vllm": {
+        "recipe_id": "tencent/Hy4"
+      },
+      "sglang": {
+        "recipe_id": "tencent/Hy4"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "tencent/Hy4-flash": {
+      "vllm": {
+        "recipe_id": "tencent/Hy4-flash"
+      },
+      "sglang": {
+        "recipe_id": "tencent/Hy4-flash"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
     "tencent/Hy4-preview": {
       "vllm": {
         "recipe_id": "tencent/Hy4-preview"
@@ -3189,12 +3036,50 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
+    "tencent/WeVisOne-VL-4B": {
+      "vllm": {
+        "recipe_id": "tencent/WeVisOne-VL-4B"
+      },
+      "sglang": {},
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
     "thinkingmachines/Inkling": {
       "vllm": {
         "recipe_id": "thinkingmachines/Inkling"
       },
       "sglang": {
         "recipe_id": "thinkingmachines/Inkling"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "thinkingmachines/Inkling-2-Mini": {
+      "vllm": {
+        "recipe_id": "thinkingmachines/Inkling-2-Mini"
+      },
+      "sglang": {
+        "recipe_id": "thinkingmachines/Inkling-2-Mini"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "thinkingmachines/Inkling-2-Small": {
+      "vllm": {
+        "recipe_id": "thinkingmachines/Inkling-2-Small"
+      },
+      "sglang": {
+        "recipe_id": "thinkingmachines/Inkling-2-Small"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "thinkingmachines/Inkling-2-Small-MXFP8": {
+      "vllm": {
+        "recipe_id": "thinkingmachines/Inkling-2-Small-MXFP8"
+      },
+      "sglang": {
+        "recipe_id": "thinkingmachines/Inkling-2-Small-MXFP8"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -3209,18 +3094,18 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "Tongyi-MAI/Z-Image": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "Tongyi-MAI/Z-Image"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
     "Tongyi-MAI/Z-Image-Turbo": {
       "vllm": {},
       "sglang": {
         "recipe_id": "Tongyi-MAI/Z-Image-Turbo"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "unsloth/FLUX.2-klein-4B-GGUF": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "unsloth/FLUX.2-klein-4B-GGUF"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -3329,10 +3214,16 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "Wan-AI/Wan2.2-T2V-A14B-Diffusers": {
-      "vllm": {
-        "recipe_id": "Wan-AI/Wan2.2-T2V-A14B-Diffusers"
+    "Wan-AI/Wan2.2-S2V-14B": {
+      "vllm": {},
+      "sglang": {
+        "recipe_id": "Wan-AI/Wan2.2-S2V-14B"
       },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "Wan-AI/Wan2.2-T2V-A14B-Diffusers": {
+      "vllm": {},
       "sglang": {
         "recipe_id": "Wan-AI/Wan2.2-T2V-A14B-Diffusers"
       },
@@ -3343,14 +3234,6 @@
       "vllm": {},
       "sglang": {
         "recipe_id": "Wan-AI/Wan2.2-TI2V-5B-Diffusers"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
-    "weizhou03/Wan2.1-Fun-1.3B-InP-Diffusers": {
-      "vllm": {},
-      "sglang": {
-        "recipe_id": "weizhou03/Wan2.1-Fun-1.3B-InP-Diffusers"
       },
       "mistralrs": {},
       "llama.cpp": {}
@@ -3537,16 +3420,6 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "zai-org/GLM-Image": {
-      "vllm": {
-        "recipe_id": "zai-org/GLM-Image"
-      },
-      "sglang": {
-        "recipe_id": "zai-org/GLM-Image"
-      },
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
     "zai-org/GLM-OCR": {
       "vllm": {
         "recipe_id": "zai-org/GLM-OCR"
@@ -3557,20 +3430,22 @@
       "mistralrs": {},
       "llama.cpp": {}
     },
-    "zai-org/GLM-TTS": {
-      "vllm": {
-        "recipe_id": "zai-org/GLM-TTS"
-      },
-      "sglang": {},
-      "mistralrs": {},
-      "llama.cpp": {}
-    },
     "zai-org/Glyph": {
       "vllm": {
         "recipe_id": "zai-org/Glyph"
       },
       "sglang": {
         "recipe_id": "zai-org/Glyph"
+      },
+      "mistralrs": {},
+      "llama.cpp": {}
+    },
+    "Zyphra/ZAYA1.5-8B-Diffusion": {
+      "vllm": {
+        "recipe_id": "Zyphra/ZAYA1.5-8B-Diffusion"
+      },
+      "sglang": {
+        "recipe_id": "Zyphra/ZAYA1.5-8B-Diffusion"
       },
       "mistralrs": {},
       "llama.cpp": {}

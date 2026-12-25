@@ -45,7 +45,7 @@ python3 scripts/package_pack.py "$root" --refresh
 "$FCS" pack lint "$root" --allow-unsigned
 ```
 
-The step ID names the result. `catalog.greet@1` resolves relative to the namespace owner and pins the tool major. The empty `with` matches the tool's input contract. Expected value at `steps.greeting.out.message` is `Hello from FCS`. Lint resolves the call and checks the workflow. Execute the tool and verify its returned value in the [signed-call lab](QUALIFY_A_PACK.md). For a separate test of FAE decision-making, the shipped vLLM workflow has both guided and automated paths. [vLLM workflow](../../packs/vllm/io/flexserv/backend/vllm/.skills/deploy-vllm/workflow.yaml)
+The step ID names the result. `catalog.greet@1` resolves relative to the namespace owner and pins the tool major. The empty `with` matches the tool's input contract. Expected value at `steps.greeting.out.message` is `Hello from FCS`. Lint resolves the call and checks the workflow. Execute the tool and verify its returned value in the [signed-call lab](QUALIFY_A_PACK.md). For a separate test of FAE decision-making, the shipped vLLM workflow has both guided and automated paths. [vLLM workflow](../../packs/backend/io/flexserv/backend/vllm/.skills/deploy-vllm/workflow.yaml)
 
 ## Read and extend a workflow
 
@@ -59,7 +59,7 @@ The step ID names the result. `catalog.greet@1` resolves relative to the namespa
 | `steps`, `id` | An ordered, nonempty sequence. Give each step a unique identifier made of lowercase letters, digits and underscores. Refer to a completed workflow step as `${{steps.<id>.out}}` or select a field below `out`. In a tool's own composite steps the child result is under `steps.<id>`. |
 | `call`, `with` | Select a tool reference with `@<major>` and supply its input object. For example, the Model workflow passes the previous listing's pinned commit into the capacity and transfer steps. |
 | `targets` | Optional routing on a call step. A literal list contains groups with nonempty `ranks` and optionally per-group `input`. An expression can provide groups from an earlier result. Choose only targets the tool and job admit. Consult the tool's dispatch contract before supplying a selection. |
-| `guided.ask_user.choose_one`, `automated.first_match` | The choice form supplies both policies in one step. Guided mode presents the options. Automated mode matches `prefs` against `in`. Later steps can use the selected value. Copy the strategy-selection step of `deploy-vllm` for a working example. |
+| `guided.ask_user.choose_one`, `automated.first_match` | The choice form supplies both policies in one step. Guided mode presents the options. Automated mode matches `prefs` against `in`. Later steps can use the selected value. Copy the layout selection step of `deploy-vllm` for a working example. |
 
 For the exact accepted structure inspect the [generated workflow schema](https://github.com/tapis-project/FlexServ-FCS/blob/v2/release-2.0.0/schemas/fcs-workflow.v2.schema.json). For task handles, rank aggregation, path inputs and secrets, trace the inputs and outputs across the [Model download skill](../../packs/model/io/flexserv/model/.skills/download-model/SKILL.md) and its [workflow](../../packs/model/io/flexserv/model/.skills/download-model/workflow.yaml).
 
