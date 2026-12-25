@@ -1,10 +1,12 @@
 """Compare with exported argument lists, falling back to marked recipe fixtures."""
 
+from collections.abc import Iterator
+from .coverage import Coverage
 from .options import groups
 from .recipe import Recipe
 
 
-def arguments(recipe: Recipe):
+def arguments(recipe: Recipe) -> Iterator[list[str]]:
     for row in recipe.rows:
         for tokens in [row.args or [], *(row.feature_args or {}).values()]:
             yield from groups(tokens)
@@ -42,3 +44,26 @@ def fixture(recipes: list[Recipe], version: str, engine: dict) -> dict:
         "arguments": {"version": version, "options": options, "aliases": {}},
         "models": {},
     }
+
+
+def preset_options(block: object) -> set[str]:
+    """Audit even optional presets that the planner cannot apply."""
+    names = set()
+    if isinstance(block, dict):
+        for key, item in block.items():
+            if key == "args" and isinstance(item, list):
+                names.update(
+                    word.partition("=")[0].partition(".")[0].replace("_", "-")
+                    for word in item
+                    if isinstance(word, str) and word.startswith("--")
+                )
+            else:
+                names.update(preset_options(item))
+    return names
+
+
+def check_presets(documents: dict, spec: dict, coverage: Coverage) -> None:
+    for name, document in documents.items():
+        flags = preset_options(document.get("presets"))
+        for flag in sorted(flags - spec["options"].keys() - spec.get("aliases", {}).keys()):
+            coverage.skip("unknown preset option " + flag, name)

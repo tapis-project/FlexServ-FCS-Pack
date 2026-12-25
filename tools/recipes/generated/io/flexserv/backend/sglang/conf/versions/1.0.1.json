@@ -1,1 +1,2240 @@
-{"arguments":{"aliases":{},"options":{"--attention-backend":"scalar","--attn-dp-size":"scalar","--base-gpu-id":"scalar","--bf16-gemm-backend":"scalar","--chat-template":"scalar","--chunked-prefill-size":"scalar","--context-length":"scalar","--cuda-graph-backend-decode":"scalar","--cuda-graph-backend-prefill":"scalar","--cuda-graph-bs-decode":"repeatable","--cuda-graph-bs-prefill":"repeatable","--cuda-graph-config":"json","--cuda-graph-max-bs-decode":"scalar","--cuda-graph-max-bs-prefill":"scalar","--dcp-comm-backend":"scalar","--dcp-size":"scalar","--decode-attention-backend":"scalar","--decode-log-interval":"scalar","--deepep-config":"json","--deepep-dispatcher-output-dtype":"scalar","--deepep-mode":"scalar","--deepep-v2-mode":"scalar","--device":"scalar","--disable-attn-tp-gather":"flag","--disable-custom-all-reduce":"flag","--disable-flashinfer-autotune":"flag","--disable-overlap-schedule":"flag","--disable-prefill-cuda-graph":"flag","--disable-radix-cache":"flag","--disable-shared-experts-fusion":"flag","--dist-init-addr":"scalar","--dist-timeout":"scalar","--dsa-decode-backend":"scalar","--dsa-prefill-backend":"scalar","--dtype":"scalar","--enable-amd-monokernel":"flag","--enable-attn-tp-input-scattered":"flag","--enable-cache-report":"flag","--enable-custom-logit-processor":"flag","--enable-decoder-swa-bounded-replay":"flag","--enable-deepseek-v4-fp4-indexer":"flag","--enable-dp-attention":"flag","--enable-dp-attention-local-control-broadcast":"flag","--enable-dp-lm-head":"flag","--enable-eplb":"flag","--enable-fp32-lm-head":"flag","--enable-fp4-indexer":"flag","--enable-hierarchical-cache":"flag","--enable-layernorm-sp":"flag","--enable-linear-replayssm-spec":"flag","--enable-mamba-cache-stochastic-rounding":"flag","--enable-megamoe-for-layernorm-sp":"flag","--enable-metrics":"flag","--enable-mixed-chunk":"flag","--enable-multi-layer-eagle":"flag","--enable-multimodal":"flag","--enable-nccl-nvls":"flag","--enable-nvidia-megakernel":"flag","--enable-paged-experts":"flag","--enable-prefill-delayer":"flag","--enable-streaming-session":"flag","--enable-symm-mem":"flag","--enable-torch-compile":"flag","--enable-torch-symm-mem":"flag","--enable-two-batch-overlap":"flag","--enable-unified-memory":"flag","--enforce-shared-experts-fusion":"flag","--engram-config":"json","--ep-dispatch-algorithm":"scalar","--ep-size":"scalar","--flashinfer-allreduce-fusion-backend":"scalar","--flashinfer-mxfp4-moe-precision":"scalar","--fp4-gemm-backend":"scalar","--fp8-gemm-backend":"scalar","--gc-threshold":"repeatable","--grammar-backend":"scalar","--hicache-io-backend":"scalar","--hicache-mem-layout":"scalar","--hicache-ratio":"scalar","--hicache-size":"scalar","--hicache-storage-backend":"scalar","--hicache-storage-backend-extra-config":"json","--hicache-storage-prefetch-policy":"scalar","--hicache-write-policy":"scalar","--host":"scalar","--json-model-override-args":"json","--kv-cache-dtype":"scalar","--language-model-only":"flag","--linear-attn-backend":"scalar","--linear-attn-decode-backend":"scalar","--linear-attn-prefill-backend":"scalar","--linear-attn-verify-backend":"scalar","--linear-replayssm-cache-len":"scalar","--load-balance-method":"scalar","--load-format":"scalar","--log-level-http":"scalar","--mamba-backend":"scalar","--mamba-cache-philox-rounds":"scalar","--mamba-full-memory-ratio":"scalar","--mamba-radix-cache-strategy":"scalar","--mamba-ssm-dtype":"scalar","--mamba-track-interval":"scalar","--max-mamba-cache-size":"scalar","--max-prefill-tokens":"scalar","--max-running-requests":"scalar","--max-total-tokens":"scalar","--mem-fraction-static":"scalar","--min-free-slots-delay":"scalar","--mm-attention-backend":"scalar","--mm-enable-dp-encoder":"flag","--mm-feature-transport":"scalar","--model-loader-extra-config":"json","--model-path":"scalar","--moe-a2a-backend":"scalar","--moe-dense-tp-size":"scalar","--moe-runner-backend":"scalar","--nnodes":"scalar","--no-ple-offload-embedding":"flag","--node-rank":"scalar","--page-size":"scalar","--paged-experts-host-memory-gb":"scalar","--paged-experts-num-resident":"scalar","--ple-offload-backend":"scalar","--ple-offload-embedding":"flag","--port":"scalar","--pp-size":"scalar","--pre-warm-nccl":"flag","--preferred-sampling-params":"json","--prefill-attention-backend":"scalar","--prefill-decode-interval":"scalar","--prefill-decode-interval-min-bs":"scalar","--prefill-delayer-max-delay-ms":"scalar","--prefill-delayer-max-delay-passes":"scalar","--prefill-max-requests":"scalar","--qsa-indexer-dtype":"scalar","--quantization":"scalar","--random-seed":"scalar","--reasoning-parser":"scalar","--revision":"scalar","--schedule-policy":"scalar","--scheduler-recv-interval":"scalar","--served-model-name":"scalar","--shared-experts-tp-size":"scalar","--skip-server-warmup":"flag","--speculative-accept-threshold-acc":"scalar","--speculative-accept-threshold-single":"scalar","--speculative-algorithm":"scalar","--speculative-attention-mode":"scalar","--speculative-dflash-block-size":"scalar","--speculative-dfly-block-size":"scalar","--speculative-draft-attention-backend":"scalar","--speculative-draft-kv-cache-dtype":"scalar","--speculative-draft-load-format":"scalar","--speculative-draft-model-path":"scalar","--speculative-draft-model-quantization":"scalar","--speculative-draft-model-revision":"scalar","--speculative-dspark-block-size":"scalar","--speculative-eagle-topk":"scalar","--speculative-moe-a2a-backend":"scalar","--speculative-moe-runner-backend":"scalar","--speculative-num-draft-tokens":"scalar","--speculative-num-steps":"scalar","--speculative-use-block-verification":"flag","--speculative-use-rejection-sampling":"flag","--stream-interval":"scalar","--swa-full-tokens-ratio":"scalar","--tokenizer-path":"scalar","--tokenizer-worker-num":"scalar","--tool-call-parser":"scalar","--torch-compile-max-bs":"scalar","--tp-size":"scalar","--tpu-compile-bs":"repeatable","--tpu-compile-tokens":"repeatable","--tpu-compile-tracer":"scalar","--trust-remote-code":"flag","--uocr-doc-split":"flag","--uocr-max-page-tokens":"scalar","--watchdog-timeout":"scalar","--weight-loader-drop-cache-after-load":"flag","--weight-loader-prefetch-checkpoints":"flag"},"version":"1.0.1"},"made_on":"recipes only","models":{},"schema_version":1}
+{
+  "arguments": {
+    "aliases": {
+      "--attention-context-parallel-size": "--attn-cp-size",
+      "--attention-data-parallel-size": "--attn-dp-size",
+      "--context-bucket": "--cuda-graph-prefill-max-context",
+      "--data-parallel-size": "--dp-size",
+      "--decode-context-parallel-size": "--dcp-size",
+      "--enable-hicache": "--enable-hierarchical-cache",
+      "--enable-rocm-allreduce-fusion": "--enable-aiter-allreduce-fusion",
+      "--ep": "--ep-size",
+      "--expert-parallel-size": "--ep-size",
+      "--hierarchical-sparse-attention-extra-config": "--hisparse-config",
+      "--model": "--model-path",
+      "--moe-data-parallel-size": "--moe-dp-size",
+      "--nccl-init-addr": "--dist-init-addr",
+      "--pipeline-parallel-size": "--pp-size",
+      "--speculative-draft-model": "--speculative-draft-model-path",
+      "--tensor-parallel-size": "--tp-size",
+      "-h": "--help"
+    },
+    "options": {
+      "--abort-on-priority-when-disabled": "flag",
+      "--admin-api-key": "scalar",
+      "--allow-auto-truncate": "flag",
+      "--allow-local-media-files": "flag",
+      "--allow-private-media-hosts": "flag",
+      "--allowed-local-media-paths": "repeatable",
+      "--allowed-media-domains": "repeatable",
+      "--api-key": "scalar",
+      "--asr-max-buffer-seconds": "scalar",
+      "--asr-max-concurrent-sessions": "scalar",
+      "--attention-backend": "scalar",
+      "--attn-cp-size": "scalar",
+      "--attn-dp-size": "scalar",
+      "--base-gpu-id": "scalar",
+      "--batch-notify-size": "scalar",
+      "--bf16-gemm-backend": "scalar",
+      "--boundary-reduction": "scalar",
+      "--bucket-e2e-request-latency": "repeatable",
+      "--bucket-inter-token-latency": "repeatable",
+      "--bucket-time-to-first-token": "repeatable",
+      "--c128-page-size": "scalar",
+      "--chat-template": "scalar",
+      "--checkpoint-engine-wait-weights-before-ready": "flag",
+      "--checkpoint-prepare-on-startup": "flag",
+      "--chunked-prefill-size": "scalar",
+      "--completion-template": "scalar",
+      "--config": "scalar",
+      "--constrained-json-disable-any-whitespace": "flag",
+      "--constrained-json-max-whitespace-cnt": "scalar",
+      "--constrained-json-whitespace-pattern": "scalar",
+      "--context-length": "scalar",
+      "--cp-kv-layout": "scalar",
+      "--cp-strategy": "scalar",
+      "--cpu-offload-gb": "scalar",
+      "--crash-dump-folder": "scalar",
+      "--cuda-graph-backend-decode": "scalar",
+      "--cuda-graph-backend-prefill": "scalar",
+      "--cuda-graph-bs-decode": "repeatable",
+      "--cuda-graph-bs-prefill": "repeatable",
+      "--cuda-graph-config": "json",
+      "--cuda-graph-max-bs-decode": "scalar",
+      "--cuda-graph-max-bs-prefill": "scalar",
+      "--cuda-graph-max-seq-len-prefill": "scalar",
+      "--cuda-graph-persistence": "scalar",
+      "--cuda-graph-persistence-config": "scalar",
+      "--cuda-graph-prefill-max-context": "scalar",
+      "--custom-weight-loader": "repeatable",
+      "--dcp-comm-backend": "scalar",
+      "--dcp-replicate-q-proj": "flag",
+      "--dcp-size": "scalar",
+      "--debug-cuda-graph": "flag",
+      "--debug-tensor-dump-input-file": "scalar",
+      "--debug-tensor-dump-layers": "repeatable",
+      "--debug-tensor-dump-output-folder": "scalar",
+      "--decode-attention-backend": "scalar",
+      "--decode-log-interval": "scalar",
+      "--decoupled-spec-bind-endpoint": "scalar",
+      "--decoupled-spec-connect-endpoints": "json",
+      "--decoupled-spec-rank": "scalar",
+      "--decoupled-spec-role": "scalar",
+      "--decrypted-config-file": "scalar",
+      "--decrypted-draft-config-file": "scalar",
+      "--deepep-config": "scalar",
+      "--deepep-dispatcher-output-dtype": "scalar",
+      "--deepep-mode": "scalar",
+      "--deepep-v2-mode": "scalar",
+      "--default-chat-template-kwargs": "json",
+      "--default-priority-value": "scalar",
+      "--delete-ckpt-after-loading": "flag",
+      "--dense-dwdp-size": "scalar",
+      "--detokenizer-worker-num": "scalar",
+      "--device": "scalar",
+      "--device-lora-eviction-policy": "scalar",
+      "--disable-aiter-allreduce-fusion-in-decode": "flag",
+      "--disable-aiter-allreduce-fusion-in-prefill": "flag",
+      "--disable-attn-tp-gather": "flag",
+      "--disable-chunked-prefix-cache": "flag",
+      "--disable-cuda-graph": "scalar",
+      "--disable-cuda-graph-padding": "flag",
+      "--disable-custom-all-reduce": "flag",
+      "--disable-decode-cuda-graph": "flag",
+      "--disable-fast-image-processor": "scalar",
+      "--disable-flashinfer-autotune": "flag",
+      "--disable-flashinfer-cutlass-moe-fp4-allgather": "flag",
+      "--disable-hybrid-swa-memory": "flag",
+      "--disable-multimodal": "flag",
+      "--disable-normalize-embedding": "flag",
+      "--disable-outlines-disk-cache": "scalar",
+      "--disable-overlap-schedule": "flag",
+      "--disable-prefill-cuda-graph": "flag",
+      "--disable-priority-preemption": "flag",
+      "--disable-radix-cache": "flag",
+      "--disable-shared-experts-fusion": "flag",
+      "--disable-tokenizer-batch-decode": "flag",
+      "--disaggregation-bootstrap-port": "scalar",
+      "--disaggregation-decode-allocation-policy": "scalar",
+      "--disaggregation-decode-enable-offload-kvcache": "flag",
+      "--disaggregation-decode-enable-radix-cache": "flag",
+      "--disaggregation-decode-extra-slots": "scalar",
+      "--disaggregation-decode-first-token-stream": "scalar",
+      "--disaggregation-decode-host-receive-threshold": "scalar",
+      "--disaggregation-decode-polling-interval": "scalar",
+      "--disaggregation-decode-radix-cache-prompt-only": "flag",
+      "--disaggregation-decode-retraction-backup": "scalar",
+      "--disaggregation-enable-kv-checksum": "flag",
+      "--disaggregation-ib-device": "scalar",
+      "--disaggregation-max-top-logprobs-num": "scalar",
+      "--disaggregation-mode": "scalar",
+      "--disaggregation-transfer-backend": "scalar",
+      "--dist-init-addr": "scalar",
+      "--dist-timeout": "scalar",
+      "--dllm-algorithm": "scalar",
+      "--dllm-algorithm-config": "scalar",
+      "--dllm-fdfo": "flag",
+      "--download-dir": "scalar",
+      "--dp-size": "scalar",
+      "--dsa-decode-backend": "scalar",
+      "--dsa-paged-mqa-logits-backend": "scalar",
+      "--dsa-prefill-backend": "scalar",
+      "--dsa-topk-backend": "scalar",
+      "--dsa-triton-union": "scalar",
+      "--dsv4-attn-backend": "scalar",
+      "--dsv4-prefill-backend": "scalar",
+      "--dtype": "scalar",
+      "--dwdp-size": "scalar",
+      "--dynamic-batch-tokenizer-batch-size": "scalar",
+      "--dynamic-batch-tokenizer-batch-timeout": "scalar",
+      "--elastic-ep-backend": "scalar",
+      "--elastic-ep-initial-size": "scalar",
+      "--elastic-ep-join-mode": "scalar",
+      "--elastic-ep-join-rank-offset": "scalar",
+      "--elastic-ep-retiree-lifecycle": "scalar",
+      "--elastic-ep-reuse-cuda-graph": "flag",
+      "--elastic-ep-scale-timeout": "scalar",
+      "--enable-adaptive-dispatch-to-encoder": "flag",
+      "--enable-aiter-allreduce-fusion": "flag",
+      "--enable-amd-monokernel": "flag",
+      "--enable-attn-tp-input-scattered": "flag",
+      "--enable-broadcast-mm-inputs-process": "flag",
+      "--enable-cache-report": "flag",
+      "--enable-cp-decode-attn-tp": "flag",
+      "--enable-cudagraph-gc": "flag",
+      "--enable-custom-logit-processor": "flag",
+      "--enable-decoder-swa-bounded-replay": "flag",
+      "--enable-deepseek-v4-fp4-indexer": "flag",
+      "--enable-dense-mlp-attn-tp": "flag",
+      "--enable-deterministic-inference": "flag",
+      "--enable-dp-attention": "scalar",
+      "--enable-dp-attention-local-control-broadcast": "flag",
+      "--enable-dp-lm-head": "flag",
+      "--enable-draft-weights-cpu-backup": "flag",
+      "--enable-dsa-cache-layer-split": "flag",
+      "--enable-dsa-fp4-indexer": "flag",
+      "--enable-dsa-fused-indexer": "flag",
+      "--enable-dynamic-batch-tokenizer": "flag",
+      "--enable-dynamic-chunking": "flag",
+      "--enable-elastic-expert-backup": "flag",
+      "--enable-encoder-swa-bounded-replay": "flag",
+      "--enable-eplb": "flag",
+      "--enable-flashindexer": "flag",
+      "--enable-flashinfer-allreduce-fusion": "scalar",
+      "--enable-flashmla-prefill-token-packing": "flag",
+      "--enable-flexkv": "flag",
+      "--enable-forward-pass-metrics": "flag",
+      "--enable-fp32-lm-head": "flag",
+      "--enable-fp4-indexer": "flag",
+      "--enable-fused-moe-sum-all-reduce": "flag",
+      "--enable-fused-qk-norm-rope": "flag",
+      "--enable-hi-engram": "flag",
+      "--enable-hierarchical-cache": "flag",
+      "--enable-hisparse": "flag",
+      "--enable-http-worker-reuseport": "flag",
+      "--enable-http2": "flag",
+      "--enable-int8-mamba-checkpoint": "flag",
+      "--enable-kv-cache-sharding": "flag",
+      "--enable-layernorm-sp": "flag",
+      "--enable-layerwise-nvtx-marker": "flag",
+      "--enable-lean-attention": "flag",
+      "--enable-linear-replayssm": "flag",
+      "--enable-linear-replayssm-spec": "flag",
+      "--enable-linker-mla-dedup": "flag",
+      "--enable-lmcache": "flag",
+      "--enable-lora": "flag",
+      "--enable-lora-overlap-loading": "flag",
+      "--enable-mamba-cache-stochastic-rounding": "flag",
+      "--enable-megamoe-for-layernorm-sp": "flag",
+      "--enable-memory-saver": "flag",
+      "--enable-metrics": "flag",
+      "--enable-metrics-for-all-schedulers": "flag",
+      "--enable-mfu-metrics": "flag",
+      "--enable-mis": "flag",
+      "--enable-mixed-chunk": "flag",
+      "--enable-mm-global-cache": "flag",
+      "--enable-mscclpp": "flag",
+      "--enable-multi-layer-eagle": "flag",
+      "--enable-multimodal": "flag",
+      "--enable-nccl-nvls": "flag",
+      "--enable-nvidia-megakernel": "flag",
+      "--enable-p2p-check": "flag",
+      "--enable-page-major-kv-layout": "flag",
+      "--enable-paged-experts": "flag",
+      "--enable-pd-role-switch": "flag",
+      "--enable-precise-embedding-interpolation": "flag",
+      "--enable-prefill-cp": "flag",
+      "--enable-prefill-delayer": "flag",
+      "--enable-prefill-weight-versions": "flag",
+      "--enable-prefix-mm-cache": "flag",
+      "--enable-priority-scheduling": "flag",
+      "--enable-profile-cuda-graph": "flag",
+      "--enable-quant-communications": "flag",
+      "--enable-request-time-stats-logging": "flag",
+      "--enable-response-store": "flag",
+      "--enable-return-aux-hidden-states": "flag",
+      "--enable-return-hidden-states": "flag",
+      "--enable-return-indexer-topk": "flag",
+      "--enable-return-routed-experts": "flag",
+      "--enable-scattered-sconv": "flag",
+      "--enable-session-radix-cache": "flag",
+      "--enable-shared-experts-attn-tp": "flag",
+      "--enable-single-batch-overlap": "flag",
+      "--enable-ssl-refresh": "flag",
+      "--enable-streaming-session": "flag",
+      "--enable-strict-thinking": "scalar",
+      "--enable-symm-mem": "flag",
+      "--enable-tf32-matmul": "flag",
+      "--enable-token-space-processor": "flag",
+      "--enable-tokenizer-batch-encode": "flag",
+      "--enable-torch-compile": "flag",
+      "--enable-torch-compile-debug-mode": "flag",
+      "--enable-torch-symm-mem": "flag",
+      "--enable-tp-lm-head-all-to-all": "flag",
+      "--enable-trace": "flag",
+      "--enable-two-batch-overlap": "flag",
+      "--enable-uniboost-gamma-ada": "flag",
+      "--enable-unified-cache-external-linker": "flag",
+      "--enable-unified-memory": "flag",
+      "--enable-w4a4-mxfp4-megamoe": "flag",
+      "--enable-waterfill": "flag",
+      "--enable-watermark": "flag",
+      "--enable-weights-cpu-backup": "flag",
+      "--encoder-bootstrap-port": "scalar",
+      "--encoder-only": "flag",
+      "--encoder-register-urls": "repeatable",
+      "--encoder-transfer-backend": "scalar",
+      "--encoder-urls": "repeatable",
+      "--enforce-disable-flashinfer-allreduce-fusion": "flag",
+      "--enforce-shared-experts-fusion": "flag",
+      "--engine-info-bootstrap-port": "scalar",
+      "--engram-config": "json",
+      "--ep-dispatch-algorithm": "scalar",
+      "--ep-num-redundant-experts": "scalar",
+      "--ep-size": "scalar",
+      "--eplb-algorithm": "scalar",
+      "--eplb-min-rebalancing-utilization-threshold": "scalar",
+      "--eplb-rebalance-layers-per-chunk": "scalar",
+      "--eplb-rebalance-num-iterations": "scalar",
+      "--expert-balancedness-report-mode": "scalar",
+      "--expert-distribution-recorder-buffer-size": "scalar",
+      "--expert-distribution-recorder-mode": "scalar",
+      "--experts-shared-outer-loras": "flag",
+      "--export-metrics-to-file": "flag",
+      "--export-metrics-to-file-dir": "scalar",
+      "--extra-metric-labels": "json",
+      "--fastapi-root-path": "scalar",
+      "--file-storage-path": "scalar",
+      "--flashinfer-a2a-dispatch-type": "scalar",
+      "--flashinfer-allreduce-fusion-backend": "scalar",
+      "--flashinfer-autotune-skip-ops": "repeatable",
+      "--flashinfer-mla-disable-ragged": "flag",
+      "--flashinfer-mxfp4-moe-precision": "scalar",
+      "--flexkv-config-file": "scalar",
+      "--forward-hooks": "json",
+      "--forward-pass-metrics-ipc-name": "scalar",
+      "--forward-pass-metrics-worker-id": "scalar",
+      "--fp4-gemm-backend": "scalar",
+      "--fp8-gemm-backend": "scalar",
+      "--fuseep-mode": "scalar",
+      "--gated-launch-port": "scalar",
+      "--gc-freeze-on-idle-secs": "scalar",
+      "--gc-threshold": "repeatable",
+      "--gc-warning-threshold-secs": "scalar",
+      "--generation-tokens-buckets": "repeatable",
+      "--gpu-id-step": "scalar",
+      "--grammar-backend": "scalar",
+      "--grpc-mode": "flag",
+      "--grpc-port": "scalar",
+      "--grpc-response-timeout-secs": "scalar",
+      "--help": "flag",
+      "--hf-chat-template-name": "scalar",
+      "--hi-engram-config": "scalar",
+      "--hicache-host-memory-fraction": "scalar",
+      "--hicache-host-memory-mode": "scalar",
+      "--hicache-io-backend": "scalar",
+      "--hicache-mem-layout": "scalar",
+      "--hicache-ratio": "scalar",
+      "--hicache-size": "scalar",
+      "--hicache-storage-backend": "scalar",
+      "--hicache-storage-backend-extra-config": "scalar",
+      "--hicache-storage-head-partition": "scalar",
+      "--hicache-storage-key-scheme": "scalar",
+      "--hicache-storage-layer-partition": "scalar",
+      "--hicache-storage-prefetch-policy": "scalar",
+      "--hicache-storage-prefetch-retry-max-attempts": "scalar",
+      "--hicache-storage-prefetch-retry-poll-interval": "scalar",
+      "--hicache-write-policy": "scalar",
+      "--hisparse-config": "scalar",
+      "--host": "scalar",
+      "--http2-initial-connection-window-size": "scalar",
+      "--http2-max-concurrent-streams": "scalar",
+      "--hybrid-cache-checkpoints-level": "scalar",
+      "--image-processor-backend": "scalar",
+      "--incremental-streaming-output": "flag",
+      "--indexer-kv-cache-dtype": "scalar",
+      "--init-expert-location": "scalar",
+      "--inkling2-loop-num-passes": "scalar",
+      "--inkling2-loop-share-cache": "flag",
+      "--inkling2-tool-call-author-name-mode": "scalar",
+      "--int8-mamba-ckpt-size": "scalar",
+      "--is-embedding": "flag",
+      "--json-model-override-args": "scalar",
+      "--kda-dwdp-size": "scalar",
+      "--kt-cpuinfer": "scalar",
+      "--kt-max-deferred-experts-per-token": "scalar",
+      "--kt-method": "scalar",
+      "--kt-num-gpu-experts": "scalar",
+      "--kt-threadpool-count": "scalar",
+      "--kt-weight-path": "scalar",
+      "--kv-cache-dtype": "scalar",
+      "--kv-canary": "scalar",
+      "--kv-canary-real-data": "scalar",
+      "--kv-canary-sweep-interval": "scalar",
+      "--kv-events-config": "scalar",
+      "--language-model-only": "flag",
+      "--language-only": "flag",
+      "--layernorm-sp-min-tokens": "scalar",
+      "--limit-mm-data-per-request": "json",
+      "--linear-attn-backend": "scalar",
+      "--linear-attn-decode-backend": "scalar",
+      "--linear-attn-prefill-backend": "scalar",
+      "--linear-attn-verify-backend": "scalar",
+      "--linear-replayssm-cache-len": "scalar",
+      "--lm-head-vp-size": "scalar",
+      "--lmcache-config-file": "scalar",
+      "--load-balance-method": "scalar",
+      "--load-format": "scalar",
+      "--load-publish-endpoint": "scalar",
+      "--load-snapshot-publish-interval": "scalar",
+      "--log-level": "scalar",
+      "--log-level-http": "scalar",
+      "--log-requests": "flag",
+      "--log-requests-format": "scalar",
+      "--log-requests-level": "scalar",
+      "--log-requests-target": "repeatable",
+      "--log-schedule-decisions": "flag",
+      "--lora-backend": "scalar",
+      "--lora-drain-wait-threshold": "scalar",
+      "--lora-eviction-policy": "scalar",
+      "--lora-paths": "repeatable",
+      "--lora-strict-loading": "flag",
+      "--lora-target-modules": "repeatable",
+      "--lora-use-virtual-experts": "flag",
+      "--mamba-backend": "scalar",
+      "--mamba-cache-philox-rounds": "scalar",
+      "--mamba-full-memory-ratio": "scalar",
+      "--mamba-max-states-per-path": "scalar",
+      "--mamba-radix-cache-strategy": "scalar",
+      "--mamba-ssm-dtype": "scalar",
+      "--mamba-track-interval": "scalar",
+      "--max-device-loras": "scalar",
+      "--max-ep-size": "scalar",
+      "--max-host-loras": "scalar",
+      "--max-loaded-loras": "scalar",
+      "--max-lora-chunk-size": "scalar",
+      "--max-lora-rank": "scalar",
+      "--max-loras-per-batch": "scalar",
+      "--max-mamba-cache-size": "scalar",
+      "--max-prefill-tokens": "scalar",
+      "--max-queued-requests": "scalar",
+      "--max-running-requests": "scalar",
+      "--max-running-requests-cap": "scalar",
+      "--max-total-tokens": "scalar",
+      "--media-url-max-file-size-mb": "scalar",
+      "--media-url-timeout": "scalar",
+      "--mem-fraction-static": "scalar",
+      "--min-free-slots-delay": "scalar",
+      "--mlx-enable-sampling": "flag",
+      "--mm-attention-backend": "scalar",
+      "--mm-enable-dp-encoder": "flag",
+      "--mm-feature-transport": "scalar",
+      "--mm-global-cache-backend": "scalar",
+      "--mm-io-worker-num": "scalar",
+      "--mm-preprocess-cache-size-mb": "scalar",
+      "--mm-process-config": "json",
+      "--mm-processor-worker-num": "scalar",
+      "--model-checksum": "scalar",
+      "--model-config-parser": "scalar",
+      "--model-impl": "scalar",
+      "--model-loader-extra-config": "scalar",
+      "--model-path": "scalar",
+      "--modelexpress-config": "scalar",
+      "--modelopt-checkpoint-restore-path": "scalar",
+      "--modelopt-checkpoint-save-path": "scalar",
+      "--modelopt-export-path": "scalar",
+      "--modelopt-quant": "scalar",
+      "--moe-a2a-backend": "scalar",
+      "--moe-ascend-ops-config": "scalar",
+      "--moe-dense-tp-size": "scalar",
+      "--moe-dp-size": "scalar",
+      "--moe-runner-backend": "scalar",
+      "--monokernel-backend": "scalar",
+      "--mooncake-ib-device": "scalar",
+      "--msprobe-dump-config": "scalar",
+      "--nccl-port": "scalar",
+      "--nnodes": "scalar",
+      "--no-allow-local-media-files": "flag",
+      "--no-allow-private-media-hosts": "flag",
+      "--no-dcp-replicate-q-proj": "flag",
+      "--no-dllm-fdfo": "flag",
+      "--no-enable-decoder-swa-bounded-replay": "flag",
+      "--no-enable-dsa-fused-indexer": "flag",
+      "--no-enable-flashmla-prefill-token-packing": "flag",
+      "--no-enable-fused-qk-norm-rope": "flag",
+      "--no-enable-megamoe-for-layernorm-sp": "flag",
+      "--no-enable-tf32-matmul": "flag",
+      "--no-enable-tp-lm-head-all-to-all": "flag",
+      "--no-experts-shared-outer-loras": "flag",
+      "--no-lora-strict-loading": "flag",
+      "--no-mm-enable-dp-encoder": "flag",
+      "--no-ple-offload-embedding": "flag",
+      "--no-speculative-enable-w4a4-mxfp4-megamoe": "flag",
+      "--node-rank": "scalar",
+      "--num-continuous-decode-steps": "scalar",
+      "--num-reserved-decode-tokens": "scalar",
+      "--numa-node": "repeatable",
+      "--offload-group-size": "scalar",
+      "--offload-mode": "scalar",
+      "--offload-num-in-group": "scalar",
+      "--offload-prefetch-step": "scalar",
+      "--optimistic-prefill-attempts": "scalar",
+      "--otlp-service-name": "scalar",
+      "--otlp-traces-endpoint": "scalar",
+      "--page-size": "scalar",
+      "--paged-experts-enable-disk": "flag",
+      "--paged-experts-host-memory-gb": "scalar",
+      "--paged-experts-num-resident": "scalar",
+      "--ple-offload-backend": "scalar",
+      "--ple-offload-dir": "scalar",
+      "--ple-offload-embedding": "flag",
+      "--port": "scalar",
+      "--pp-async-batch-depth": "scalar",
+      "--pp-max-micro-batch-size": "scalar",
+      "--pp-size": "scalar",
+      "--pre-warm-nccl": "flag",
+      "--preferred-sampling-params": "json",
+      "--prefill-attention-backend": "scalar",
+      "--prefill-decode-interval": "scalar",
+      "--prefill-decode-interval-min-bs": "scalar",
+      "--prefill-delayer-fill-ratio": "scalar",
+      "--prefill-delayer-forward-passes-buckets": "repeatable",
+      "--prefill-delayer-kv-high-watermark": "scalar",
+      "--prefill-delayer-max-delay-ms": "scalar",
+      "--prefill-delayer-max-delay-passes": "scalar",
+      "--prefill-delayer-mode": "scalar",
+      "--prefill-delayer-queue-min-ratio": "scalar",
+      "--prefill-delayer-stall-ticks": "scalar",
+      "--prefill-delayer-token-usage-low-watermark": "scalar",
+      "--prefill-delayer-ttft-ticks": "scalar",
+      "--prefill-delayer-wait-seconds-buckets": "repeatable",
+      "--prefill-kv-cache-dequant-dtype": "scalar",
+      "--prefill-max-requests": "scalar",
+      "--prefill-only-disable-kv-cache": "flag",
+      "--priority-scheduling-preemption-threshold": "scalar",
+      "--prompt-tokens-buckets": "repeatable",
+      "--qsa-indexer-dtype": "scalar",
+      "--quantization": "scalar",
+      "--quantization-param-path": "scalar",
+      "--quantize-and-serve": "flag",
+      "--radix-cache-backend": "scalar",
+      "--radix-eviction-policy": "scalar",
+      "--radix-eviction-policy-config": "json",
+      "--random-seed": "scalar",
+      "--reasoning-parser": "scalar",
+      "--remote-instance-weight-loader-backend": "scalar",
+      "--remote-instance-weight-loader-seed-instance-ip": "scalar",
+      "--remote-instance-weight-loader-seed-instance-service-port": "scalar",
+      "--remote-instance-weight-loader-send-weights-group-ports": "json",
+      "--remote-instance-weight-loader-start-seed-via-transfer-engine": "flag",
+      "--retraction-policy": "scalar",
+      "--return-aux-hidden-state-layer-ids": "repeatable",
+      "--return-hidden-states-mode": "scalar",
+      "--return-input-ids": "flag",
+      "--return-output-ids": "flag",
+      "--revision": "scalar",
+      "--rl-on-policy-target": "scalar",
+      "--rl-quant-profile": "scalar",
+      "--sampling-backend": "scalar",
+      "--sampling-defaults": "scalar",
+      "--sampling-mask-max-tokens": "scalar",
+      "--schedule-conservativeness": "scalar",
+      "--schedule-low-priority-values-first": "flag",
+      "--schedule-policy": "scalar",
+      "--scheduler-recv-interval": "scalar",
+      "--served-model-name": "scalar",
+      "--shared-experts-dwdp-size": "scalar",
+      "--shared-experts-tp-size": "scalar",
+      "--shortest-prefill-aging-factor": "scalar",
+      "--show-time-cost": "scalar",
+      "--sidecar": "scalar",
+      "--sidecar-args": "json",
+      "--skip-server-warmup": "flag",
+      "--skip-tokenizer-init": "flag",
+      "--sleep-on-idle": "flag",
+      "--soft-watchdog-timeout": "scalar",
+      "--spec-trace-dir": "scalar",
+      "--speculative-accept-threshold-acc": "scalar",
+      "--speculative-accept-threshold-single": "scalar",
+      "--speculative-adaptive": "flag",
+      "--speculative-adaptive-config": "scalar",
+      "--speculative-algorithm": "scalar",
+      "--speculative-attention-mode": "scalar",
+      "--speculative-dflash-block-size": "scalar",
+      "--speculative-dfly-block-size": "scalar",
+      "--speculative-domino-candidate-pool-size": "scalar",
+      "--speculative-draft-attention-backend": "scalar",
+      "--speculative-draft-kv-cache-dtype": "scalar",
+      "--speculative-draft-load-format": "scalar",
+      "--speculative-draft-model-path": "scalar",
+      "--speculative-draft-model-quantization": "scalar",
+      "--speculative-draft-model-revision": "scalar",
+      "--speculative-draft-sink-size": "scalar",
+      "--speculative-draft-window-size": "scalar",
+      "--speculative-dsa-topk-backend": "scalar",
+      "--speculative-dspark-align-verify-tokens-to-graph-tier": "flag",
+      "--speculative-dspark-block-size": "scalar",
+      "--speculative-dspark-confidence-sts-path": "scalar",
+      "--speculative-dspark-lm-head-dtype": "scalar",
+      "--speculative-dspark-sps-table-path": "scalar",
+      "--speculative-eagle-topk": "scalar",
+      "--speculative-enable-w4a4-mxfp4-megamoe": "flag",
+      "--speculative-moe-a2a-backend": "scalar",
+      "--speculative-moe-runner-backend": "scalar",
+      "--speculative-ngram-capacity": "scalar",
+      "--speculative-ngram-external-corpus-max-tokens": "scalar",
+      "--speculative-ngram-external-corpus-path": "scalar",
+      "--speculative-ngram-external-sam-budget": "scalar",
+      "--speculative-ngram-match-type": "scalar",
+      "--speculative-ngram-max-bfs-breadth": "scalar",
+      "--speculative-ngram-max-trie-depth": "scalar",
+      "--speculative-ngram-min-bfs-breadth": "scalar",
+      "--speculative-num-draft-tokens": "scalar",
+      "--speculative-num-steps": "scalar",
+      "--speculative-token-map": "scalar",
+      "--speculative-use-block-verification": "flag",
+      "--speculative-use-rejection-sampling": "flag",
+      "--ssl-ca-certs": "scalar",
+      "--ssl-certfile": "scalar",
+      "--ssl-keyfile": "scalar",
+      "--ssl-keyfile-password": "scalar",
+      "--startup-weight-load-mode": "scalar",
+      "--stream-interval": "scalar",
+      "--stream-response-default-include-usage": "flag",
+      "--strip-thinking-cache": "flag",
+      "--swa-full-tokens-ratio": "scalar",
+      "--swa-prefix-tails": "scalar",
+      "--tbo-token-distribution-threshold": "scalar",
+      "--tokenizer-backend": "scalar",
+      "--tokenizer-metrics-allowed-custom-labels": "repeatable",
+      "--tokenizer-metrics-custom-labels-header": "scalar",
+      "--tokenizer-mode": "scalar",
+      "--tokenizer-path": "scalar",
+      "--tokenizer-worker-num": "scalar",
+      "--tool-call-parser": "scalar",
+      "--tool-server": "scalar",
+      "--torch-compile-max-bs": "scalar",
+      "--tp-size": "scalar",
+      "--trace-modules": "scalar",
+      "--training-free-loop": "scalar",
+      "--triton-attention-num-kv-splits": "scalar",
+      "--triton-attention-reduce-in-fp32": "scalar",
+      "--triton-attention-split-tile-size": "scalar",
+      "--trust-mm-content-hashes": "flag",
+      "--trust-remote-code": "flag",
+      "--trust-request-chat-template": "flag",
+      "--uniboost-gamma": "scalar",
+      "--unified-cache-external-linker-backend": "scalar",
+      "--unified-cache-external-linker-config": "json",
+      "--uno-lora-path": "scalar",
+      "--uocr-doc-page-window": "scalar",
+      "--uocr-doc-split": "flag",
+      "--uocr-max-page-tokens": "scalar",
+      "--use-ray": "flag",
+      "--uvicorn-access-log-exclude-prefixes": "repeatable",
+      "--warmups": "scalar",
+      "--watchdog-timeout": "scalar",
+      "--watermark-algorithm": "scalar",
+      "--watermark-config": "scalar",
+      "--weight-cache-mode": "scalar",
+      "--weight-cache-socket": "scalar",
+      "--weight-cache-timeout": "scalar",
+      "--weight-cache-transport": "scalar",
+      "--weight-loader-disable-mmap": "flag",
+      "--weight-loader-drop-cache-after-load": "flag",
+      "--weight-loader-prefetch-checkpoints": "flag",
+      "--weight-loader-prefetch-num-threads": "scalar",
+      "--weight-version": "scalar"
+    },
+    "version": "1.0.1"
+  },
+  "made_on": "Linux/x86_64, torch 2.14.0+cpu",
+  "models": {
+    "AfmoeForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "ApertusForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "ArceeForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "BaichuanForCausalLM": {
+      "lora": true,
+      "moe": false,
+      "pp": false
+    },
+    "BailingMM2NativeForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "BailingMMNativeForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "BailingMoEForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "BailingMoeForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "BailingMoeForCausalLMNextN": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "BailingMoeV2ForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "BailingMoeV2_5ForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "BailingMoeV3ForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "BailingMoeV3VLForConditionalGeneration": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "BeamForCausalLM": {
+      "lora": true,
+      "moe": false,
+      "pp": true
+    },
+    "BertForSequenceClassification": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "BertModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "CLIPModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "CLIPVisionModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "ChatGLMModel": {
+      "lora": true,
+      "moe": false,
+      "pp": false
+    },
+    "Cohere2ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Cohere2MoeForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Cohere2VisionForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "CohereForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Contriever": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Cosmos3EdgeForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Cosmos3ForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "DFlash2BeamDraftModel": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "DFlash2DominoDraftModel": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "DFlash2DraftModel": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "DFlashDraftModel": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "DFlashLagunaForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "DSparkDraftModel": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "DSparkMiniMaxDraftModel": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "DbrxForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "DeciLMForCausalLM": {
+      "lora": true,
+      "moe": false,
+      "pp": true
+    },
+    "DeepseekForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "DeepseekOCRForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "DeepseekV2ForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "DeepseekV32ForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "DeepseekV3ForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "DeepseekV3ForCausalLMNextN": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "DeepseekV4ForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "DeepseekV4ForCausalLMDSpark": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "DeepseekV4ForCausalLMNextN": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "DeepseekVL2ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "DiffusionGemmaForBlockDiffusion": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Dots3NoteForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "Dots3NoteForCausalLMNextN": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "DotsOCRForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "DotsVLMForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "Eagle3DeepseekV2ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "EmbeddingGemma2Model": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "EmbeddingGemmaModel": {
+      "lora": true,
+      "moe": false,
+      "pp": false
+    },
+    "EmbeddingNemotron3Model": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "ErgoForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Ernie4_5_ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Ernie4_5_MoeForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Ernie4_5_MoeForCausalLMMTP": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Ernie4_5_VLMoeForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Ernie5_5_MoeForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Ernie5_5_MoeForCausalLMDSpark": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Ernie5_5_MoeForCausalLMNextN": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Exaone4ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "ExaoneForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "ExaoneMoEForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "ExaoneMoEForCausalLMMTP": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "ExaoneMoeForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "FalconH1ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "FlintForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "GPT2LMHeadModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "GPTBigCodeForCausalLM": {
+      "lora": true,
+      "moe": false,
+      "pp": false
+    },
+    "GPTJForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Gemma2ForCausalLM": {
+      "lora": true,
+      "moe": false,
+      "pp": false
+    },
+    "Gemma2ForSequenceClassification": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Gemma3ForCausalLM": {
+      "lora": true,
+      "moe": false,
+      "pp": false
+    },
+    "Gemma3ForConditionalGeneration": {
+      "lora": true,
+      "moe": false,
+      "pp": false
+    },
+    "Gemma3nForCausalLM": {
+      "lora": true,
+      "moe": false,
+      "pp": false
+    },
+    "Gemma3nForConditionalGeneration": {
+      "lora": true,
+      "moe": false,
+      "pp": false
+    },
+    "Gemma4AssistantForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Gemma4ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Gemma4ForConditionalGeneration": {
+      "lora": true,
+      "moe": false,
+      "pp": true
+    },
+    "Gemma4UnifiedAssistantForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Gemma4UnifiedForConditionalGeneration": {
+      "lora": true,
+      "moe": false,
+      "pp": false
+    },
+    "GemmaForCausalLM": {
+      "lora": true,
+      "moe": false,
+      "pp": false
+    },
+    "GigaChat35ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "GigaChat35ForCausalLMNextN": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "GigaChat4DFlash2DraftModel": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "GigaChat4ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "GigaChat4ForCausalLMNextN": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Glm4ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Glm4MoeForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "Glm4MoeForCausalLMNextN": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "Glm4MoeLiteForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "Glm4MoeLiteForCausalLMNextN": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "Glm4vForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Glm4vMoeForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Glm5NextForConditionalGeneration": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "Glm5NextForConditionalGenerationNextN": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "GlmAsrForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "GlmImageForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "GlmMoeDsaForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "GlmMoeDsaForCausalLMNextN": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "GlmOcrForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "GlmOcrForConditionalGenerationNextN": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "GptOssForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "GraniteForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "GraniteMoeForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "GraniteMoeHybridForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "GraniteMoeSWAForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "GraniteMoeSharedForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "GraniteSWAForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Grok1ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Grok1ModelForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "HYV3ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "HYV3ForCausalLMNextN": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "HYV4FlashForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "HYV4ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "HYV4ForCausalLMNextN": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "HrmTextForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "HunYuanDenseV1ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "HunYuanMoEV1ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "IQuestCoderForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "IQuestLoopCoderForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "IQuestQ1ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "IQuestQ1MTP": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Inkling2ForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Inkling2ForConditionalGenerationMTP": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Inkling2LoopForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "InklingForConditionalGeneration": {
+      "lora": true,
+      "moe": false,
+      "pp": false
+    },
+    "InklingForConditionalGenerationMTP": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "InternLM2ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "InternLM2ForRewardModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "InternLM3ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "InternS1ForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "InternS1ProForConditionalGeneration": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "InternS2MobiusForConditionalGeneration": {
+      "lora": true,
+      "moe": false,
+      "pp": true
+    },
+    "InternS2PreviewForConditionalGeneration": {
+      "lora": true,
+      "moe": true,
+      "pp": true
+    },
+    "InternVLChatModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "JetNemotronForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "JetVLMForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "K2HorizonForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "KimiK25ForConditionalGeneration": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "KimiK31ForConditionalGeneration": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "KimiK3ForConditionalGeneration": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "KimiK3LinearForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "KimiLinearForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "KimiVLForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "LLaDA2MoeModelLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "LagunaForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Lfm2BidirectionalModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Lfm2DSparkDraftModel": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Lfm2ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Lfm2MoeForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Lfm2VlForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Lfm3AudioForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Lfm3ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Lfm3OmniForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Lfm3VlForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "LiLiCorrDraftModel": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "LightOnOCRForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "LingDSparkModel": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "LingV3ForCausalLMDSparkMLA": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Llama4ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Llama4ForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "LlamaEmbeddingModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "LlamaForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "LlamaForCausalLMEagle": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "LlamaForCausalLMEagle3": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "LlamaForClassification": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "LlamaForSequenceClassification": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "LlamaForSequenceClassificationWithNormal_Weights": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "LlavaForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "LlavaLlamaForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "LlavaMistralForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "LlavaQwenForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "LlavaVidForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "LocateAnythingForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "LongcatFlashForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "LongcatFlashForCausalLMNextN": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "Mamba2ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "MellumForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "MiDashengLMModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "MiMoForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "MiMoMTP": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "MiMoV2ASRForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "MiMoV2FlashForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "MiMoV2ForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "MiMoV2MTP": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "MindSporeForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "MiniCPM3ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "MiniCPM5ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "MiniCPMForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "MiniCPMO": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "MiniCPMSALAForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "MiniMaxDFlash2DraftModel": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "MiniMaxM2ForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "MiniMaxM3SparseForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "MiniMaxM3SparseForConditionalGeneration": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "Ministral3ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Mistral3ForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Mistral3ForSequenceClassification": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "MistralForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "MistralForCausalLMEagle": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "MistralLarge3ForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "MistralLarge3ForCausalLMEagle": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "MistralLarge4DSparkModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "MistralLarge4ForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "MistralModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "MixtralForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "MllamaForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "ModernBertForMaskedLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "ModernBertModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "MossVLForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "MultiModalityCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "MuseGlimmerAssistantModel": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "MuseGlimmerForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "MuseGlimmerForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "MuseSparkForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "NVILAForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "NVILALiteForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "NanbeigeForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "NanbeigeForSequenceClassification": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Nemotron4ForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "NemotronForDecision": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "NemotronHForCausalLM": {
+      "lora": true,
+      "moe": true,
+      "pp": true
+    },
+    "NemotronHForCausalLMMTP": {
+      "lora": true,
+      "moe": true,
+      "pp": false
+    },
+    "NemotronHPuzzleForCausalLM": {
+      "lora": true,
+      "moe": true,
+      "pp": true
+    },
+    "NemotronH_Nano_Omni_Reasoning_V3": {
+      "lora": true,
+      "moe": true,
+      "pp": false
+    },
+    "NemotronH_Nano_VL_V2": {
+      "lora": true,
+      "moe": true,
+      "pp": false
+    },
+    "NemotronH_Omni_Reasoning_V3": {
+      "lora": true,
+      "moe": true,
+      "pp": false
+    },
+    "NemotronLabsDiffusionModel": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "NemotronShortcutForCausalLMMTP": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "OPTForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Olmo2ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "OlmoForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "OlmoeForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "OrionForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "POINTSV15ChatModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "PaddleOCRVLForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "PersimmonForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Phi3ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Phi3SmallForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Phi4MMForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "PhiForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "PhiMoEForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "PixtralForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "PixtralVisionModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "QWenLMHeadModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "QuantMixtralForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Qwen2AudioForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Qwen2ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Qwen2ForCausalLMEagle": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Qwen2ForRewardModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Qwen2ForSequenceClassification": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Qwen2MoeForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "Qwen2VLForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Qwen2_5_VLForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Qwen3ASRForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Qwen3DSparkModel": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Qwen3ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Qwen3ForRewardModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Qwen3ForSequenceClassification": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Qwen3Model": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Qwen3MoeForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "Qwen3MoeForCausalLMMTP": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "Qwen3NextForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "Qwen3NextForCausalLMMTP": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "Qwen3OmniMoeForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Qwen3VLForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Qwen3VLMoeForConditionalGeneration": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "Qwen3_5ForCausalLM": {
+      "lora": true,
+      "moe": false,
+      "pp": true
+    },
+    "Qwen3_5ForCausalLMMTP": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "Qwen3_5ForConditionalGeneration": {
+      "lora": true,
+      "moe": false,
+      "pp": true
+    },
+    "Qwen3_5MoeForCausalLM": {
+      "lora": true,
+      "moe": true,
+      "pp": true
+    },
+    "Qwen3_5MoeForConditionalGeneration": {
+      "lora": true,
+      "moe": true,
+      "pp": true
+    },
+    "Qwen4ExpForCausalLMMTP": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "Qwen4ExpForConditionalGeneration": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "RadioMBartPrefixForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "SDARForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "SDARMoeForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "Sarashina2VisionForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "SarvamMLAForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "SarvamMoEForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "SolarForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "Spark2_5ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "StableLmForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Starcoder2ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Step3VLForConditionalGeneration": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "Step3p5ForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "Step3p5MTP": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "Step3p7ForConditionalGeneration": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "Step5ForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "Step5ForConditionalGeneration": {
+      "lora": false,
+      "moe": true,
+      "pp": false
+    },
+    "StepVLForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "TeleFLMForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "TorchNativeLlamaForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "TorchNativePhi3ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "TransformersEmbeddingModel": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "TransformersForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "TransformersForSequenceClassification": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "TransformersMoEEmbeddingModel": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "TransformersMoEForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "TransformersMoEForSequenceClassification": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "TransformersMultiModalEmbeddingModel": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "TransformersMultiModalForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "TransformersMultiModalForSequenceClassification": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    },
+    "TransformersMultiModalMoEEmbeddingModel": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "TransformersMultiModalMoEForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "TransformersMultiModalMoEForSequenceClassification": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "UnlimitedOCRForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "UnlimitedOCRV2ForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "VoxtralForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "WhisperForConditionalGeneration": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "XLMRobertaForSequenceClassification": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "XLMRobertaModel": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "Xing4_0ForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "XllmForCausalLM": {
+      "lora": false,
+      "moe": true,
+      "pp": true
+    },
+    "XverseForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "XverseMoeForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "YiVLForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": false
+    },
+    "ZayaForCausalLM": {
+      "lora": false,
+      "moe": false,
+      "pp": true
+    }
+  },
+  "schema_version": 1
+}

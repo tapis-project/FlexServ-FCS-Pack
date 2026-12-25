@@ -195,7 +195,7 @@ files:
   "sglang/conf/recipes/zai-org/GLM-5.3-Flash.json": cb0aa23cfce86ea6f7f8d4c8ba7b6711565a21149a87ab31619cabf8fbe288bb
   "sglang/conf/recipes/zai-org/GLM-5.3.json": 5ea231e4cadf05f1ff1b0b3ed2ea54fb45e8a262ee089a7b32b8c72e523f4c78
   "sglang/conf/settings.yaml": e88742d156d4b9af048b70c98e02abed5729605a6501d5b2557ef9992c58d89b
-  "sglang/conf/versions/1.0.1.json": 4f911ae1e13e62513ef944dcf4af7d782897c7c79883c8a643f8ebe7024c553e
+  "sglang/conf/versions/1.0.1.json": 15284bcf41529eb4847cd78940197f933defa18fd82fdb2ad41d3fbc1f509e4e
   "vllm/conf/discovery.json": c9ced0569a59f2ecf6c67faf8d94238766acf2eb3f779a1528609e4145122735
   "vllm/conf/engine.yaml": 6fa626216efb08f20276244c11871d174a244b80ecaa62473295fb49b5d8ae25
   "vllm/conf/index.json": e8e29a7ea92e2f1540eea6216fa360a585d5275bb56b9ef78417f3c6fd357d5d
@@ -409,4 +409,4 @@ files:
   "vllm/conf/recipes/zai-org/Glyph.json": 3b7f46552d75271e97e23b5f0694615a3c4f0e3191096e27f6ecec6512a922ca
   "vllm/conf/recipes/zai-org/glm-4-9b-hf.json": b07ae0ed2a771f38e58aa3166d9bf973e0c1897e61e934fe57709ada3bc84bbb
   "vllm/conf/settings.yaml": 0016acb4d750b75310b0d04d82ba3501c2070ec2e55debfc4e501a837f9cdecd
-  "vllm/conf/versions/0.36.0.json": 37911bbce0d3ab901069fb7d9c1c70bd61d82e839057d1607145040ce17afe50
+  "vllm/conf/versions/0.36.0.json": e92e112e1556993546eba471692e29038bcfe3c7a7a47a1fe839883ccee02731

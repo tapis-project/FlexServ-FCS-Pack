@@ -42,3 +42,15 @@ without a platform suffix in the filename. Rebuild to review all unknown
 options and update the pack inventory. If an export is missing the generator
 writes a `recipes only` fixture. This fixture is for CPU tests and cannot
 establish that the target engine accepts an option.
+
+The Linux CPU exports committed for these pins come from vLLM 0.36.0+cpu
+and SGLang 1.0.1. The latter was inspected with torch 2.14.0+cpu in the
+CPU environment. Re-export in the target image before relying on GPU
+support. Six vLLM classes could not be inspected (Dots3NoteForCausalLM,
+Dots3NoteMTPModel, KananaVForConditionalGeneration, MistralLarge4DSparkModel,
+MistralLarge4ForCausalLM and Terratorch). The SGLang CPU registry skipped
+the falcon_mamba and mamba modules. The CPU parser also lacks SGLang's
+TPU-specific compile options. See the source examples in coverage.json.
+
+The conversion preserves recipe-supplied remote-code flags for the review
+step. Their presence is never permission to run the model's Python code.

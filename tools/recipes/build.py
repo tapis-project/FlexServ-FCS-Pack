@@ -71,6 +71,11 @@ def generate(args: argparse.Namespace) -> dict[Path, bytes]:
         recipe.source["sha256"] = hashlib.sha256(data).hexdigest()
         recipes.append(recipe)
     outputs.update(engine_files(recipes, pins["vllm"], coverage))
+    version_file = PACK / "vllm/conf/versions" / (pins["vllm"]["version"] + ".json")
+    if version_file.is_file():
+        exported = json.loads(version_file.read_bytes())
+        if exported["made_on"] != "recipes only":
+            versions.check_presets(documents, exported["arguments"], coverage)
     reports["vllm"] = {"counts": dict(coverage.counts), "examples": coverage.examples}
     coverage = Coverage()
     cells = sources.cells(args.sglang, pins["sglang"]["commit"])
@@ -106,11 +111,10 @@ def main(argv: list[str]) -> int:
             path.write_bytes(data)
     from scripts.package_pack import refresh, check
 
-    for root in [HERE / "generated"]:
-        if args.check:
-            check(root)
-        else:
-            refresh(root)
+    if args.check:
+        check(HERE / "generated")
+    else:
+        refresh(HERE / "generated")
     for path in sorted(stale):
         print("Stale recipe asset:", path.relative_to(ROOT), file=sys.stderr)
     return int(bool(stale))

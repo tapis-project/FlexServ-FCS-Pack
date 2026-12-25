@@ -90,3 +90,33 @@ class Recipes(unittest.TestCase):
             self.assertEqual(
                 set(data["models"]), {key for key, item in catalog["models"].items() if item[engine]}
             )
+
+    def test_ignored_presets_still_report_unknown_engine_options(self):
+        from tools.recipes.versions import check_presets
+
+        self.source["presets"] = {"test": {"args": ["--example", "--missing", "1"]}}
+        check_presets({"a/b": self.source}, {"options": {"--example": "flag"}}, self.coverage)
+        self.assertEqual(self.coverage.examples["unknown preset option --missing"], "a/b")
+
+    def test_pipeline_parallelism_requires_a_proxy_argument(self):
+        from scripts.version_export import sglang_classes
+
+        class Ordinary:
+            def forward(self, tokens):
+                return tokens
+
+        class Pipeline:
+            def forward(self, tokens, pp_proxy_tensors=None):
+                return tokens
+
+        classes = sglang_classes({"ordinary": Ordinary, "pipeline": Pipeline, "MistralLarge4": Pipeline})
+        self.assertFalse(classes["ordinary"]["pp"])
+        self.assertTrue(classes["pipeline"]["pp"])
+        self.assertFalse(classes["MistralLarge4"]["pp"])
+
+    def test_enable_and_disable_are_distinct_even_if_disable_is_first(self):
+        parser = argparse.ArgumentParser()
+        parser.add_argument("--disable-feature", "--enable-feature", action="store_true")
+        spec = parser_spec(parser, "test")
+        self.assertEqual(spec["options"]["--enable-feature"], "flag")
+        self.assertNotIn("--enable-feature", spec["aliases"])
